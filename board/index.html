@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>여행 보드</title>
+<link rel="manifest" href="/board/manifest.webmanifest">
+<meta name="theme-color" content="#8C4062">
+<link rel="icon" href="/board/icon-192.png">
+<link rel="apple-touch-icon" href="/board/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="여행 보드">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; height: 100%; background: #F6F3F1; color: #2B2326; font-family: -apple-system, system-ui, 'Noto Sans KR', sans-serif; }
+  .box { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; box-sizing: border-box; text-align: center; }
+  .logo { width: 84px; height: 84px; border-radius: 22px; background: #8C4062 url(/board/icon-192.png) center/cover; margin-bottom: 18px; }
+  h1 { font-size: 22px; margin: 0 0 10px; }
+  p { font-size: 16px; line-height: 1.6; margin: 6px 0; color: #4A3F43; }
+  textarea { width: 100%; max-width: 420px; height: 96px; font-size: 15px; padding: 10px; border: 1px solid #C9B8C0; border-radius: 12px; box-sizing: border-box; margin-top: 14px; }
+  button { margin-top: 14px; font-size: 17px; padding: 12px 22px; border: 0; border-radius: 12px; background: #8C4062; color: #fff; }
+  .sub { font-size: 14px; color: #6B5E63; }
+  .err { color: #9B2C2C; }
+  @media (prefers-color-scheme: dark) {
+    html, body { background: #1E1A1C; color: #F1E9EC; }
+    p { color: #D9CDD2; } .sub { color: #B5A8AD; }
+    textarea { background: #2A2427; color: #F1E9EC; border-color: #5A4A51; }
+  }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <div class="logo" aria-hidden="true"></div>
+  <h1>여행 보드</h1>
+  <p id="msg">여는 중이에요…</p>
+</div>
+<script>
+/*
+ * 여행 보드 홈 화면 앱 — 겉껍데기 (26.12.13)
+ * 이 파일에는 여행 내용이 없어요. 처음 연 주소 뒤의 #설정(데이터 주소·비밀 키)을 휴대폰에 기억해 두고,
+ * 그 키로 여행 보드 화면과 내용을 받아 휴대폰 안에 저장해요. 다음부터는 인터넷이 없어도 저장된 것으로 열려요.
+ */
+(function () {
+  var P = 'tb43_';
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(P + k);
+      if (v === null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, v);
+    } catch (e) { return null; }
+  }
+  function $(id) { return document.getElementById(id); }
+  function msg(t, cls) { var m = $('msg'); if (m) { m.textContent = t; m.className = cls || ''; } }
+
+  // ── 설정 읽기: 주소 뒤 #s=…&k=…&me=… (이 부분은 GitHub 서버로 가지 않아요) ──
+  function takeSetup(text) {
+    var s = String(text || ''), i = s.indexOf('#');
+    if (i >= 0) s = s.slice(i + 1);
+    var m = {};
+    s.split('&').forEach(function (p) { var j = p.indexOf('='); if (j > 0) m[p.slice(0, j).trim()] = decodeURIComponent(p.slice(j + 1).trim()); });
+    if (/^AKfycb[\w-]{20,}$/.test(m.s || '') && /^[a-f0-9]{40,}$/i.test(m.k || '') && /^(jk|sumin)$/.test(m.me || '')) {
+      var changed = ls('k') !== m.k || ls('me') !== m.me;
+      ls('s', m.s); ls('k', m.k); ls('me', m.me);
+      return changed ? 'new' : 'same';
+    }
+    return '';
+  }
+  takeSetup(location.hash);
+  // 홈 화면에서 연 앱이면 주소창에서 #설정을 지워 둠 (아이폰은 「홈 화면에 추가」 할 때 주소가 필요해서 브라우저에서는 그대로 둠)
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (standalone && location.hash && history.replaceState) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/board/sw.js', { scope: '/board/' }).catch(function () {}); }
+
+  // ── 휴대폰 안 저장소(IndexedDB) ──
+  function db() {
+    return new Promise(function (res, rej) {
+      var q = indexedDB.open('tb43', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+      q.onsuccess = function () { res(q.result); };
+      q.onerror = function () { rej(q.error); };
+    });
+  }
+  function iget(k) {
+    return db().then(function (d) { return new Promise(function (res) { var r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(undefined); }; }); }).catch(function () { return undefined; });
+  }
+  function iset(k, v) {
+    return db().then(function (d) { return new Promise(function (res) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; }); }).catch(function () { return false; });
+  }
+
+  var S = ls('s'), K = ls('k');
+  if (!S || !K) { setupScreen(); return; }
+  var API = 'https://script.google.com/macros/s/' + S + '/exec';
+  function api(fn, args) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: K, fn: fn, a: args || [] }), credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error('network ' + r.status); return r.json(); });
+  }
+
+  // ── 앱 화면에 넣을 장치: google.script 대신 데이터 주소로 부르기 ──
+  function POLY() {
+    window.TRIP_PWA = true;
+    var P = 'tb43_';
+    function g(k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } }
+    var S = g('s'), K = g('k'), ME = g('me') === 'sumin' ? 'sumin' : 'jk';
+    var API = 'https://script.google.com/macros/s/' + S + '/exec';
+    var KEEP = { getOffDocs40: 1, listTrash: 1 };   // 인터넷이 없을 때 지난 결과로 보여 줄 것 (전체 내용은 앱이 따로 저장해요)
+    function db() { return new Promise(function (res, rej) { var q = indexedDB.open('tb43', 1); q.onupgradeneeded = function () { q.result.createObjectStore('kv'); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }
+    function iget(k) { return db().then(function (d) { return new Promise(function (res) { var r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(undefined); }; }); }).catch(function () { return undefined; }); }
+    function iset(k, v) { return db().then(function (d) { return new Promise(function (res) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; }); }).catch(function () { return false; }); }
+    function post(fn, args) {
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: K, fn: fn, a: args }), credentials: 'omit' })
+        .then(function (r) { if (!r.ok) throw new Error('network ' + r.status); return r.json(); });
+    }
+    function runner(ok, fail) {
+      return new Proxy({}, { get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+        if (name === 'withUserObject') return function () { return runner(ok, fail); };
+        if (typeof name !== 'string' || name === 'then') return undefined;
+        return function () {
+          var args = [].slice.call(arguments), key = 'r:' + name + ':' + JSON.stringify(args);
+          function yes(v) { if (ok) try { ok(v); } catch (e) { setTimeout(function () { throw e; }); } }
+          function no(err) { if (fail) try { fail(err); } catch (e) { setTimeout(function () { throw e; }); } }
+          function offline(err) {
+            if (KEEP[name]) { iget(key).then(function (v) { if (v !== undefined) yes(v.r); else no(err); }); return; }
+            no(err);
+          }
+          if (navigator.onLine === false) { setTimeout(function () { offline(new Error('network offline')); }, 0); return; }
+          post(name, args).then(function (res) {
+            if (res && res.ok) { if (KEEP[name]) iset(key, { r: res.r, at: Date.now() }); yes(res.r); return; }
+            if (res && res.err === 'key') { no(new Error('이 휴대폰의 설정이 맞지 않아요. 원래 앱 설정에서 「홈 화면 앱 만들기」를 다시 해 주세요.')); return; }
+            no(new Error((res && res.msg) || '잠시 뒤 다시 해 주세요.'));
+          }, function (e) { offline(new Error('network ' + ((e && e.message) || ''))); });
+        };
+      } });
+    }
+    window.google = { script: {
+      run: runner(null, null),
+      url: { getLocation: function (cb) { setTimeout(function () { cb({ hash: '', parameter: { me: ME }, parameters: { me: [ME] } }); }, 0); } },
+      host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} } }
+    } };
+    // 표·QR·확정서 그림은 인터넷이 될 때 미리 받아 둠 (12시간에 한 번)
+    setTimeout(function () {
+      if (navigator.onLine === false) return;
+      var key = 'r:getOffDocs40:' + JSON.stringify([ME]);
+      iget(key).then(function (v) {
+        if (v && Date.now() - v.at < 12 * 3600 * 1000) return;
+        post('getOffDocs40', [ME]).then(function (res) { if (res && res.ok) iset(key, { r: res.r, at: Date.now() }); }, function () {});
+      });
+    }, 6000);
+  }
+
+  var HEAD = '<link rel="manifest" href="/board/manifest.webmanifest"><meta name="theme-color" content="#8C4062">' +
+    '<link rel="apple-touch-icon" href="/board/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">' +
+    '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="여행 보드">' +
+    '<script>(' + POLY.toString() + ')();<\/script>';
+
+  function show(html) {
+    var i = html.search(/<head[^>]*>/i);
+    var out = i >= 0 ? html.replace(/<head[^>]*>/i, function (h) { return h + HEAD; }) : HEAD + html;
+    document.open();
+    document.write(out);
+    document.close();
+  }
+
+  function note(text, btn) {
+    // 앱 화면 위에 잠깐 띄우는 알림
+    var d = document.createElement('div');
+    d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;background:#8C4062;color:#fff;border-radius:14px;padding:12px 14px;font:15px/1.5 system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)');
+    var s = document.createElement('span'); s.style.flex = '1'; s.textContent = text; d.appendChild(s);
+    if (btn) { var b = document.createElement('button'); b.textContent = btn[0]; b.setAttribute('style', 'border:0;border-radius:10px;padding:8px 12px;background:#F6F3F1;color:#8C4062;font-weight:700;font-size:15px'); b.onclick = btn[1]; d.appendChild(b); }
+    var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', '닫기'); x.setAttribute('style', 'border:0;background:transparent;color:#fff;font-size:18px'); x.onclick = function () { d.remove(); }; d.appendChild(x);
+    (document.body || document.documentElement).appendChild(d);
+  }
+
+  function checkNew(have) {
+    if (navigator.onLine === false) return;
+    api('__app', [have || '']).then(function (r) {
+      if (r && r.ok && !r.same && r.html) {
+        iset('app', { v: r.v, html: r.html, at: Date.now() }).then(function () {
+          setTimeout(function () { note('여행 보드가 새로 바뀌었어요', ['다시 열기', function () { location.reload(); }]); }, 1500);
+        });
+      } else if (r && r.err === 'key') {
+        setTimeout(function () { note('이 휴대폰의 설정이 바뀌었어요. 원래 앱 설정에서 「홈 화면 앱 만들기」를 다시 해 주세요.'); }, 1500);
+      }
+    }, function () {});
+  }
+
+  iget('app').then(function (app) {
+    if (app && app.html) {
+      show(app.html);
+      setTimeout(function () { checkNew(app.v); }, 2500);
+      return;
+    }
+    msg('처음 한 번 여행 보드를 받는 중이에요…');
+    api('__app', ['']).then(function (r) {
+      if (r && r.ok && r.html) { iset('app', { v: r.v, html: r.html, at: Date.now() }).then(function () { show(r.html); }); return; }
+      if (r && r.err === 'key') { ls('k', null); setupScreen('이 설정은 더는 맞지 않아요.'); return; }
+      msg('지금은 받지 못했어요. 잠시 뒤 다시 열어 주세요.', 'err');
+    }, function () { msg('처음 한 번은 인터넷이 될 때 열어 주세요.', 'err'); });
+  });
+
+  function setupScreen(why) {
+    var box = $('box');
+    box.innerHTML = '<div class="logo" aria-hidden="true"></div><h1>여행 보드</h1>' +
+      '<p>' + (why ? why + ' ' : '') + '원래 여행 보드 앱의 🌙 설정에서 「📲 홈 화면 앱 만들기」를 눌러 열어 주세요.</p>' +
+      '<p class="sub">아이폰에서 홈 화면 아이콘으로 열었는데 이 화면이 보이면, 거기서 「설정 코드 복사」를 누른 뒤 아래에 붙여 넣어 주세요.</p>' +
+      '<textarea id="code" placeholder="설정 코드 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>' +
+      '<button type="button" id="go">이 휴대폰에 설정하기</button><p id="msg" class="sub"></p>';
+    $('go').onclick = function () {
+      if (takeSetup($('code').value)) { location.replace(location.pathname); }
+      else msg('설정 코드가 맞지 않아요. 다시 복사해 주세요.', 'err');
+    };
+  }
+})();
+</script>
+</body>
+</html>
