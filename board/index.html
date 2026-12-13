@@ -66,12 +66,23 @@
     }
     return '';
   }
-  takeSetup(location.hash);
+  var fromLink = takeSetup(location.hash);   // 47판: 링크로 막 들어왔는지 ('new' | 'same' | '')
   // 홈 화면에서 연 앱이면 주소창에서 #설정을 지워 둠 (아이폰은 「홈 화면에 추가」 할 때 주소가 필요해서 브라우저에서는 그대로 둠)
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   // 갤럭시(안드로이드)는 크롬과 홈 화면 앱이 저장소를 같이 써서 바로 지워도 돼요
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if ((standalone || !ios) && location.hash && ls('k') && history.replaceState) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  // 47판: 어떤 휴대폰·어느 브라우저인지 (설치 안내와 용문 님 설정의 「설치 상태」에만 써요)
+  var UA = navigator.userAgent || '';
+  var android = /Android/i.test(UA);
+  var PLAT = ios ? 'ios' : (android ? 'android' : 'pc');
+  var KAKAO = /KAKAOTALK/i.test(UA);
+  var CRIOS = /CriOS|FxiOS|EdgiOS/.test(UA);
+  var INAPP = KAKAO || /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(UA) || (ios && !CRIOS && !/Safari\//.test(UA));
+  var SHELL_V = 's3';
+  var installEvt = null;   // 갤럭시 크롬이 주는 「앱 설치」 한 번 누르기
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; var b = $('inst'); if (b) b.style.display = ''; });
+  function info(x) { var o = { st: standalone, plat: PLAT, shell: SHELL_V }; for (var k in (x || {})) o[k] = x[k]; return o; }
 
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/board/sw.js', { scope: '/board/' }).catch(function () {}); }
 
@@ -177,11 +188,11 @@
     (document.body || document.documentElement).appendChild(d);
   }
 
-  function checkNew(have) {
+  function checkNew(have, havePan) {
     if (navigator.onLine === false) return;
-    api('__app', [have || '']).then(function (r) {
+    api('__app', [have || '', info({ pan: havePan || 0 })]).then(function (r) {
       if (r && r.ok && !r.same && r.html) {
-        iset('app', { v: r.v, html: r.html, at: Date.now() }).then(function () {
+        iset('app', { v: r.v, html: r.html, pan: r.pan || 0, at: Date.now() }).then(function () {
           setTimeout(function () { note('여행 보드가 새로 바뀌었어요', ['다시 열기', function () { location.reload(); }]); }, 1500);
         });
       } else if (r && r.err === 'key') {
@@ -190,25 +201,89 @@
     }, function () {});
   }
 
+  // 47판: 휴대폰 브라우저로 링크를 막 열었으면 먼저 홈 화면에 추가하는 법을 보여 줘요
+  if (fromLink && !standalone && PLAT !== 'pc') { guideScreen(); return; }
+  boot();
+
+  function boot() {
   iget('app').then(function (app) {
     if (app && app.html) {
       show(app.html);
-      setTimeout(function () { checkNew(app.v); }, 2500);
+      setTimeout(function () { checkNew(app.v, app.pan); }, 2500);
       return;
     }
     msg('처음 한 번 여행 보드를 받는 중이에요…');
-    api('__app', ['']).then(function (r) {
-      if (r && r.ok && r.html) { iset('app', { v: r.v, html: r.html, at: Date.now() }).then(function () { show(r.html); }); return; }
+    api('__app', ['', info({ pan: 0 })]).then(function (r) {
+      if (r && r.ok && r.html) { iset('app', { v: r.v, html: r.html, pan: r.pan || 0, at: Date.now() }).then(function () { show(r.html); }); return; }
       if (r && r.err === 'key') { ls('k', null); setupScreen('이 설정은 더는 맞지 않아요.'); return; }
       msg('지금은 받지 못했어요. 잠시 뒤 다시 열어 주세요.', 'err');
     }, function () { msg('처음 한 번은 인터넷이 될 때 열어 주세요.', 'err'); });
   });
+  }
+
+
+  // ── 47판(26.12.13): 설치 안내 화면 — 화살표가 공유 버튼을 가리켜요 ──
+  function guideScreen() {
+    try { api('__seen', [info({ guide: 1, kakao: KAKAO ? 1 : 0 })]).catch(function () {}); } catch (e) {}
+    var me = ls('me') === 'sumin' ? 'sumin' : 'jk';
+    var ipad = ios && !/iPhone|iPod/.test(UA);
+    var shareSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var css = '<style>.gd{max-width:440px;margin:0 auto;text-align:left;padding-bottom:64px}.gd h1{text-align:center}.gd ol{padding-left:24px;font-size:17px;line-height:1.7;margin:14px 0}.gd li{margin:8px 0}' +
+      '.gd .big{display:block;width:100%;margin-top:12px}.gd .ghost{background:transparent;color:#8C4062;border:1px solid #C9B8C0}' +
+      '.gd .tip{background:#fff;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:15px;line-height:1.6;color:#4A3F43}' +
+      '.arr{position:fixed;z-index:5;font-size:46px;line-height:1;color:#8C4062;animation:bob 1.1s ease-in-out infinite;text-shadow:0 2px 6px rgba(0,0,0,.2)}' +
+      '.arr.dn{left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%)}.arr.ur{right:14px;top:calc(4px + env(safe-area-inset-top))}' +
+      '@keyframes bob{0%,100%{margin-bottom:0;margin-top:0}50%{margin-bottom:-10px;margin-top:-10px}}' +
+      '@media (prefers-color-scheme:dark){.gd .tip{background:#2A2427;color:#D9CDD2}}</style>';
+    var h = css + '<div class="gd"><div class="logo" aria-hidden="true" style="margin:0 auto 14px"></div><h1>여행 보드 앱 만들기</h1>';
+    var arrow = '';
+    if (INAPP) {
+      // 카카오톡 같은 앱 안의 브라우저에서는 「홈 화면에 추가」가 없어요
+      h += '<p><b>' + (KAKAO ? '카카오톡' : '지금 앱') + ' 안에서는 홈 화면에 추가가 안 돼요.</b> ' + (ios ? 'Safari' : '크롬') + '로 열어 주세요.</p>';
+      if (KAKAO) h += '<button type="button" class="big" id="ext">' + (ios ? 'Safari로 열기' : '크롬으로 열기') + '</button>';
+      h += '<div class="tip">' + (KAKAO ? '단추가 안 되면 화면 오른쪽 아래 ⋯ (또는 공유 ' + shareSvg + ') → 「' + (ios ? 'Safari로 열기' : '다른 브라우저로 열기') + '」를 눌러요.'
+        : '화면 아래나 위의 나침반 단추, 또는 ⋯ 메뉴에서 「' + (ios ? 'Safari로 열기' : '브라우저로 열기') + '」를 눌러요.') + '</div>';
+      h += '<button type="button" class="big ghost" id="copy">링크 복사해서 ' + (ios ? 'Safari' : '크롬') + '에 붙여넣기</button>';
+    } else if (ios) {
+      var crios = CRIOS;
+      arrow = (ipad || crios) ? '<div class="arr ur" aria-hidden="true">⬆︎</div>' : '<div class="arr dn" aria-hidden="true">⬇︎</div>';
+      h += '<p>한 번만 해 두면 인터넷이 없어도 열려요.</p><ol>' +
+        '<li>' + ((ipad || crios) ? '오른쪽 위' : '화면 맨 아래') + ' <b>공유 버튼</b> ' + shareSvg + ' 을 눌러요.' +
+          ((ipad || crios) ? '' : '<br><span class="sub">공유 버튼이 안 보이면 주소창 옆 <b>⋯</b> 를 누르고 「공유」를 눌러요.</span>') + '</li>' +
+        '<li>아래로 조금 내려 <b>「홈 화면에 추가」</b>를 눌러요.</li>' +
+        '<li>오른쪽 위 <b>「추가」</b>를 눌러요.</li>' +
+        '<li>홈 화면의 🌸 <b>여행 보드</b>를 지금(인터넷 될 때) 한 번 열어요.</li></ol>';
+    } else {
+      arrow = '<div class="arr ur" aria-hidden="true">⬆︎</div>';
+      h += '<p>한 번만 해 두면 인터넷이 없어도 열려요.</p>' +
+        '<button type="button" class="big" id="inst" style="display:' + (installEvt ? '' : 'none') + '">📲 홈 화면에 설치하기</button><ol>' +
+        '<li>오른쪽 위 <b>⋮</b> 를 눌러요.</li><li><b>「홈 화면에 추가」</b>(또는 「앱 설치」)를 누르고 「설치」를 눌러요.</li>' +
+        '<li>홈 화면의 🌸 <b>여행 보드</b>를 지금(인터넷 될 때) 한 번 열어요.</li></ol>';
+    }
+    if (me === 'sumin') h += '<div class="tip">이 링크는 수민 님 전용이에요. 용문 님이 설치했는지와 쓰는 판을 볼 수 있어요.</div>';
+    h += '<button type="button" class="big ghost" id="skip">지금은 브라우저에서 그냥 보기</button></div>' + arrow;
+    $('box').innerHTML = h;
+    var ext = $('ext');
+    if (ext) ext.onclick = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+    var cp = $('copy');
+    if (cp) cp.onclick = function () {
+      var u = location.href, ok = function () { cp.textContent = '복사했어요. ' + (ios ? 'Safari' : '크롬') + ' 주소창에 붙여 넣어 주세요'; };
+      try { navigator.clipboard.writeText(u).then(ok, function () { window.prompt('길게 눌러 복사해 주세요', u); }); } catch (e) { window.prompt('길게 눌러 복사해 주세요', u); }
+    };
+    var ins = $('inst');
+    if (ins) ins.onclick = function () { if (!installEvt) return; installEvt.prompt(); installEvt = null; ins.style.display = 'none'; };
+    $('skip').onclick = function () {
+      if (history.replaceState && !ios) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+      $('box').innerHTML = '<div class="logo" aria-hidden="true"></div><h1>여행 보드</h1><p id="msg">여는 중이에요…</p>';
+      boot();
+    };
+  }
 
   function setupScreen(why) {
     var box = $('box');
     box.innerHTML = '<div class="logo" aria-hidden="true"></div><h1>여행 보드</h1>' +
       '<p>' + (why ? why + ' ' : '') + '원래 여행 보드 앱의 🌙 설정에서 「📲 홈 화면 앱 만들기」를 눌러 열어 주세요.</p>' +
-      '<p class="sub">아이폰에서 홈 화면 아이콘으로 열었는데 이 화면이 보이면, 거기서 「설정 코드 복사」를 누른 뒤 아래에 붙여 넣어 주세요.</p>' +
+      '<p class="sub">메일로 받은 링크가 있으면, 메일의 「🌸 여행 보드 앱 만들기」 단추를 길게 눌러 「링크 복사」 한 뒤 아래에 붙여 넣어 주세요. 원래 앱의 「설정 코드 복사」로 복사한 것도 돼요.</p>' +
       '<textarea id="code" placeholder="설정 코드 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>' +
       '<button type="button" id="go">이 휴대폰에 설정하기</button><p id="msg" class="sub"></p>';
     $('go').onclick = function () {

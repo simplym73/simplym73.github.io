@@ -1,7 +1,7 @@
 // 여행 보드 홈 화면 앱 — 오프라인 장치 (26.12.13)
 // 겉껍데기(이 폴더의 파일)와 사진·글꼴을 휴대폰에 저장해 두고, 인터넷이 없어도 열리게 해요.
 // 여행 내용 자체는 여기 없어요. 앱이 비밀 키로 받아 휴대폰 안(IndexedDB)에만 둬요.
-var SHELL = 'tb43-shell-v2';
+var SHELL = 'tb43-shell-v3';   // 47판: 설치 안내 화면
 var MEDIA = 'tb43-media-v1';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 var MEDIA_HOSTS = ['upload.wikimedia.org', 'fonts.googleapis.com', 'fonts.gstatic.com', 'tile.openstreetmap.org'];
