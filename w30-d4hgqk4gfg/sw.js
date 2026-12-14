@@ -1,7 +1,7 @@
 // 매일 30분 운동 홈 화면 앱 — 오프라인 장치
 // 화면 파일은 설치할 때 휴대폰에 저장하고, 강사 영상은 앱의 「영상 받기」를 누르면 저장해요.
 // 기록은 여기 없어요. 휴대폰 안(localStorage)에만 있어요.
-var SHELL = 'w30-shell-v2';
+var SHELL = 'w30-shell-v3';
 var CLIPS = 'w30-clips-v1';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './coach.jpg'];
 
@@ -14,7 +14,7 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// 화면 파일: 저장된 것을 먼저 보이고, 인터넷이 되면 뒤에서 새 판으로 바꿔 둔다
+// 그림·아이콘 같은 나머지 파일: 저장된 것을 먼저 보이고, 인터넷이 되면 뒤에서 새 판으로 바꿔 둔다
 function shell(req, key) {
   return caches.open(SHELL).then(function (c) {
     return c.match(key).then(function (hit) {
@@ -23,6 +23,26 @@ function shell(req, key) {
         return res;
       }).catch(function () { return hit; });
       return hit || net;
+    });
+  });
+}
+
+// 첫 화면(index.html): 인터넷이 되면 늘 새 판을 받아 보이고 저장해 둔다.
+// 4초 안에 안 오거나 인터넷이 없으면 저장해 둔 화면을 보인다.
+function page() {
+  return caches.open(SHELL).then(function (c) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function give(r) { if (!done && r) { done = true; resolve(r); } }
+      var t = setTimeout(function () { c.match('./index.html').then(give); }, 4000);
+      fetch('./index.html', { cache: 'no-store' }).then(function (res) {
+        if (!res || !res.ok) throw new Error('bad');
+        c.put('./index.html', res.clone());
+        clearTimeout(t); give(res);
+      }).catch(function () {
+        clearTimeout(t);
+        c.match('./index.html').then(function (h) { if (h) give(h); else give(Response.error()); });
+      });
     });
   });
 }
@@ -56,6 +76,6 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(req.url);
   if (u.origin !== self.location.origin || u.pathname.indexOf('/w30-d4hgqk4gfg/') !== 0) return;
   if (u.pathname.indexOf('/w30-d4hgqk4gfg/clips/') === 0) { e.respondWith(clip(req)); return; }
-  if (req.mode === 'navigate') { e.respondWith(shell(new Request('./index.html'), './index.html')); return; }
+  if (req.mode === 'navigate') { e.respondWith(page()); return; }
   e.respondWith(shell(req, req));
 });

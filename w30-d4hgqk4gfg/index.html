@@ -325,6 +325,8 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
 </main>
 <div class="sheet" id="setSheet" hidden role="dialog" aria-label="설정"><div class="card">
   <div class="row" style="justify-content:space-between"><h1 style="margin:0">설정</h1><button class="ic sm" id="setClose" aria-label="닫기">✕</button></div>
+  <div class="row"><button id="infoBtn">앱 정보</button><button id="coachBtn">강사 소개</button></div>
+  <p class="sub" id="infoNote" hidden>운동이 끝난 뒤에 열 수 있습니다.</p>
   <h2>소리</h2>
   <div class="row"><button id="bBeep" class="on">신호음</button><button id="bVoice" class="on">음성 안내</button><button id="bMusic" class="on">배경음악</button></div>
   <label class="sub row" style="margin-top:8px">음악 크기 <input id="vol" type="range" min="0" max="100" value="35" style="flex:1"></label>
@@ -340,9 +342,6 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
   <p class="sub" id="clipMsg2"></p>
   <div class="row"><button id="clipBtn2">영상 받기</button></div>
   <p class="sub">설정은 이 기기에만 저장됩니다. 운동 중에 열어도 운동은 계속 흘러갑니다.</p>
-  <h2>이 앱에 대해</h2>
-  <div class="row"><button id="infoBtn">앱 정보·강사 소개</button></div>
-  <p class="sub" id="infoNote" hidden>운동이 끝난 뒤에 열 수 있습니다.</p>
 </div></div>
 <div class="sheet" id="orderSheet" hidden role="dialog" aria-label="오늘 순서"><div class="card">
   <div class="row" style="justify-content:space-between"><h1 style="margin:0">오늘 순서</h1><button class="ic sm" id="orderClose" aria-label="닫기">✕</button></div>
@@ -1310,13 +1309,24 @@ $('feel').onclick = e => {
 $('libHome').onclick = () => { renderHome(); show('home'); };
 $('infoHome').onclick = () => { renderHome(); show('home'); };
 $('infoLink').onclick = () => show('info');
-$('infoBtn').onclick = () => { if (!$('play').hidden || !$('after').hidden) { $('infoNote').hidden = false; setTimeout(() => { $('infoNote').hidden = true; }, 3000); return; } closeSheet('setSheet'); show('info'); };
+const openInfo = (toCoach) => { if (!$('play').hidden || !$('after').hidden) { $('infoNote').hidden = false; setTimeout(() => { $('infoNote').hidden = true; }, 3000); return; } closeSheet('setSheet'); show('info'); const el = toCoach && $('coach'); if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start' }), 50); };
+$('infoBtn').onclick = () => openInfo(false);
+if ($('coachBtn')) $('coachBtn').onclick = () => openInfo(true);
 $('dBack').onclick = () => { $('dVid').pause(); $('dyt').removeAttribute('src'); cancelAnimationFrame(libAnim); show('lib'); };
 $('q').oninput = renderLib;
 pains($('painPre'), v => { painPre = v; renderHome(); });
 applySettings();
 renderHome();
-if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('/w30-d4hgqk4gfg/sw.js', { scope: '/w30-d4hgqk4gfg/' }).catch(() => {}); }
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // 새 판이 올라오면 한 번 저절로 새로 고친다. 운동 중이거나 운동 끝 화면이면 건드리지 않는다.
+  let swHad = !!navigator.serviceWorker.controller, swDone = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!swHad) { swHad = true; return; }
+    if (swDone || !$('play').hidden || !$('after').hidden) return;
+    swDone = true; location.reload();
+  });
+  navigator.serviceWorker.register('/w30-d4hgqk4gfg/sw.js', { scope: '/w30-d4hgqk4gfg/' }).then(r => { if (r && r.update) r.update().catch(() => {}); }).catch(() => {});
+}
 const demo = new URLSearchParams(location.search).get('demo');
 if (demo) { planStage = 1; plan = buildPlan('LA', 1, 0, false, 30); show('play'); idx = +demo; enter(); tick(); setPause(true); }
 if (location.search.includes('sheet')) {
