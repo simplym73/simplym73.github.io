@@ -1,6 +1,6 @@
 {
-  "name": "매일 30분 운동",
-  "short_name": "30분 운동",
+  "name": "하루 30분 바디트레이닝 · with JESSICA",
+  "short_name": "하루30 바디",
   "lang": "ko",
   "id": "/w30-d4hgqk4gfg/",
   "start_url": "/w30-d4hgqk4gfg/",
@@ -10,7 +10,17 @@
   "background_color": "#f6f7f9",
   "theme_color": "#1f7a5a",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

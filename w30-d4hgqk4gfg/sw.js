@@ -1,7 +1,7 @@
-// 매일 30분 운동 홈 화면 앱 — 오프라인 장치
+// 하루 30분 바디트레이닝 · with JESSICA 홈 화면 앱 — 오프라인 장치
 // 화면 파일은 설치할 때 휴대폰에 저장하고, 강사 영상은 앱의 「영상 받기」를 누르면 저장해요.
 // 기록은 여기 없어요. 휴대폰 안(localStorage)에만 있어요.
-var SHELL = 'w30-shell-v3';
+var SHELL = 'w30-shell-v4';
 var CLIPS = 'w30-clips-v1';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './coach.jpg'];
 
