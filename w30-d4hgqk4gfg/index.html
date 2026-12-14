@@ -114,6 +114,12 @@ input.pain::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background
 .cal div[data-d]{cursor:pointer}.cal .sel{outline:2px solid var(--fg)}
 .mile{color:var(--ac);font-weight:700;margin:8px 0 0}
 body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.noVid #videoRow,body.noVid #vbox{display:none!important}
+.info p{font-size:14px;line-height:1.65;margin:6px 0}.info ul,.info ol{font-size:14px;line-height:1.65;margin:6px 0;padding-left:20px}
+.info h2{margin-top:14px;color:var(--ac)}.info .fact{display:grid;grid-template-columns:5.5em 1fr;gap:4px 8px;font-size:14px;line-height:1.5;margin:8px 0}
+.info .fact dt{color:var(--sub)}.info .fact dd{margin:0}.coachImg{width:100%;border-radius:12px;display:block;margin:4px 0 8px}
+.pt{background:var(--tint);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;margin:8px 0}
+.preview{border:2px dashed var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--warn);margin:0 0 8px}
+.linkBtn{background:none;border:none;color:var(--ac);text-decoration:underline;font-size:14px;padding:6px 0;min-height:auto}
 </style>
 </head>
 <body>
@@ -147,6 +153,7 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
     <p class="sub" id="clipMsg"></p>
     <div class="bar" id="clipBarBox" hidden><i id="clipBar" style="width:0%"></i></div>
     <div class="row" style="margin-top:8px"><button id="clipBtn">영상 받기</button></div></div>
+  <p style="text-align:center;margin:4px 0 12px"><button class="linkBtn" id="infoLink">ⓘ 앱 정보·강사 소개</button></p>
 </section>
 
 <section id="rec" hidden>
@@ -242,6 +249,79 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
 <div id="feelBox" hidden><h2 style="margin-top:12px">동작별 느낌</h2><div class="sub">고르지 않아도 저장됩니다. 다시 누르면 지워집니다.</div><div id="feel"></div></div>
 <p></p><button class="main" id="save">기록 저장</button></div>
 </section>
+<section id="info" hidden>
+  <div class="card info">
+    <div class="row" style="justify-content:space-between"><h1>앱 정보</h1><button id="infoHome">← 처음 화면</button></div>
+    <dl class="fact">
+      <dt>이름</dt><dd>매일 30분 운동</dd>
+      <dt>만든 날</dt><dd>26.12.14 (월)</dd>
+      <dt>만든 사람</dt><dd>75기 동기 강용문</dd>
+      <dt>나누는 곳</dt><dd>2026년 하반기 금융연수원 Pre-CEO 75기 동기 27명(만든 사람 포함)</dd>
+      <dt>값</dt><dd>무료, 광고·결제 없음</dd>
+    </dl>
+    <h2>만든 배경</h2>
+    <p>26.12.07 (월) 수업 「바디트레이닝과 영양관리」에서 배운 동작을 집에서도 이어 가려고, 75기 동기 강용문이 개인적으로 만들어 나눕니다. 수업의 상체·하체 동작을 4일 차례(상체 A → 하체 A → 상체 B → 하체 B)로 묶어, 하루 15·30·45분 중에서 골라 따라 할 수 있게 했습니다.</p>
+    <p>연수원이나 강사님이 만든 공식 앱은 아닙니다.</p>
+    <h2>쓰는 법</h2>
+    <ol>
+      <li><b>홈 화면에 추가:</b> 아이폰은 사파리에서 공유 → 「홈 화면에 추가」, 갤럭시는 크롬에서 ⋮ → 「홈 화면에 추가」 또는 「앱 설치」. 카카오톡 안에서 열렸다면 먼저 다른 브라우저로 여세요.</li>
+      <li><b>영상 미리 받기:</b> 와이파이에서 ⚙ 설정 → 「영상 받기」(약 35MB)를 한 번 누르면, 그 뒤엔 인터넷 없이도 강사 영상이 나옵니다.</li>
+      <li><b>오늘 운동:</b> 「오늘」 화면에서 운동 길이와 하체 통증을 고르고 「오늘 운동 시작」을 누르세요. 동작 그림과 소리를 따라 하면 됩니다.</li>
+      <li><b>기록 남기기:</b> 끝나면 통증과 난이도를 고르고 저장하세요. 「기록」 화면에서 흐름을 볼 수 있습니다.</li>
+      <li><b>휴대폰을 바꿀 때:</b> 「기록」 → 「기록 내보내기」로 파일을 받아 두고, 새 휴대폰에서 「기록 가져오기」를 누르세요.</li>
+    </ol>
+    <h2>꼭 알아 두실 점</h2>
+    <ul>
+      <li><b>의료 조언이 아닙니다.</b> 수업 복습을 돕는 운동 안내일 뿐, 진단이나 치료를 대신하지 않습니다. 앓는 병이나 수술 이력이 있거나 통증이 심하면 먼저 의사와 상의하세요.</li>
+      <li><b>몸 상태에 맞게 하세요.</b> 하다가 통증이 심해지거나, 어지럽거나, 숨이 많이 차면 바로 멈추세요. 강도와 횟수는 각자 몸을 살피며 스스로 정해 주세요.</li>
+      <li><b>영상은 강사님 것입니다.</b> 동작 영상은 수업 실습 때 찍은 것으로 저작권은 강사님께 있습니다. 개인 복습용으로만 보시고, 내려받아 다른 곳에 올리거나 나누지 말아 주세요.</li>
+      <li><b>설명 일부는 덧붙인 것입니다.</b> 동작 설명과 유의사항은 수업 영상과 교재를 바탕으로 정리했고, 일부 일반 안내는 만든 사람이 덧붙여 강사님 확인을 거치지 않았습니다.</li>
+      <li><b>기록은 이 휴대폰에만 있습니다.</b> 앱은 이름이나 연락처를 묻지 않고, 운동 기록을 다른 곳으로 보내지 않습니다. 앱이나 브라우저 데이터를 지우면 기록도 지워집니다. 아침 호흡의 유튜브 영상을 열 때는 유튜브에 접속합니다.</li>
+      <li><b>주소는 동기끼리만 나눠 주세요.</b> 주소를 아는 사람은 누구나 열 수 있습니다.</li>
+    </ul>
+    <h2>고칠 점이 있으면</h2>
+    <p>75기 단톡방에서 강용문에게 알려 주세요.</p>
+    <p class="sub">판 26.12.14</p>
+  </div>
+
+  <div class="card info" id="coach">
+    
+    <h1>강사 소개</h1>
+    <img class="coachImg" src="/w30-d4hgqk4gfg/coach.jpg" alt="은다혜 트레이너 사진">
+    <p style="color:var(--ac);margin:0">안녕하세요 :) 반갑습니다!</p>
+    <h1 style="font-size:22px;margin:4px 0 0">은다혜</h1>
+    <p class="sub" style="margin:0">PERSONAL TRAINER · JESSICA</p>
+    <p>이 앱의 동작 영상은 은다혜 트레이너의 「바디트레이닝과 영양관리」 실습 수업에서 찍은 것입니다.</p>
+    <h2>경력</h2>
+    <ul>
+      <li>현) 군자역 지니짐 PT 매니저</li>
+      <li>현) 엔터테인먼트 전담 프리랜서 트레이너</li>
+      <li>전) 면목동 바디플레이스 PT 팀장</li>
+      <li>전) Group Exercise 코치</li>
+    </ul>
+    <h2>자격·교육</h2>
+    <ul>
+      <li>생활체육지도자 2급 자격증 (보디빌딩)</li>
+      <li>FITT MES 측정평가사 자격 취득</li>
+      <li>소도구 SMR 자가근막이완 교육 (폼롤러 / 마사지볼)</li>
+      <li>삼성의료원 CRT 근막이완테크닉 basic 코스</li>
+      <li>소도구 메디컬 트레이닝 코리아 콜라보워크샵 교육 수료 (체형, 척추측만, 임산부운동처방, 해부학)</li>
+      <li>소도구 메디컬 트레이닝 코리아 해부학 6주 교육과정 수료</li>
+      <li>ELDOA 척추, 고관절 파트 교육 이수</li>
+      <li>운동학교 블루 재활운동전문가 과정 이수</li>
+      <li>대한 근골격 협회 정회원</li>
+    </ul>
+    <h2>자세를 직접 봐 줄 사람이 필요하다면</h2>
+    <div class="pt">영상만 보고 따라 하면 내 자세가 맞는지 알기 어렵습니다. 몸이 불편한 곳이 있거나, 내 몸에 맞는 운동 순서와 강도를 정하고 싶다면 은다혜 트레이너에게 개인 PT를 문의해 보세요. 체형 교정, 근막이완, 재활 운동을 공부해 온 트레이너입니다.</div>
+    <p class="sub">상담과 수업 일정, 비용은 트레이너와 직접 정하시면 됩니다. 이 앱은 문의를 대신 전하지 않습니다.</p>
+    <h2>문의하기</h2>
+    <ul>
+      <li>지니짐 (군자역 근처, 서울 광진구 능동로 315) </li>
+    </ul>
+    <p class="sub">강사 소개 글과 사진은 수업 교재에서 옮겼습니다.</p>
+  </div>
+
+</section>
 </main>
 <div class="sheet" id="setSheet" hidden role="dialog" aria-label="설정"><div class="card">
   <div class="row" style="justify-content:space-between"><h1 style="margin:0">설정</h1><button class="ic sm" id="setClose" aria-label="닫기">✕</button></div>
@@ -260,6 +340,9 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
   <p class="sub" id="clipMsg2"></p>
   <div class="row"><button id="clipBtn2">영상 받기</button></div>
   <p class="sub">설정은 이 기기에만 저장됩니다. 운동 중에 열어도 운동은 계속 흘러갑니다.</p>
+  <h2>이 앱에 대해</h2>
+  <div class="row"><button id="infoBtn">앱 정보·강사 소개</button></div>
+  <p class="sub" id="infoNote" hidden>운동이 끝난 뒤에 열 수 있습니다.</p>
 </div></div>
 <div class="sheet" id="orderSheet" hidden role="dialog" aria-label="오늘 순서"><div class="card">
   <div class="row" style="justify-content:space-between"><h1 style="margin:0">오늘 순서</h1><button class="ic sm" id="orderClose" aria-label="닫기">✕</button></div>
@@ -771,7 +854,7 @@ function tick() {
 function advance() { idx++; if (idx >= plan.length) return finish(true); enter(); }
 function jump(to) { idx = to; enter(); const p = paused; paused = false; tick(); paused = p; }
 function show(id) {
-  ['home','lib','detail','play','after','rec'].forEach(x => $(x).hidden = x !== id);
+  ['home','lib','detail','play','after','rec','info'].forEach(x => $(x).hidden = x !== id);
   if (id !== 'play') closeSheet('orderSheet');
   $('tabs').hidden = id === 'play' || id === 'after';
   const tab = id === 'detail' ? 'lib' : id;
@@ -1225,6 +1308,9 @@ $('feel').onclick = e => {
   renderFeel();
 };
 $('libHome').onclick = () => { renderHome(); show('home'); };
+$('infoHome').onclick = () => { renderHome(); show('home'); };
+$('infoLink').onclick = () => show('info');
+$('infoBtn').onclick = () => { if (!$('play').hidden || !$('after').hidden) { $('infoNote').hidden = false; setTimeout(() => { $('infoNote').hidden = true; }, 3000); return; } closeSheet('setSheet'); show('info'); };
 $('dBack').onclick = () => { $('dVid').pause(); $('dyt').removeAttribute('src'); cancelAnimationFrame(libAnim); show('lib'); };
 $('q').oninput = renderLib;
 pains($('painPre'), v => { painPre = v; renderHome(); });
