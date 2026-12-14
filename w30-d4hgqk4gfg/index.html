@@ -126,6 +126,8 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
 .appbar b{font-size:18px;font-weight:800;letter-spacing:-.3px}
 .appbar small{font-size:12px;color:var(--ac);font-weight:700;letter-spacing:.3px}
 .appbar .sub{margin-left:auto;font-size:13px}
+.stabs{position:sticky;top:-14px;z-index:2;background:var(--card);display:flex;gap:6px;align-items:center;margin:-14px -14px 6px;padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.stabs button[data-p]{flex:1;min-height:40px;padding:6px 4px;font-size:14px}
 </style>
 </head>
 <body>
@@ -256,9 +258,28 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
 <div id="feelBox" hidden><h2 style="margin-top:12px">동작별 느낌</h2><div class="sub">고르지 않아도 저장됩니다. 다시 누르면 지워집니다.</div><div id="feel"></div></div>
 <p></p><button class="main" id="save">기록 저장</button></div>
 </section>
-<section id="info" hidden>
-  <div class="card info">
-    <div class="row" style="justify-content:space-between"><h1>앱 정보</h1><button id="infoHome">← 처음 화면</button></div>
+</main>
+<div class="sheet" id="setSheet" hidden role="dialog" aria-label="설정"><div class="card">
+  <div class="stabs" id="stabs" role="tablist"><button data-p="pSet" class="on" role="tab">기능 설정</button><button data-p="pInfo" role="tab">앱 정보</button><button data-p="pCoach" role="tab">강사 소개</button><button class="ic sm" id="setClose" aria-label="닫기">✕</button></div>
+  <div id="pSet">
+  <h2 style="margin-top:4px">소리</h2>
+  <div class="row"><button id="bBeep" class="on">신호음</button><button id="bVoice" class="on">음성 안내</button><button id="bMusic" class="on">배경음악</button></div>
+  <label class="sub row" style="margin-top:8px">음악 크기 <input id="vol" type="range" min="0" max="100" value="35" style="flex:1"></label>
+  <h2>배경음악</h2>
+  <label class="sub">내 음악 고르기(여러 곡 가능) <input id="files" type="file" accept="audio/*" multiple></label>
+  <p class="sub" id="songs">고르지 않으면 앱이 만드는 박자음이 나옵니다. 고른 곡은 이 기기에서만 틀고, 화면을 새로 열면 다시 고릅니다.</p>
+  <audio id="song" preload="auto"></audio>
+  <h2>아침 호흡</h2>
+  <div class="row"><button id="brAuto"></button></div>
+  <h2>운동 화면에 보일 것</h2>
+  <div class="row" id="showBtns"><button data-k="tip">유의사항</button><button data-k="next">다음 동작 줄</button><button data-k="vid">강사 영상 단추</button></div>
+  <h2>강사 영상 저장</h2>
+  <p class="sub" id="clipMsg2"></p>
+  <div class="row"><button id="clipBtn2">영상 받기</button></div>
+  <p class="sub">설정은 이 기기에만 저장됩니다. 운동 중에 열어도 운동은 계속 흘러갑니다.</p>
+  </div>
+  <div id="pInfo" class="info" hidden>
+    
     <dl class="fact">
       <dt>이름</dt><dd>하루 30분 바디트레이닝 · with JESSICA</dd>
       <dt>만든 날</dt><dd>26.12.14 (월)</dd>
@@ -290,10 +311,9 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
     <p>75기 단톡방에서 강용문에게 알려 주세요.</p>
     <p class="sub">판 26.12.14</p>
   </div>
-
-  <div class="card info" id="coach">
+  <div id="pCoach" class="info" hidden>
     
-    <h1>강사 소개</h1>
+    
     <img class="coachImg" src="/w30-d4hgqk4gfg/coach.jpg" alt="은다혜 트레이너 사진">
     <p style="color:var(--ac);margin:0">안녕하세요 :) 반갑습니다!</p>
     <h1 style="font-size:22px;margin:4px 0 0">은다혜</h1>
@@ -327,28 +347,6 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
     </ul>
     <p class="sub">강사 소개 글과 사진은 수업 교재에서 옮겼습니다.</p>
   </div>
-
-</section>
-</main>
-<div class="sheet" id="setSheet" hidden role="dialog" aria-label="설정"><div class="card">
-  <div class="row" style="justify-content:space-between"><h1 style="margin:0">설정</h1><button class="ic sm" id="setClose" aria-label="닫기">✕</button></div>
-  <div class="row"><button id="infoBtn">앱 정보</button><button id="coachBtn">강사 소개</button></div>
-  <p class="sub" id="infoNote" hidden>운동이 끝난 뒤에 열 수 있습니다.</p>
-  <h2>소리</h2>
-  <div class="row"><button id="bBeep" class="on">신호음</button><button id="bVoice" class="on">음성 안내</button><button id="bMusic" class="on">배경음악</button></div>
-  <label class="sub row" style="margin-top:8px">음악 크기 <input id="vol" type="range" min="0" max="100" value="35" style="flex:1"></label>
-  <h2>배경음악</h2>
-  <label class="sub">내 음악 고르기(여러 곡 가능) <input id="files" type="file" accept="audio/*" multiple></label>
-  <p class="sub" id="songs">고르지 않으면 앱이 만드는 박자음이 나옵니다. 고른 곡은 이 기기에서만 틀고, 화면을 새로 열면 다시 고릅니다.</p>
-  <audio id="song" preload="auto"></audio>
-  <h2>아침 호흡</h2>
-  <div class="row"><button id="brAuto"></button></div>
-  <h2>운동 화면에 보일 것</h2>
-  <div class="row" id="showBtns"><button data-k="tip">유의사항</button><button data-k="next">다음 동작 줄</button><button data-k="vid">강사 영상 단추</button></div>
-  <h2>강사 영상 저장</h2>
-  <p class="sub" id="clipMsg2"></p>
-  <div class="row"><button id="clipBtn2">영상 받기</button></div>
-  <p class="sub">설정은 이 기기에만 저장됩니다. 운동 중에 열어도 운동은 계속 흘러갑니다.</p>
 </div></div>
 <div class="sheet" id="orderSheet" hidden role="dialog" aria-label="오늘 순서"><div class="card">
   <div class="row" style="justify-content:space-between"><h1 style="margin:0">오늘 순서</h1><button class="ic sm" id="orderClose" aria-label="닫기">✕</button></div>
@@ -861,7 +859,7 @@ function tick() {
 function advance() { idx++; if (idx >= plan.length) return finish(true); enter(); }
 function jump(to) { idx = to; enter(); const p = paused; paused = false; tick(); paused = p; }
 function show(id) {
-  ['home','lib','detail','play','after','rec','info'].forEach(x => $(x).hidden = x !== id);
+  ['home','lib','detail','play','after','rec'].forEach(x => $(x).hidden = x !== id);
   if (id !== 'play') closeSheet('orderSheet');
   $('tabs').hidden = id === 'play' || id === 'after';
   $('appbar').hidden = id === 'play' || id === 'after';
@@ -1175,7 +1173,7 @@ $('quit').onclick = () => finish(false);
 ['bBeep','bVoice','bMusic'].forEach(id => $(id).onclick = () => { $(id).classList.toggle('on'); if (id === 'bVoice' && window.speechSynthesis) speechSynthesis.cancel(); const p = loadPref(); savePref({ ...p, snd: { ...(p.snd || {}), [id]: on(id) } }); });
 $('vol').onchange = () => savePref({ ...loadPref(), vol: +$('vol').value });
 $('showBtns').onclick = e => { const k = e.target.dataset.k; if (!k) return; const sh = showPref(); sh[k] = !sh[k]; savePref({ ...loadPref(), show: sh }); applySettings(); };
-['gearH', 'gearP'].forEach(id => $(id).onclick = () => openSheet('setSheet'));
+['gearH', 'gearP'].forEach(id => $(id).onclick = () => { if (typeof setTab === 'function') setTab('pSet'); openSheet('setSheet'); });
 $('setClose').onclick = () => closeSheet('setSheet');
 $('openOrder').onclick = () => { renderOrder(); openSheet('orderSheet'); };
 $('orderClose').onclick = () => closeSheet('orderSheet');
@@ -1316,11 +1314,12 @@ $('feel').onclick = e => {
   renderFeel();
 };
 $('libHome').onclick = () => { renderHome(); show('home'); };
-$('infoHome').onclick = () => { renderHome(); show('home'); };
-$('infoLink').onclick = () => show('info');
-const openInfo = (toCoach) => { if (!$('play').hidden || !$('after').hidden) { $('infoNote').hidden = false; setTimeout(() => { $('infoNote').hidden = true; }, 3000); return; } closeSheet('setSheet'); show('info'); const el = toCoach && $('coach'); if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start' }), 50); };
-$('infoBtn').onclick = () => openInfo(false);
-if ($('coachBtn')) $('coachBtn').onclick = () => openInfo(true);
+const setTab = p => {
+  [...$('stabs').querySelectorAll('[data-p]')].forEach(t => { const on = t.dataset.p === p; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); $(t.dataset.p).hidden = !on; });
+  $('setSheet').firstElementChild.scrollTop = 0;
+};
+$('stabs').addEventListener('click', e => { const t = e.target.closest('[data-p]'); if (t) setTab(t.dataset.p); });
+$('infoLink').onclick = () => { setTab('pInfo'); openSheet('setSheet'); };
 $('dBack').onclick = () => { $('dVid').pause(); $('dyt').removeAttribute('src'); cancelAnimationFrame(libAnim); show('lib'); };
 $('q').oninput = renderLib;
 pains($('painPre'), v => { painPre = v; renderHome(); });
