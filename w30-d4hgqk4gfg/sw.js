@@ -1,0 +1,61 @@
+// 매일 30분 운동 홈 화면 앱 — 오프라인 장치
+// 화면 파일은 설치할 때 휴대폰에 저장하고, 강사 영상은 앱의 「영상 받기」를 누르면 저장해요.
+// 기록은 여기 없어요. 휴대폰 안(localStorage)에만 있어요.
+var SHELL = 'w30-shell-v1';
+var CLIPS = 'w30-clips-v1';
+var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k.indexOf('w30-') === 0 && k !== SHELL && k !== CLIPS; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+// 화면 파일: 저장된 것을 먼저 보이고, 인터넷이 되면 뒤에서 새 판으로 바꿔 둔다
+function shell(req, key) {
+  return caches.open(SHELL).then(function (c) {
+    return c.match(key).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        if (res && res.ok) c.put(key, res.clone());
+        return res;
+      }).catch(function () { return hit; });
+      return hit || net;
+    });
+  });
+}
+
+// 영상: 저장돼 있으면 휴대폰에서, 아이폰이 요구하는 「부분 요청(Range)」에도 답한다
+function clip(req) {
+  var url = new URL(req.url);
+  return caches.open(CLIPS).then(function (c) {
+    return c.match(url.pathname, { ignoreSearch: true }).then(function (hit) {
+      if (!hit) return fetch(req);
+      var range = req.headers.get('range');
+      if (!range) return hit;
+      return hit.blob().then(function (b) {
+        var m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+        var size = b.size;
+        var start = m[1] ? parseInt(m[1], 10) : (m[2] ? Math.max(0, size - parseInt(m[2], 10)) : 0);
+        var end = (m[1] && m[2]) ? Math.min(parseInt(m[2], 10), size - 1) : size - 1;
+        if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+        return new Response(b.slice(start, end + 1, 'video/mp4'), {
+          status: 206,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(end - start + 1), 'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Accept-Ranges': 'bytes' }
+        });
+      });
+    });
+  });
+}
+
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var u = new URL(req.url);
+  if (u.origin !== self.location.origin || u.pathname.indexOf('/w30-d4hgqk4gfg/') !== 0) return;
+  if (u.pathname.indexOf('/w30-d4hgqk4gfg/clips/') === 0) { e.respondWith(clip(req)); return; }
+  if (req.mode === 'navigate') { e.respondWith(shell(new Request('./index.html'), './index.html')); return; }
+  e.respondWith(shell(req, req));
+});
