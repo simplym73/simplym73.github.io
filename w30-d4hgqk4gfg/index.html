@@ -776,7 +776,7 @@ function tipHtml(id) {
   return m[5] ? `<b>강사 유의사항</b> ${esc(m[5])}` : `<b>유의사항</b> ${esc(m[4])}`;
 }
 
-let videoNo = '', videoOpen = true, ytOpen = false; // 강사 영상 칸은 처음부터 열어 둠(자동 재생 없음), 유튜브는 누를 때만
+let videoNo = '', videoOpen = true, ytOpen = true; // 강사 영상·유튜브 칸 모두 처음부터 열어 둠(자동 재생 없음)
 const vOpen = no => YT[no] ? ytOpen : videoOpen;
 function setVideo(no) {
   const has = !!(VIDEO[no] || YT[no]);
@@ -880,7 +880,7 @@ async function begin() {
   if (!musicGain) { musicGain = ac.createGain(); musicGain.connect(ac.destination); }
   try { wake = await navigator.wakeLock.request('screen'); } catch {}
   planStage = stage();
-  mode = 'ex'; reachedEx = false; breathIncluded = false; videoOpen = true; ytOpen = false;
+  mode = 'ex'; reachedEx = false; breathIncluded = false; videoOpen = true; ytOpen = true;
   plan = buildPlan(dayKey(), planStage, painPre, limp, minutes); idx = 0; skipped = 0; paused = false;
   activeMs = 0; lastT = 0; doneB = new Set(); seenStr = []; feel = {}; $('play').classList.remove('calm');
   if (prefAuto() && new Date().getHours() < 12) { const bp = buildBreath(3, dayN()); plan.forEach(x => x.b += bp.length); plan = bp.concat(plan); breathIncluded = true; }
@@ -1061,7 +1061,7 @@ function openDetail(id) {
     };
     $('dVids').appendChild(b);
   });
-  if (vids[0] && !YT[vids[0]]) openDV(vids[0], false);
+  if (vids[0]) openDV(vids[0], false);
   function openDV(no, scroll) {
       const v = $('dVid');
       v.dataset.no = no; $('dyt').hidden = !YT[no]; $('dytm').hidden = !YT[no]; v.hidden = !!YT[no];
@@ -1139,7 +1139,7 @@ async function beginBreath(m) {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
   if (!musicGain) { musicGain = ac.createGain(); musicGain.connect(ac.destination); }
   try { wake = await navigator.wakeLock.request('screen'); } catch {}
-  mode = 'breath'; videoOpen = true; ytOpen = false; breathMin = m; planStage = 1; reachedEx = false; breathIncluded = false;
+  mode = 'breath'; videoOpen = true; ytOpen = true; breathMin = m; planStage = 1; reachedEx = false; breathIncluded = false;
   plan = buildBreath(m, dayN()); idx = 0; skipped = 0; paused = false;
   activeMs = 0; lastT = 0; doneB = new Set(); seenStr = []; feel = {}; $('play').classList.remove('calm');
   setPause(false); show('play'); enter(); music(); playSong();
