@@ -776,13 +776,14 @@ function tipHtml(id) {
   return m[5] ? `<b>강사 유의사항</b> ${esc(m[5])}` : `<b>유의사항</b> ${esc(m[4])}`;
 }
 
-let videoNo = '', videoOpen = false;
+let videoNo = '', videoOpen = true, ytOpen = false; // 강사 영상 칸은 처음부터 열어 둠(자동 재생 없음), 유튜브는 누를 때만
+const vOpen = no => YT[no] ? ytOpen : videoOpen;
 function setVideo(no) {
   const has = !!(VIDEO[no] || YT[no]);
   $('video').hidden = !has;
-  $('vbox').hidden = !videoOpen || !has;
+  $('vbox').hidden = !vOpen(no) || !has;
   const lab = YT[no] ? '유튜브 영상' : '강사 영상';
-  $('video').textContent = videoOpen ? `${lab} 닫기` : `${lab} 보기`;
+  $('video').textContent = vOpen(no) ? `${lab} 닫기` : `${lab} 보기`;
   if (no === videoNo) return;
   videoNo = no;
   const v = $('vid');
@@ -791,17 +792,16 @@ function setVideo(no) {
   if (YT[no]) {
     v.hidden = true; $('yt').hidden = false; $('ytmsg').hidden = false;
     $('ytlink').href = `https://www.youtube.com/watch?v=${YT[no]}`;
-    if (videoOpen) $('yt').src = `https://www.youtube-nocookie.com/embed/${YT[no]}`;
+    if (ytOpen) $('yt').src = `https://www.youtube-nocookie.com/embed/${YT[no]}`;
     return;
   }
   if (!VIDEO[no]) return;
   if (videoOpen) v.src = `clips/${no}.mp4`;
 }
 function toggleVideo() {
-  videoOpen = !videoOpen;
-  $('video').textContent = videoOpen ? '강사 영상 닫기' : '강사 영상 보기';
+  if (YT[videoNo]) ytOpen = !ytOpen; else videoOpen = !videoOpen;
   const no = videoNo; videoNo = ''; setVideo(no);
-  if (videoOpen) $('vbox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (vOpen(no)) $('vbox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 const blockStart = i => { while (i > 0 && plan[i - 1].b === plan[i].b) i--; return i; };
@@ -880,7 +880,7 @@ async function begin() {
   if (!musicGain) { musicGain = ac.createGain(); musicGain.connect(ac.destination); }
   try { wake = await navigator.wakeLock.request('screen'); } catch {}
   planStage = stage();
-  mode = 'ex'; reachedEx = false; breathIncluded = false;
+  mode = 'ex'; reachedEx = false; breathIncluded = false; videoOpen = true; ytOpen = false;
   plan = buildPlan(dayKey(), planStage, painPre, limp, minutes); idx = 0; skipped = 0; paused = false;
   activeMs = 0; lastT = 0; doneB = new Set(); seenStr = []; feel = {}; $('play').classList.remove('calm');
   if (prefAuto() && new Date().getHours() < 12) { const bp = buildBreath(3, dayN()); plan.forEach(x => x.b += bp.length); plan = bp.concat(plan); breathIncluded = true; }
@@ -1057,14 +1057,19 @@ function openDetail(id) {
     b.onclick = () => {
       const v = $('dVid'), same = !$('dVbox').hidden && v.dataset.no === no;
       if (same) { $('dVbox').hidden = true; v.pause(); $('dyt').removeAttribute('src'); return; }
+      openDV(no, true);
+    };
+    $('dVids').appendChild(b);
+  });
+  if (vids[0] && !YT[vids[0]]) openDV(vids[0], false);
+  function openDV(no, scroll) {
+      const v = $('dVid');
       v.dataset.no = no; $('dyt').hidden = !YT[no]; $('dytm').hidden = !YT[no]; v.hidden = !!YT[no];
       if (YT[no]) { v.removeAttribute('src'); $('dyt').src = `https://www.youtube-nocookie.com/embed/${YT[no]}`; $('dytl').href = `https://www.youtube.com/watch?v=${YT[no]}`; }
       else { $('dyt').removeAttribute('src'); v.src = `clips/${no}.mp4`; }
       $('dVbox').hidden = false;
-      $('dVbox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
-    $('dVids').appendChild(b);
-  });
+      if (scroll) $('dVbox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   show('detail');
   cancelAnimationFrame(libAnim);
   const loop = () => { if ($('detail').hidden) return; draw($('dFig'), id, performance.now() / 1000); libAnim = requestAnimationFrame(loop); };
@@ -1134,7 +1139,7 @@ async function beginBreath(m) {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
   if (!musicGain) { musicGain = ac.createGain(); musicGain.connect(ac.destination); }
   try { wake = await navigator.wakeLock.request('screen'); } catch {}
-  mode = 'breath'; breathMin = m; planStage = 1; reachedEx = false; breathIncluded = false;
+  mode = 'breath'; videoOpen = true; ytOpen = false; breathMin = m; planStage = 1; reachedEx = false; breathIncluded = false;
   plan = buildBreath(m, dayN()); idx = 0; skipped = 0; paused = false;
   activeMs = 0; lastT = 0; doneB = new Set(); seenStr = []; feel = {}; $('play').classList.remove('calm');
   setPause(false); show('play'); enter(); music(); playSong();
