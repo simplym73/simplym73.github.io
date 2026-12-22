@@ -342,7 +342,7 @@ async function loadProfile() {
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
-        const j = await (await fetch(d + '?c=' + encodeURIComponent(c))).json();
+        const j = await (await fetch(d + '?setup=' + encodeURIComponent(c))).json();
         if (j.ok && j.t) localStorage.setItem('tp_src', JSON.stringify({ d: d, t: j.t }));
         else srcText = ERR_TEXT[j.error] || '설정 링크를 쓰지 못했어요.';
       }
@@ -352,7 +352,7 @@ async function loadProfile() {
   } catch (e) { src = null; }
   if (src && DATA_RE.test(src.d)) {
     try {
-      const j = await (await fetch(src.d + '?t=' + encodeURIComponent(src.t))).json();
+      const j = await (await fetch(src.d + '?tok=' + encodeURIComponent(src.t))).json();
       if (!j.ok) throw new Error(ERR_TEXT[j.error] || j.error || '읽기 실패');
       const b = SheetProfile.build(j.rows);
       if (b.missing.length) throw new Error('정본에 빠진 칸: ' + b.missing.join(', '));
