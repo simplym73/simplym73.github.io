@@ -1,0 +1,77 @@
+{
+ "_note": "가짜 사람 숫자(시험·견본용). 실제 사람 숫자 아님 — 날짜·금액 모두 지어낸 값",
+ "birth": "1970-08-15",
+ "startYear": 2026,
+ "wageNet": {
+  "2026": 66000000,
+  "2027": 67000000,
+  "2028": 68000000,
+  "2029": 69000000,
+  "2030": 41000000,
+  "2031": 34000000,
+  "2032": 31000000
+ },
+ "retire": {
+  "mid": {
+   "date": "2029-12-31",
+   "start": "2006-07-01",
+   "amount": 155000000,
+   "toIRP": false
+  },
+  "final": {
+   "date": "2032-06-30",
+   "start": "2030-01-01",
+   "amount": 35000000,
+   "toIRP": true
+  },
+  "irpYears": 10
+ },
+ "accounts": [
+  {
+   "id": "ps",
+   "name": "연금저축",
+   "balance": 35000000,
+   "nonCredited": 4000000,
+   "startYear": 2033,
+   "years": 15
+  }
+ ],
+ "legacy": {
+  "name": "옛 개인연금",
+  "segments": [
+   {
+    "from": 2033,
+    "to": 2042,
+    "annual": 2100000
+   }
+  ]
+ },
+ "np": {
+  "monthlyAtStart": 1400000,
+  "earlyMonths": 0,
+  "deferMonths": 0,
+  "taxableShare": 0.75
+ },
+ "housing": {
+  "from": 2034,
+  "monthly": 1000000
+ },
+ "assets": 80000000,
+ "livingAnnual": 54000000,
+ "big": [
+  {
+   "year": 2029,
+   "amount": 30000000,
+   "name": "차"
+  }
+ ],
+ "propertyBase": 320000000,
+ "spouseInsured": true,
+ "assume": {
+  "returnRate": 0.03,
+  "dropAfterRetire": 0.15,
+  "dropAfter75": 0.25,
+  "horizonAge": 100,
+  "warnAge": 90
+ }
+}

@@ -1,0 +1,254 @@
+/* 세금·연금 미리 준비 앱 — 계산 엔진 v0.1 (26.12.22)
+ * 숫자(세율·요율·공제)는 모두 basis.json(축 사전 「2-1 계산값」)에서만 읽는다.
+ * 계산마다 어떤 줄(CV ID)을 썼는지 used 에 남긴다(설계안 5절 「이 계산에 쓴 법령」).
+ * 금액은 원 단위. 개인 숫자는 이 파일에 넣지 않는다.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TaxPensionEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // 앱 가정(기준표에 없는 값) — 화면에 「앱 가정」으로 표시한다
+  const APP_ASSUMPTIONS = {
+    personalDeduction: 1500000, // 종합소득 기본공제(본인) — 「2-1 계산값」에 아직 없음
+  };
+
+  function createEngine(basis) {
+    const rows = basis.rows;
+
+    function pick(code, date, trace) {
+      const all = rows.filter(r => r.code === code);
+      if (!all.length) throw new Error('기준표에 없는 값 코드: ' + code);
+      let hit = all.filter(r => (!r.from || r.from <= date) && (!r.to || date <= r.to));
+      let assumed = false;
+      if (!hit.length) {
+        // RULE_FUTURE(CV-0002): 법이 아직 정하지 않은 해는 마지막 값을 그대로 씀
+        const latestFrom = all.map(r => r.from || '').sort().pop();
+        hit = all.filter(r => (r.from || '') === latestFrom);
+        if (!hit.length || latestFrom > date) throw new Error(code + ': ' + date + ' 에 맞는 줄 없음');
+        assumed = true;
+      }
+      hit.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+      if (trace) hit.forEach(r => trace.add(r.id, assumed));
+      return { rows: hit, assumed };
+    }
+
+    // 구간: 아래 경계 초과 · 위 경계 이하 (첫 구간은 0 포함)
+    function band(code, date, x, trace) {
+      const { rows: rs } = pick(code, date);
+      const r = rs.find(r => (r.lo === null || x > r.lo || (r.seq === 1 && x >= r.lo)) && (r.hi === null || x <= r.hi));
+      if (!r) throw new Error(code + ': 구간 없음 ' + x);
+      trace && trace.add(r.id);
+      return r;
+    }
+    const one = (code, date, trace) => pick(code, date, trace).rows[0];
+    const progressive = (r, x) => r.base + r.rate * (x - r.lo);
+
+    function newTrace() {
+      const m = new Map();
+      return {
+        add(id, assumed) { m.set(id, (m.get(id) || false) || !!assumed); },
+        list() {
+          return [...m.keys()].sort().map(id => {
+            const r = rows.find(x => x.id === id);
+            return { id, vr: r.vr, law: r.law, status: r.status, checked: r.checked, next: r.next, assumed: m.get(id) };
+          });
+        },
+      };
+    }
+
+    // 소득세 기본세율 (소득세법 제55조①)
+    function incomeTax(base, date, trace) {
+      if (base <= 0) return 0;
+      return Math.floor(progressive(band('INC_TAX_RATE', date, base, trace), base));
+    }
+    const localTax = (tax, date, trace) => Math.floor(tax * one('LOCAL_TAX', date, trace).rate);
+
+    // 근속연수: 1년 미만 끝수는 1년 (CV-0008)
+    function serviceYears(startDate, endDate) {
+      const s = new Date(startDate + 'T00:00:00Z'), e = new Date(endDate + 'T00:00:00Z');
+      e.setUTCDate(e.getUTCDate() + 1); // 끝날 포함
+      let n = e.getUTCFullYear() - s.getUTCFullYear();
+      const ann = new Date(s); ann.setUTCFullYear(s.getUTCFullYear() + n);
+      if (ann > e) n -= 1;
+      const ann2 = new Date(s); ann2.setUTCFullYear(s.getUTCFullYear() + n);
+      return ann2.getTime() === e.getTime() ? n : n + 1;
+    }
+
+    // ① 퇴직소득세 (소득세법 제48조·제55조②)
+    function retirementTax({ income, startDate, endDate }) {
+      const t = newTrace(), d = endDate;
+      one('RT_SVC_ROUND', d, t);
+      const years = serviceYears(startDate, endDate);
+      const sr = band('RT_SVC_DED', d, years, t);
+      let svcDed = progressive(sr, years);
+      if (svcDed > income) { one('RT_DED_CAP', d, t); svcDed = income; }
+      const conv = Math.floor((income - svcDed) / years * one('RT_CONV_MULT', d, t).rate);
+      const convDed = Math.floor(progressive(band('RT_CONV_DED', d, conv, t), conv));
+      const base = Math.max(0, conv - convDed);
+      one('RT_TAX_MULT', d, t);
+      const tax = Math.floor(incomeTax(base, d, t) / 12 * years);
+      const local = localTax(tax, d, t);
+      return { years, svcDed, conv, convDed, base, tax, localTax: local, total: tax + local, used: t.list() };
+    }
+
+    // 연금수령한도 (시행령 제40조의2③3호) — 11년차부터 한도 없음
+    function pensionLimit(balance, limitYear, date) {
+      const t = newTrace();
+      const r = one('PEN_LIMIT', date, t);
+      const limit = limitYear >= 11 ? Infinity : Math.floor(balance / (11 - limitYear) * r.rate);
+      return { limit, used: t.list() };
+    }
+
+    // 퇴직금에서 온 연금: 퇴직소득세의 몇 % (실제로 받은 햇수 기준, 제129조①5의3)
+    function deferredRatio(actualYear, date, trace) {
+      return band('PEN_DEFER_RT', date, actualYear, trace).rate;
+    }
+
+    // 나이별 연금소득 원천징수세율 (제129조①5의2) — 아래 경계 이상·위 경계 미만
+    function pensionWithholdingRate(age, date, trace) {
+      const { rows: rs } = pick('PEN_WHT_AGE', date);
+      const r = rs.find(r => age >= r.lo && (r.hi === null || age < r.hi));
+      trace && trace.add(r.id);
+      return r.rate;
+    }
+
+    // 종합소득세: 연금소득(공제 뒤) + 다른 종합소득금액 − 종합소득공제
+    function comprehensiveTax({ pensionTotal = 0, otherIncome = 0, personalDeduction = APP_ASSUMPTIONS.personalDeduction, date }, t) {
+      let ded = 0;
+      if (pensionTotal > 0) {
+        ded = Math.floor(progressive(band('PEN_INC_DED', date, pensionTotal, t), pensionTotal));
+        ded = Math.min(ded, one('PEN_INC_DED_CAP', date, t).rate, pensionTotal);
+      }
+      const pensionIncome = pensionTotal - ded;
+      const base = Math.max(0, pensionIncome + otherIncome - personalDeduction);
+      const tax = incomeTax(base, date, t);
+      return { pensionDeduction: ded, pensionIncome, base, tax };
+    }
+
+    // ③ 국민연금 소득세 3단계 (제20조의3·제47조의2, 시행령 제40조①1호)
+    function publicPensionTax({ annualPension, taxableShare, otherIncome = 0, personalDeduction, date }) {
+      const t = newTrace();
+      one('PUB_PEN_TAXBASE', date, t);
+      const taxable = Math.floor(annualPension * taxableShare);            // ① 과세 대상 연금액
+      const c = comprehensiveTax({ pensionTotal: taxable, otherIncome, personalDeduction, date }, t); // ②③
+      const local = localTax(c.tax, date, t);
+      return { taxable, ...c, localTax: local, total: c.tax + local,
+        assumptions: personalDeduction === undefined ? ['종합소득 기본공제 150만원(앱 가정)'] : [], used: t.list() };
+    }
+
+    // ② 연금계좌에서 꺼낼 때 세금 (한 해)
+    //  credited: 세액공제 받은 돈과 수익을 연금으로 꺼낸 금액
+    //  deferred: 퇴직금에서 온 돈을 연금으로 꺼낸 금액, deferredRetTax/deferredRetIncome: 그 퇴직금의 퇴직소득세·퇴직소득
+    //  publicTaxable: 같은 해 국민연금 과세 대상 연금액(종합과세 비교 때 합침)
+    function privatePensionTax({ age, date, credited = 0, deferred = 0, deferredRetTax = 0, deferredRetIncome = 1,
+      actualYear = 1, publicTaxable = 0, otherIncome = 0, personalDeduction }) {
+      const t = newTrace();
+      // 퇴직금에서 온 돈: 퇴직소득세 × 비율, 1,500만원 셈에서 빠짐(제14조③9호)
+      const ratio = deferred > 0 ? deferredRatio(actualYear, date, t) : 0;
+      const deferredTax = Math.floor(deferred * (deferredRetTax / deferredRetIncome) * ratio);
+      // 세액공제 받은 돈: 나이별 원천징수
+      const rate = credited > 0 ? pensionWithholdingRate(age, date, t) : 0;
+      const withheld = Math.floor(credited * rate);
+      const sepLimit = credited > 0 ? one('PEN_SEP_LIMIT', date, t).rate : 0;
+      let choice = '분리과세', creditedTax = withheld, compare = null;
+      if (credited > sepLimit) {
+        const sep15 = Math.floor(credited * one('PEN_SEP15', date, t).rate);
+        const withoutPriv = comprehensiveTax({ pensionTotal: publicTaxable, otherIncome, personalDeduction, date }, t).tax;
+        const withPriv = comprehensiveTax({ pensionTotal: publicTaxable + credited, otherIncome, personalDeduction, date }, t).tax;
+        const comp = withPriv - withoutPriv;
+        compare = { sep15, comprehensive: comp };
+        if (comp < sep15) { choice = '종합과세'; creditedTax = comp; } else { choice = '15% 분리과세'; creditedTax = sep15; }
+      }
+      const tax = deferredTax + creditedTax;
+      const local = localTax(tax, date, t);
+      return { deferredRatio: ratio, deferredTax, withholdingRate: rate, sepLimit, choice, creditedTax, compare,
+        tax, localTax: local, total: tax + local, used: t.list() };
+    }
+
+    // ④ 건보료 — 피부양자 판정 (시행규칙 별표 1의2)
+    //  income: 피부양자 판정 소득(공적연금 총액 + 근로·사업 등, 사적연금 제외), propertyBase: 재산세 과세표준 합
+    function dependentCheck({ income, propertyBase, date }) {
+      const t = newTrace();
+      const incLimit = one('HI_DEP_INC', date, t).hi;
+      const { rows: pr } = pick('HI_DEP_PROP', date, t);
+      let ok = income <= incLimit, reason = ok ? '' : '소득이 연 ' + (incLimit / 10000).toLocaleString('ko-KR') + '만원을 넘어요';
+      if (ok) {
+        if (propertyBase <= pr[0].hi) { /* 통과 */ }
+        else if (propertyBase <= pr[1].hi) {
+          if (income > pr[1].base) { ok = false; reason = '재산 5.4억~9억 구간이라 소득 1,000만원 이하여야 해요'; }
+        } else { ok = false; reason = '재산세 과세표준이 9억원을 넘어요'; }
+      }
+      const room = (propertyBase > pr[0].hi && propertyBase <= pr[1].hi ? pr[1].base : incLimit) - income;
+      const light = !ok ? 'red' : room < incLimit * 0.1 ? 'yellow' : 'green';
+      return { ok, reason, incomeRoom: room, light, used: t.list() };
+    }
+
+    // ④ 건보료 — 지역가입자 월 보험료 (국민건강보험법 시행령 제41~44조)
+    function regionalPremium({ publicPension = 0, wage = 0, otherIncome = 0, privatePension = 0, propertyBase = 0, date }) {
+      const t = newTrace();
+      const { rows: ir } = pick('HI_INC_RATIO', date, t);
+      const r50 = ir.find(r => r.rate === 0.5).rate, r100 = ir.find(r => r.rate === 1).rate;
+      const priv = one('HI_PRIVPEN', date, t).rate;
+      const yearIncome = (publicPension + wage) * r50 + otherIncome * r100 + privatePension * priv;
+      const rate = one('HI_RATE', date, t).rate;
+      const incomePremium = Math.floor(yearIncome / 12 * rate);
+      const propNet = Math.max(0, propertyBase - one('HI_PROP_DED', date, t).rate);
+      let propertyPremium = 0, estimated = false;
+      if (propNet > 0) {
+        const { rows: gr } = pick('HI_PROP_GRADE', date);
+        const g = gr.find(r => propNet > r.lo && propNet <= r.hi);
+        if (g) { t.add(g.id); propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate); }
+        else { one('HI_PROP_EST', date, t); estimated = true; propertyPremium = null; }
+      }
+      const hi = incomePremium + (propertyPremium || 0);
+      const ltc = Math.floor(hi * one('LTC_RATIO', date, t).rate);
+      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, used: t.list() };
+    }
+
+    // 국민연금 시작 나이 (제61조①·부칙)
+    function npStartAge(birthYear, date) {
+      const t = newTrace();
+      const { rows: rs } = pick('NP_START_AGE', date);
+      const r = rs.find(r => (r.lo === null || birthYear > r.lo) && (r.hi === null || birthYear <= r.hi));
+      t.add(r.id);
+      return { age: r.base, used: t.list() };
+    }
+
+    // 국민연금 일찍·늦게 받기 비율 (제62조②·제63조②)
+    function npTimingRatio({ monthsEarly = 0, monthsDeferred = 0, date }) {
+      const t = newTrace();
+      if (monthsEarly > 0) {
+        const yrs = Math.ceil(monthsEarly / 12);
+        const base = band('NP_EARLY', date, yrs, t).rate;
+        const add = (yrs * 12 - monthsEarly) * one('NP_EARLY_MONTH', date, t).rate;
+        return { ratio: Math.round((base + add) * 10000) / 10000, used: t.list() };
+      }
+      if (monthsDeferred > 0) {
+        const r = one('NP_DEFER', date, t);
+        return { ratio: Math.round((1 + Math.min(monthsDeferred, r.hi) * r.rate) * 10000) / 10000, used: t.list() };
+      }
+      return { ratio: 1, used: [] };
+    }
+
+    // 일하면서 받으면 줄어드는 시작선 = A값 + 200만원 (제63조의2)
+    function npWorkCutLine(date) {
+      const t = newTrace();
+      const a = pick('NP_A_VALUE', date, t);
+      const line = a.rows[0].rate + one('NP_WORK_CUT', date, t).base;
+      return { line, aValueAssumed: a.assumed, used: t.list() };
+    }
+
+    // 원리금 균등 나눠 받기(강의 검산용, 앱 가정 수익률)
+    function annuityPayment(pv, rate, years) {
+      return rate === 0 ? pv / years : pv * rate / (1 - Math.pow(1 + rate, -years));
+    }
+
+    return { pick, incomeTax, serviceYears, retirementTax, pensionLimit, deferredRatio, pensionWithholdingRate,
+      comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax,
+      dependentCheck, regionalPremium, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
+  }
+
+  return { createEngine };
+});
