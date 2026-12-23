@@ -109,12 +109,12 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224f"></script>
-<script src="projection.js?v=20261224f"></script>
-<script src="sheetProfile.js?v=20261224f"></script>
-<script src="scenario.js?v=20261224f"></script>
-<script src="pick-ui.js?v=20261224f"></script>
-<script src="calendar.js?v=20261224f"></script>
+<script src="engine.js?v=20261224g"></script>
+<script src="projection.js?v=20261224g"></script>
+<script src="sheetProfile.js?v=20261224g"></script>
+<script src="scenario.js?v=20261224g"></script>
+<script src="pick-ui.js?v=20261224g"></script>
+<script src="calendar.js?v=20261224g"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.2 (26.12.24)';
@@ -308,7 +308,7 @@ function cmpAdd() {
     <div class="hbs">${bar(more ? '더 돌려받는 세금' : '덜 돌려받는 세금', Math.abs(back), mx, more ? '#0E8A6B' : '#C2410C', man(Math.abs(back)))}
     ${bar(later >= 0 ? '꺼낼 때 더 내는 세금' : '꺼낼 때 덜 내는 세금', Math.abs(later), mx, later >= 0 ? '#C2410C' : '#0E8A6B', man(Math.abs(later)))}</div>
     <table><thead><tr><th></th><th>지금(${nm(cur)})</th><th>${nm(addAmt)}</th></tr></thead><tbody>
-    <tr><td>계좌 밖 현금이 모자라는 해</td><td class="num">${yr(cr.a.cashShortYear)}</td><td class="num">${yr(cr.b.cashShortYear)}</td></tr>
+    <tr><td>현금이 모자라는 해</td><td class="num">${yr(cr.a.cashShortYear)}</td><td class="num">${yr(cr.b.cashShortYear)}</td></tr>
     <tr><td>바닥나는 나이</td><td class="num">${age(cr.a.depletionAge)}</td><td class="num">${age(cr.b.depletionAge)}</td></tr></tbody></table>
     ${early ? `<span class="note warn">세금은 ${net >= 0 ? '줄지만 ' : ''}돈이 연금계좌에 묶여서, 계좌 밖 현금이 ${cr.b.cashShortYear}년에 먼저 모자라요.</span>` : ''}
     <span class="small">${R}년까지 넣는 것으로 봤어요. 연금저축은 ${man(capPs)}, IRP까지 합쳐 ${man(capAll)}까지 세금을 돌려받아요. 그해 낸 세금보다 많이 돌려받을 수는 없어요.</span>`,
@@ -540,7 +540,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224f')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224g')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -567,7 +567,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224f')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224g')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -597,7 +597,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224f')).json();
+  basis = await (await fetch('basis.json?v=20261224g')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
