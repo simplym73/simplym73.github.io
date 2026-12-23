@@ -59,7 +59,7 @@
     const sm = pairs(kv['acct_samsung_legacy']);
     const legacy = sm['개시'] ? {
       name: '옛 개인연금',
-      // 개시는 「2033-12」처럼 달까지 적을 수 있음(첫 해는 그 달부터만 셈)
+      // 개시는 「YYYY-MM」처럼 달까지 적을 수 있음(첫 해는 그 달부터만 셈)
       segments: [{ from: Number(String(sm['개시']).slice(0, 4)), fromMonth: Number(String(sm['개시']).slice(5, 7)) || 1, to: by + 120, annual: num(sm['기본']) },
         { from: Number(String(sm['개시']).slice(0, 4)), fromMonth: Number(String(sm['개시']).slice(5, 7)) || 1, to: by + num(sm['장수끝나이']), annual: num(sm['장수우대']) }],
       extras: Object.keys(sm).filter(k => /^축하금\d+$/.test(k)).map(k => ({ year: by + Number(k.slice(3)), amount: num(sm[k]) })),
