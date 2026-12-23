@@ -1,0 +1,242 @@
+/* 세금·연금 미리 준비 앱 — 「내 상황 고르기」 (26.12.24)
+ * 시트에서 읽은 입력(profile)에 화면에서 고른 답(picks)만 덧입혀 새 입력을 만든다.
+ * - 아무것도 안 고르면(picks = {}) 입력을 그대로 돌려준다 → 결과가 시트 값과 똑같다.
+ * - 시트는 고치지 않는다. 고른 답은 화면 쪽에서 이 폰에만 저장한다.
+ * - 법정 숫자는 engine(basis.json)에서만 읽는다. 사람 숫자는 이 파일에 적지 않는다.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TaxPensionScenario = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const yearOf = (d) => Number(String(d).slice(0, 4));
+  const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+  const man = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만원';
+  const isPs = (a) => a.id !== 'irp';
+
+  // 근속 달 수: 한 달이 안 되는 끝수는 한 달로(회사 예상퇴직금 조회와 같은 셈)
+  function svcMonths(start, end) {
+    const s = new Date(start + 'T00:00:00Z'), e = new Date(end + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 1);
+    const m = (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + e.getUTCMonth() - s.getUTCMonth();
+    return m + (e.getUTCDate() > s.getUTCDate() ? 1 : 0);
+  }
+  const dayAfter = (d) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+
+  // 사람과 시트에서 바로 나오는 사실
+  function facts(p, E, nowYear) {
+    const by = yearOf(p.birth), r = p.retire || {}, mid = r.mid && r.mid.amount ? r.mid : null, fin = r.final;
+    const midYear = mid ? (mid.payYear || yearOf(mid.date)) : null;
+    const rates = r.peakRates || [];
+    const peakStart = rates.length ? rates[0].year : mid ? yearOf(mid.date) + 1 : null;
+    const svcStart = r.serviceStart || (mid ? mid.start : fin.start);
+    const avg = r.avgMonthly || (mid ? mid.amount / (svcMonths(mid.start, mid.date) / 12) : fin.amount ? fin.amount / (svcMonths(fin.start, fin.date) / 12) : 0);
+    const aRow = E.pick('NP_A_VALUE', `${nowYear}-12-31`).rows[0];
+    return { by, age: nowYear - by, nowYear, retireYear: yearOf(fin.date), mid, midYear, rates, peakStart, svcStart, avg,
+      npBase: by + E.npStartAge(by, `${by + 60}-01-01`).age, aValue: aRow.rate, workCut: aRow.rate + E.pick('NP_WORK_CUT', `${nowYear}-12-31`).rows[0].base };
+  }
+  function rateAt(f, y) {
+    if (!f.rates.length || y < f.rates[0].year) return 1;
+    let v = 1; for (const r of f.rates) if (y >= r.year) v = r.amount;
+    return v;
+  }
+  // 연금계좌에서 처음 꺼낼 수 있는 해: 55세, 가입 5년(퇴직금이 든 계좌는 5년 조건 없음) — 시행령 제40조의2③1·2호
+  function eligibleYear(a, by) {
+    const y55 = by + 55;
+    if (a.id === 'irp' || !a.openDate) return y55;
+    return Math.max(y55, yearOf(a.openDate) + 5);
+  }
+
+  // 시트 값에서 미리 골라 둘 답
+  function defaults(p, E, nowYear) {
+    const f = facts(p, E, nowYear), r = p.retire;
+    const ps = (p.accounts || []).find(isPs), irp = (p.accounts || []).find(a => a.id === 'irp');
+    const ways = [r.mid && r.mid.amount ? !!r.mid.toIRP : null, r.final && r.final.amount ? !!r.final.toIRP : null].filter(x => x !== null);
+    const early = p.np.earlyMonths || 0, defer = p.np.deferMonths || 0;
+    const spouseOn = p.spouseInsuredUntil ? true : !!p.spouseInsured;
+    const plan = p.house || null;
+    const npStartNow = f.npBase + Math.round((defer - early) / 12);
+    return {
+      stage: nowYear > f.retireYear ? (nowYear >= npStartNow ? 'pension' : 'retired') : f.peakStart && nowYear >= f.peakStart ? 'peak' : 'work',
+      quit: f.retireYear,
+      sevType: 'db', sevWay: ways.length && ways.every(x => x) ? 'irp' : ways.every(x => !x) ? 'lump' : 'mix', mid: !!f.mid,
+      acPs: !!ps, acIrp: !!irp, acLegacy: !!p.legacy, psBal: ps ? ps.balance : 0, irpBal: irp ? irp.balance : 0,
+      psOld: !!(ps && ps.openDate && ps.openDate < '2013-03-01'),
+      contrib: (p.accounts || []).reduce((s, a) => s + (a.contrib ? a.contrib.annual : 0), 0),
+      npState: !p.np.monthlyAtStart ? 'none' : nowYear >= npStartNow ? 'now' : 'will', npShift: Math.round((defer - early) / 12),
+      spouse: spouseOn ? 'work' : p.spouse || 'regional',
+      home: plan && plan.year > nowYear ? 'plan' : (p.propertyBase || (p.propertyBaseByYear || []).length) ? 'own' : 'rent',
+      price: plan ? plan.price : 0, hpOn: !!p.housing,
+      work: 0, workYears: 3,
+      living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
+    };
+  }
+
+  // 국민연금을 일찍 받는 해에 A값보다 많이 벌면 조기노령연금을 못 받음(국민연금법 제61조②)
+  function earlyBlock(p, f, a, shift) {
+    if (shift >= 0) return '';
+    const start = f.npBase + shift;
+    if (start <= f.nowYear) return '이미 지난 해예요';
+    for (let y = start; y < f.npBase; y++) {
+      const m = incomeAt(p, f, a, y) / 12;
+      if (m > f.aValue) return `${y}년에 월 ${man(m)} 벌어서 안 돼요(월 ${man(f.aValue)} 넘게 벌면 못 받아요)`;
+    }
+    return '';
+  }
+  function quitYear(a, f) { return a.stage === 'retired' || a.stage === 'pension' ? Math.min(f.nowYear, f.retireYear) : a.quit; }
+  function incomeAt(p, f, a, y) {
+    const R = quitYear(a, f);
+    if (y <= R) return (p.wageNet && p.wageNet[y]) || 0;
+    return a.work > 0 && y > R && y <= R + a.workYears ? a.work * 12 : 0;
+  }
+
+  // 고른 답을 덧입힌 입력. notes: 화면에 보일 「따라 바뀐 것」, why: 「숫자 근거」 바꿔 끼울 줄(null이면 뺌)
+  function apply(p0, picks, E, nowYear) {
+    const D = defaults(p0, E, nowYear), ch = {};
+    for (const k of Object.keys(picks || {})) if (k in D && picks[k] !== D[k]) ch[k] = picks[k];
+    if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} };
+    const p = clone(p0), a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
+    const R = quitYear(a, f), quitMoved = R !== f.retireYear;
+
+    // ①② 언제 그만둘지
+    if (quitMoved) {
+      for (const y of Object.keys(p.wageNet)) if (Number(y) > R) delete p.wageNet[y];
+      p.retire.final.date = `${R}-12-31`;
+      p.retire.irpStartYear = Math.max(R + 1, f.by + 55);
+      for (const ac of p.accounts || []) {
+        if (ac.startYear === f.retireYear + 1) ac.startYear = Math.max(R + 1, eligibleYear(ac, f.by));
+        if (ac.contrib) ac.contrib.to = Math.min(ac.contrib.to, R);
+      }
+      if ((p.extraIncome || []).length) { p.extraIncome = []; notes.push({ q: 'quit', text: '스스로 일찍 그만두면 실업급여는 못 받는 것으로 셈했어요(앱 가정).' }); }
+      if (p.np.monthlyAtStart) notes.push({ q: 'quit', text: '국민연금 예상액은 시트 값 그대로예요. 일찍 그만두면 보험료를 덜 내서 실제로는 조금 줄어요.' });
+      if (f.rates.length && R < f.rates[0].year) why.wagepeak = null;
+    }
+
+    // ③ 퇴직금: 회사 퇴직금·DB형은 월평균임금 × 마지막 해 지급률 × 근속, DC형은 해마다 쌓은 돈
+    const midOn = a.mid && a.sevType === 'db' && f.mid && R >= f.midYear;
+    if (quitMoved || 'mid' in ch || 'sevType' in ch) {
+      if (!midOn) { p.retire.mid = null; why.retire_mid = null; }
+      const fin = p.retire.final, start = midOn ? dayAfter(f.mid.date) : f.svcStart;
+      fin.start = start;
+      const months = svcMonths(start, fin.date), rate = rateAt(f, R);
+      let formula;
+      if (a.sevType === 'none') fin.amount = 0;
+      else if (a.sevType === 'dc') {
+        let sum = 0; const s0 = yearOf(start);
+        for (let y = s0; y <= R; y++) {
+          const m = svcMonths(y === s0 ? start : `${y}-01-01`, `${y}-12-31`);
+          sum += f.avg * rateAt(f, y) * m / 12;
+        }
+        fin.amount = Math.round(sum);
+        formula = `해마다 (월평균임금 ${won(f.avg)} × 그해 지급률)씩 쌓은 합계 = ${won(fin.amount)}`;
+      } else {
+        fin.amount = Math.round(f.avg * rate * months / 12);
+        formula = `월평균임금 ${won(f.avg)} × 마지막 해 지급률 ${Math.round(rate * 100)}% × ${midOn ? '중간정산 뒤 ' : ''}근속 ${Math.floor(months / 12)}년 ${months % 12}개월 = ${won(fin.amount)}`;
+      }
+      why.retire_final = fin.amount ? { id: 'retire_final', title: '그만둘 때 퇴직금', value: fin.amount,
+        rule: a.sevType === 'dc' ? '근로자퇴직급여 보장법 제20조①(확정기여형: 회사가 해마다 임금의 12분의 1 이상을 넣음) · 넣은 돈의 수익은 0으로 봄(앱 가정)'
+          : '근로자퇴직급여 보장법 제8조① 계속근로 1년에 30일분 평균임금 · ② 중간정산 뒤 근속은 정산 시점부터 새로 셈',
+        formula, source: '시트 「기본값」 퇴직금 줄의 월평균임금 · 「내 상황」에서 고른 값' } : null;
+      if ('mid' in ch && !a.mid && f.rates.length && a.sevType === 'db' && R >= f.rates[0].year)
+        notes.push({ q: 'sev', text: `중간정산을 안 하면 퇴직금 전체가 임금피크 뒤 월급(${Math.round(rate * 100)}%)으로 계산돼서 크게 줄어요.` });
+    }
+    if ('sevWay' in ch) for (const k of ['mid', 'final']) if (p.retire[k]) p.retire[k].toIRP = a.sevWay === 'irp';
+
+    // ④ 연금 계좌
+    p.accounts = p.accounts || [];
+    let ps = p.accounts.find(isPs), irp = p.accounts.find(x => x.id === 'irp');
+    const irpStart = Math.max(R + 1, f.by + 55);
+    if ('acPs' in ch || 'psBal' in ch) {
+      if (!a.acPs) { p.accounts = p.accounts.filter(x => !isPs(x)); ps = null; }
+      else if (!ps) { ps = { id: 'ps', name: '연금저축', balance: a.psBal, nonCredited: 0, startYear: irpStart, years: 15 }; p.accounts.push(ps); }
+      else { ps.balance = a.psBal; ps.nonCredited = Math.min(ps.nonCredited || 0, a.psBal); }
+    }
+    if ('psOld' in ch && ps) { if (a.psOld) { ps.openDate = null; ps.old2013 = true; if (ps.startYear > irpStart) ps.startYear = irpStart; } }
+    if ('acIrp' in ch || 'irpBal' in ch) {
+      if (!a.acIrp) { p.accounts = p.accounts.filter(x => x.id !== 'irp'); irp = null; }
+      else if (!irp) { irp = { id: 'irp', name: 'IRP', balance: a.irpBal, nonCredited: 0, startYear: irpStart, years: p.retire.irpYears || 10 }; p.accounts.push(irp); }
+      else irp.balance = a.irpBal;
+    }
+    if (!a.acLegacy) p.legacy = null;
+    if ('contrib' in ch) setContrib(p, a.contrib, E, nowYear, R, irpStart);
+
+    // ⑤ 국민연금
+    let shift = a.npShift;
+    if (a.npState === 'none') { p.np.monthlyAtStart = 0; shift = 0; }
+    if (a.npState === 'now' && D.npState !== 'now') p.np.forceStart = nowYear;
+    while (shift < 0 && earlyBlock(p0, f, a, shift)) shift++;
+    if (shift !== a.npShift && a.npState === 'will') notes.push({ q: 'np', text: `${earlyBlock(p0, f, a, a.npShift)} → ${shift < 0 ? -shift + '년 일찍' : '제때'} 받는 것으로 셈했어요.` });
+    if ('npShift' in ch || shift !== a.npShift) { p.np.earlyMonths = shift < 0 ? -shift * 12 : 0; p.np.deferMonths = shift > 0 ? shift * 12 : 0; if (shift) p.np.startMonth = p.np.startMonth || 1; }
+    a.npShift = shift;
+
+    // ⑥ 배우자
+    if ('spouse' in ch) {
+      p.spouse = a.spouse;
+      if (a.spouse === 'work') p.spouseInsured = true;
+      else { p.spouseInsured = false; p.spouseInsuredUntil = null;
+        p.spouseReason = a.spouse === 'none' ? '배우자가 없다고 골랐어요' : a.spouse === 'dep' ? '배우자가 내 건보에 올라 있던 사이라, 그만두면 함께 지역가입자가 돼요' : '배우자가 지역가입자예요'; }
+      if (a.spouse === 'none') p.spouseNp = null;
+    }
+
+    // ⑦ 집
+    if ('home' in ch || 'price' in ch) {
+      const h = p.house;
+      p.big = (p.big || []).filter(b => !b.house);
+      if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null;
+        notes.push({ q: 'home', text: '집을 안 사니 주택연금과 재산 건보료를 뺐어요. 전세보증금은 남는 돈에 안 넣었고, 보증금에 붙는 건보료도 아직 안 셈해요.' }); }
+      else if (h && a.home === 'plan') {
+        const k = h.price ? a.price / h.price : 1;
+        p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse), name: '집 구입(전세금 돌려받은 뒤)', house: true });
+        for (const s of p.propertyBaseByYear || []) s.value = Math.round(s.value * k);
+        if (p.housing) p.housing.monthly = Math.round(p.housing.monthly * k);
+        if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바꿨어요(앱 가정).' });
+      }
+    }
+    if ('hpOn' in ch && !a.hpOn) p.housing = null;
+
+    // ⑧ 은퇴 뒤 일하기: 직장에 다니며 받는 세후 월급
+    if (a.work > 0) {
+      p.postWork = { monthly: a.work, from: R + 1, to: R + a.workYears };
+      if ((p.extraIncome || []).length) {
+        const left = p.extraIncome.filter(x => x.year < p.postWork.from || x.year > p.postWork.to);
+        if (left.length !== p.extraIncome.length) { p.extraIncome = left; notes.push({ q: 'work', text: '바로 다시 일하면 실업급여는 안 받는 것으로 셈했어요(앱 가정).' }); }
+      }
+    }
+
+    // 마지막: 생활비와 부양·간병
+    if ('living' in ch) p.livingAnnual = a.living * 12;
+    if (a.care) {
+      p.big = p.big || [];
+      const inf = (p.assume && p.assume.inflation) || 0, y0 = p.startYear || nowYear;
+      for (let i = 0; i < a.careYears; i++) { const y = f.by + a.careAge + i; p.big.push({ year: y, amount: Math.round(a.careCost * Math.pow(1 + inf, y - y0)), name: '부양·간병' }); }
+    }
+    return { profile: p, answers: a, changed: groupsOf(ch), notes, why };
+  }
+
+  // 해마다 넣는 돈: 연금저축 공제 한도까지 먼저, 나머지는 IRP(소득세법 제59조의3①)
+  function setContrib(p, total, E, nowYear, R, irpStart) {
+    p.accounts = p.accounts || [];
+    let ps = p.accounts.find(isPs), irp = p.accounts.find(x => x.id === 'irp');
+    const old = p.accounts.map(x => x.contrib).filter(Boolean)[0];
+    const from = old ? old.from : nowYear, to = old ? Math.min(old.to, R) : R;
+    const capPs = E.pick('PEN_CREDIT_CAP', `${nowYear}-12-31`).rows.find(r => r.name.includes('연금저축')).rate;
+    for (const x of p.accounts) delete x.contrib;
+    const toPs = Math.min(total, capPs), toIrp = total - toPs;
+    if (toPs > 0) {
+      if (!ps) { ps = { id: 'ps', name: '연금저축', balance: 0, nonCredited: 0, startYear: irpStart, years: 15 }; p.accounts.push(ps); }
+      ps.contrib = { annual: toPs, from, to };
+    }
+    if (toIrp > 0) {
+      if (!irp) { irp = { id: 'irp', name: 'IRP', balance: 0, nonCredited: 0, startYear: irpStart, years: (p.retire && p.retire.irpYears) || 10 }; p.accounts.push(irp); }
+      irp.contrib = { annual: toIrp, from, to };
+    }
+  }
+
+  const GROUP = { stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
+    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living' };
+  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living'];
+  function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
+
+  return { apply, defaults, facts, earlyBlock, quitYear, eligibleYear, setContrib, svcMonths, GROUP };
+});

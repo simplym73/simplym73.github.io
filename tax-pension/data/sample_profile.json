@@ -21,10 +21,26 @@
   "final": {
    "date": "2032-06-30",
    "start": "2030-01-01",
-   "amount": 35000000,
+   "amount": 7420000,
    "toIRP": true
   },
-  "irpYears": 10
+  "irpYears": 10,
+  "serviceStart": "2006-07-01",
+  "avgMonthly": 6595745,
+  "peakRates": [
+   {
+    "year": 2030,
+    "amount": 0.6
+   },
+   {
+    "year": 2031,
+    "amount": 0.5
+   },
+   {
+    "year": 2032,
+    "amount": 0.45
+   }
+  ]
  },
  "accounts": [
   {

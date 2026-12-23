@@ -56,6 +56,8 @@
       mid: rp['중간정산'] ? { date: `${midYear - 1}-12-31`, payYear: midYear, start: svc, amount: num(rp['중간정산']), toIRP: rp['중간정산IRP'] === '1' } : null,
       final: { date: retireDate, start: finalStart, amount: finalAmount, toIRP: true },
       irpStartYear: retireYear + 1, irpYears: 10,
+      // 「내 상황 고르기」에서 퇴직금을 다시 셈할 때 쓰는 값(그냥 볼 때는 안 씀)
+      serviceStart: svc, avgMonthly: rp['월평균임금'] ? num(rp['월평균임금']) : null, peakRates: wpy,
     };
     // 숫자 근거(화면 팝업): 규정·계산식·출처
     const why = [];
@@ -76,7 +78,7 @@
 
     // 연금저축(NH)
     const nh = pairs(need('acct_nh'));
-    const accounts = [{ id: 'nh', name: '연금저축', balance: num(nh['잔액'] || 0), nonCredited: 0,
+    const accounts = [{ id: 'nh', name: '연금저축', balance: num(nh['잔액'] || 0), nonCredited: 0, openDate: nh['가입'] || null,
       startYear: Math.max(num(nh['개시']), retireYear + 1), years: num(nh['햇수'] || 20),
       contrib: { annual: num(nh['납입'] || 0), from: 2026, to: num(nh['납입끝'] || retireYear) } }];
     assumed.push('연금저축은 일하는 동안 꺼내지 않고 정년 다음 해부터 꺼냄');
@@ -104,7 +106,7 @@
     const big = [];
     if (houseYear) {
       const cost = Math.round(houseYear.amount * (1 + num(hb['부대'] || 0)) - num(kv['jeonse'] || 0));
-      big.push({ year: houseYear.year, amount: cost, name: '집 구입(전세금 돌려받은 뒤)' });
+      big.push({ year: houseYear.year, amount: cost, name: '집 구입(전세금 돌려받은 뒤)', house: true });
     }
     yearMap(pairs(kv['big'])).forEach(b => big.push({ year: b.year, amount: b.amount, name: '큰돈' }));
     const tv = pairs(kv['travel']);
@@ -115,6 +117,7 @@
     const profile = {
       birth, startYear: 2026, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
+      house: houseYear ? { year: houseYear.year, price: houseYear.amount, extraRate: num(hb['부대'] || 0), jeonse: num(kv['jeonse'] || 0) } : null,
       extraIncome: yearMap(pairs(kv['unemployment'])).map(x => ({ ...x, name: '실업급여' })),
       assets: num(need('assets_fin')) + num(kv['isa'] || 0),
       livingAnnual: num(lv['월']) * 12, big,

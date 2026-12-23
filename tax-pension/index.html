@@ -8,7 +8,7 @@
 <meta name="claude:search" content="노후 현금흐름과 세금·건강보험료를 미리 계산해 보는 휴대폰 앱 견본이에요. 요약판, 해마다, 꺼내기, 세금·건보료 네 탭에서 신호등·도넛·막대 그림으로 상태를 보고 두 안을 비교해요. 퇴직금·연금저축·국민연금 시뮬레이터, 은퇴 설계 계산기라고도 불러요.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F5F7,#111418);--card:light-dark(#FFFFFF,#1B2027);--ink:light-dark(#1B1F24,#EEF1F5);--sub:light-dark(#3D434C,#C9CFD8);--mute:light-dark(#4A515C,#A9B1BC);--line:light-dark(#D5DAE1,#333A44);--track:light-dark(#E6E9EE,#2C333D);
---blue:#2457D6;--purple:#7B4FD6;--green:#0E8A6B;--orange:#E07B16;--brown:#8A6D3B;--tax:#C2410C;--hi:#B7791F;
+--blue:#2457D6;--purple:#7B4FD6;--green:#0E8A6B;--orange:#E07B16;--blueInk:light-dark(#2457D6,#8FB0FF);--brown:#8A6D3B;--tax:#C2410C;--hi:#B7791F;
 --warnInk:light-dark(#7A4E00,#F5C969);--warnBg:light-dark(#FBF3DC,#3A2E10);--red:light-dark(#B42318,#FF8A80);--redBg:light-dark(#FDECEA,#3D1715);--okInk:light-dark(#0B6B53,#6FD8B4);--okBg:light-dark(#E3F4EE,#0F3128)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -47,6 +47,41 @@ table{width:100%;border-collapse:collapse;font-size:13px} td,th{padding:6px 4px;
 .ver{font-size:11px;color:var(--mute);text-align:right}
 .hidden{display:none!important}
 svg text{font-family:inherit}
+/* 내 상황 고르기 */
+#pickBar{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 8px 8px 14px;font-size:14px;line-height:1.4}
+#pickBar>span{flex:1;color:var(--sub)} #pickBar b{color:var(--ink)}
+#pickBar.on{background:light-dark(#E7EDFD,#1C2A4D)} #pickBar .chip{flex:none;padding:0 12px}
+.pk{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.pk-head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));font-size:16px}
+.pk-x{width:48px;height:48px;border:0;background:none;color:var(--ink);font-size:22px}
+.pk-prog{height:4px;background:var(--track)} .pk-prog i{display:block;height:100%;background:var(--blue);transition:width .25s}
+.pk-body{flex:1;overflow-y:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.pk-body>*{flex:none} .pk-body h2{font-size:24px;line-height:1.35;outline:none} .pk-body h3{margin:10px 0 0;font-size:14px;font-weight:700;color:var(--sub)} .pk-body p{margin:0}
+.pk-src button{border:0;background:none;color:var(--blueInk);font-size:13px;font-weight:700;padding:10px 6px;margin:-10px 0}
+.pk-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pk-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 16px;border:2px solid transparent;border-radius:16px;background:var(--card);color:var(--ink);text-align:left}
+.pk-opt b{display:block;font-size:17px} .pk-opt small{display:block;font-size:13px;color:var(--mute);line-height:1.4;margin-top:2px}
+.pk-opt i{flex:none;width:24px;height:24px;border-radius:12px;border:2px solid var(--line)} .pk-opt i.sq{border-radius:7px}
+.pk-opt[aria-pressed="true"]{border-color:var(--blue)} .pk-opt[aria-pressed="true"] i{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center/16px no-repeat}
+.pk-opt:disabled{cursor:default;background:transparent;border-color:var(--line)} .pk-opt:disabled b{color:var(--mute);font-weight:600} .pk-opt:disabled i{visibility:hidden}
+.pk-big{font-size:34px;font-weight:800;text-align:center;padding:6px 0} .pk-big small{font-size:18px;color:var(--mute)}
+.pk-step,.pk-slide>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:var(--sub)}
+.pk-step{background:var(--card);border-radius:16px;padding:8px 8px 8px 16px} .pk-in .pk-step{padding:0}
+.pk-step>div{display:flex;align-items:center;gap:4px} .pk-step b{min-width:92px;text-align:center;color:var(--ink);font-size:16px}
+.pk-step button,.pk-range button{width:44px;height:44px;flex:none;border:0;border-radius:22px;background:var(--track);color:var(--ink);font-size:20px;font-weight:700} .pk-step button:disabled{opacity:.35}
+.pk-in{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:14px} .pk-in h3{margin:0}
+.pk-slide b{font-size:20px;color:var(--ink)} .pk-range{display:flex;align-items:center;gap:10px;margin-top:6px} .pk-range input{flex:1;height:44px;accent-color:var(--blue);margin:0}
+.pk-seg{display:flex;gap:4px;background:var(--track);border-radius:14px;padding:4px} .pk-seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;color:var(--sub);font-size:15px;font-weight:700;padding:0 4px}
+.pk-seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.pk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pk-tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:108px;padding:14px;border:2px solid transparent;border-radius:18px;background:var(--card);color:var(--ink);text-align:left}
+.pk-tile>span{font-size:26px;line-height:1.2} .pk-tile small{font-size:13px;color:var(--mute)} .pk-tile b{font-size:16px;line-height:1.35;word-break:keep-all}
+.pk-tile.on{border-color:var(--blue)} .pk-tile.on small{color:var(--blueInk);font-weight:700}
+.pk-life{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:16px;padding:14px 16px} .pk-foot .pk-life{padding:0}
+.pk-life>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:15px} .pk-life b{font-size:20px;font-weight:800} .pk-life small{margin-left:auto;font-size:13px;color:var(--mute)}
+.pk-bar{position:relative;height:12px;border-radius:6px;background:var(--track)} .pk-bar i{display:block;height:100%;border-radius:6px;transition:width .3s} .pk-bar u{position:absolute;top:-3px;width:3px;height:18px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.pk-ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
 </style>
 </head>
 <body>
@@ -57,6 +92,7 @@ svg text{font-family:inherit}
     <span class="small" id="srcLine"></span>
     <button class="gear" id="gear" aria-label="설정과 기준표"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--sub)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
+  <div id="pickBar" class="hidden"></div>
   <section id="tab-0"></section>
   <section id="tab-1" class="hidden"></section>
   <section id="tab-2" class="hidden"></section>
@@ -70,12 +106,14 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224a"></script>
-<script src="projection.js?v=20261224a"></script>
-<script src="sheetProfile.js?v=20261224a"></script>
+<script src="engine.js?v=20261224b"></script>
+<script src="projection.js?v=20261224b"></script>
+<script src="sheetProfile.js?v=20261224b"></script>
+<script src="scenario.js?v=20261224b"></script>
+<script src="pick-ui.js?v=20261224b"></script>
 <script>
 'use strict';
-const APP_VERSION = '0.1 (26.12.22)';
+const APP_VERSION = '0.2 (26.12.24)';
 const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
 const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',tax:'세금',health:'건보료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
@@ -110,7 +148,8 @@ function renderSummary() {
   const totalYears = accRows.length, doneYears = accRows.filter(r => r.year < nowY).length;
   const span = (by + 95) - res.rows[0].year, pct = (y) => Math.max(0, Math.min(100, (y - res.rows[0].year) / span * 100));
   const retY = Number(profile.retire.final.date.slice(0, 4));
-  const marks = [[res.rows[0].year,'지금'],[Number(profile.retire.mid.date.slice(0,4)) + 1,'임금피크'],[retY,'정년'],[profile.housing ? profile.housing.from : null,'주택연금'],[res.npStartYear,'국민연금']].filter(m => m[0]);
+  const peakY = TaxPensionScenario.facts(baseProfile, E, nowY).peakStart;
+  const marks = [[res.rows[0].year,'지금'],[peakY && peakY <= retY ? peakY : null,'임금피크'],[retY, picked.changed.length && retY !== Number(baseProfile.retire.final.date.slice(0, 4)) ? '그만둠' : '정년'],[profile.housing ? profile.housing.from : null,'주택연금'],[res.npAnnual ? res.npStartYear : null,'국민연금']].filter(m => m[0]);
   const todo = yearTodo();
   document.getElementById('tab-0').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
@@ -136,7 +175,7 @@ function renderSummary() {
       <div class="band" role="img" aria-label="일하는 기간, 소득 빈 기간, 연금 받는 기간">
         <div style="left:0;width:${pct(retY + 1)}%;background:#2457D6"></div>
         ${s.gapFrom ? `<div style="left:${pct(s.gapFrom)}%;width:${pct(s.gapTo + 1) - pct(s.gapFrom)}%;background:#F2B233"></div>` : ''}
-        <div style="left:${pct(res.npStartYear)}%;width:${100 - pct(res.npStartYear)}%;background:#E07B16"></div>
+        ${res.npAnnual ? `<div style="left:${pct(res.npStartYear)}%;width:${100 - pct(res.npStartYear)}%;background:#E07B16"></div>` : ''}
       </div>
       <div class="marks">${marks.map(m => `<span><b>${m[0]}</b> ${m[1]}</span>`).join('')}</div>
       ${s.gapFrom ? `<span class="note warn">노란 띠: ${s.gapFrom}~${s.gapTo} 월급도 국민연금도 없는 기간이에요. 퇴직금 IRP와 연금저축으로 메워요.</span>` : ''}
@@ -155,6 +194,7 @@ function renderSummary() {
 // 올해 할 일: 12/31 연금계좌 세액공제(소득세법 제59조의3)
 function yearTodo() {
   const y = new Date().getFullYear(), d = `${y}-12-31`;
+  if (picked.answers.stage === 'retired' || picked.answers.stage === 'pension') return { title: '퇴직금은 60일 안에 연금계좌로', line: '퇴직금을 받은 날부터 60일 안에 IRP 같은 연금계좌에 넣으면 세금을 미뤄요. 이미 떼인 세금도 돌려받아요(소득세법 제146조②).' };
   const cap = E.pick('PEN_CREDIT_CAP', d).rows, rate = E.pick('PEN_CREDIT_RATE', d).rows, loc = E.pick('LOCAL_TAX', d).rows[0].rate;
   const all = cap.find(r => r.name.includes('합산')).rate, r2 = rate.find(r => r.seq === 2).rate;
   const back = Math.round(all * r2 * (1 + loc));
@@ -235,8 +275,11 @@ let cmpKey = 'irp';
 const CMP = {
   irp: { label: '퇴직금', a: ['한꺼번에', p => { for (const k of ['mid', 'final']) if (p.retire[k]) p.retire[k].toIRP = false; }], b: ['IRP로 나눠', p => { for (const k of ['mid', 'final']) if (p.retire[k]) p.retire[k].toIRP = true; }] },
   np: { label: '국민연금 시작', a: ['제때', p => { p.np.deferMonths = 0; p.np.earlyMonths = 0; }], b: ['5년 늦게', p => { p.np.deferMonths = 60; p.np.earlyMonths = 0; }] },
-  npE: { label: '국민연금 시작', a: ['제때', p => { p.np.deferMonths = 0; p.np.earlyMonths = 0; }], b: ['5년 일찍', p => { p.np.earlyMonths = 60; p.np.deferMonths = 0; }] },
+  npE: { label: '국민연금 시작', a: ['제때', p => { p.np.deferMonths = 0; p.np.earlyMonths = 0; }], b: ['5년 일찍', p => { p.np.earlyMonths = earliest() * 12; p.np.deferMonths = 0; }] },
 };
+// 월급이 있는 해에는 일찍 받기를 못 하므로(국민연금법 제61조②) 가능한 만큼만 일찍
+function earliest() { const N = TaxPensionScenario, f = N.facts(baseProfile, E, nowYear()); let k = 0; while (k < 5 && !N.earlyBlock(baseProfile, f, picked.answers, -(k + 1))) k++; return k; }
+function cmpKeys() { const e = earliest(); CMP.npE.b[0] = `${e}년 일찍`; return Object.keys(CMP).filter(k => k === 'irp' ? (profile.retire.final.amount || profile.retire.mid) : profile.np.monthlyAtStart && (k !== 'npE' || e > 0)); }
 function renderWithdraw() {
   const accs = {};
   res.rows.forEach(r => (r.accounts || []).forEach(a => { (accs[a.id] = accs[a.id] || { name: a.name, years: [] }).years.push({ year: r.year, pay: a.pay, cs: r.creditedSum || 0, lim: r.sepLimit || 0, a }); }));
@@ -246,13 +289,14 @@ function renderWithdraw() {
     const tot = acc.years.reduce((s, v) => s + v.pay, 0);
     return `<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800"><span>${esc(acc.name)}</span><span class="num">${first.year}~${acc.years.at(-1).year} · ${eok(tot)}</span></div><div style="display:flex;gap:2px" role="img" aria-label="${esc(acc.name)} 해마다 꺼내는 흐름">${cells}</div>
     ${stack(first.a)}</div>`; }).join('');
-  const c = CMP[cmpKey], cr = P.compare(E, profile, c.a[1], c.b[1]);
+  const keys = cmpKeys(); if (!keys.includes(cmpKey)) cmpKey = keys[0];
+  const c = CMP[cmpKey] || CMP.irp, cr = P.compare(E, profile, c.a[1], c.b[1]);
   const d = -(cr.diff.tax + cr.diff.health);
   document.getElementById('tab-2').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="card">
       <h2>두 안 비교</h2>
-      <div class="chips" role="group" aria-label="비교할 것">${Object.entries(CMP).map(([k, v]) => `<button class="chip" aria-pressed="${k === cmpKey}" data-cmp="${k}">${v.label}: ${v.a[0]} vs ${v.b[0]}</button>`).join('')}</div>
+      <div class="chips" role="group" aria-label="비교할 것">${keys.map(k => [k, CMP[k]]).map(([k, v]) => `<button class="chip" aria-pressed="${k === cmpKey}" data-cmp="${k}">${v.label}: ${v.a[0]} vs ${v.b[0]}</button>`).join('')}</div>
       <span class="big num">「${c.b[0]}」 쪽이 ${profile.assume.horizonAge}세 때 남는 돈이 ${man(Math.abs(cr.diff.endAssets))} ${cr.diff.endAssets >= 0 ? '많아요' : '적어요'}</span>
       <span class="small">평생 세금·건보료는 ${man(Math.abs(d))} ${d >= 0 ? '줄어요' : '늘어요'}.</span>
       <table><thead><tr><th></th><th>${c.a[0]}</th><th>${c.b[0]}</th></tr></thead><tbody>
@@ -290,7 +334,7 @@ function renderTax() {
   const taxYear = res.rows.find(x => x.year === nowY) || res.rows[0];
   document.getElementById('tab-3').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
-    <div class="card">
+    <div class="card${profile.spouse === 'none' ? ' hidden' : ''}">
       <h2>배우자 건보에 함께 오르기 <span style="font-size:12px;color:var(--mute)">(피부양자)</span></h2>
       <div class="row">${light(dep.light, '피부양자 신호등: ' + lc)}<div style="display:flex;flex-direction:column;gap:6px;flex:1">
         <span class="big">${r.year}년 ${lc}</span>
@@ -301,7 +345,7 @@ function renderTax() {
       <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). 재산세 과세표준 ${eok(prop)}으로 셈했어요.</span>
     </div>
     <div class="card">
-      <h2>못 남으면 혼자 내는 건보료 <span style="font-size:12px;color:var(--mute)">(지역가입자)</span></h2>
+      <h2>${profile.spouse === 'none' ? '' : '못 남으면 '}혼자 내는 건보료 <span style="font-size:12px;color:var(--mute)">(지역가입자)</span></h2>
       <div class="row">${donut([{v:reg.incomePremium,c:'#B7791F'},{v:reg.propertyPremium || 0,c:'#8A6D3B'},{v:reg.ltc,c:'#E0B25C'}], reg.estimated ? '추정' : man(reg.total), '지역 건보료 월 구성')}
       <div class="small">소득분 월 ${man(reg.incomePremium)}<br>재산분 ${reg.estimated ? '재산 점수표 원문 대조 전(추정)' : '월 ' + man(reg.propertyPremium)}<br>장기요양 월 ${man(reg.ltc)}</div></div>
     </div>
@@ -397,7 +441,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224b')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -424,23 +468,55 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224b')).json();
+}
+
+// ---------- 내 상황 고르기 ----------
+let baseProfile, baseWhy = [], picks = {}, picked = { answers: {}, changed: [], notes: [] };
+const nowYear = () => new Date().getFullYear();
+const pickKey = () => isSample ? 'tp_pick_sample' : 'tp_pick';
+function applyPicked(cur, r) {
+  picked = cur; profile = cur.profile; res = r;
+  why = baseWhy.filter(w => cur.why[w.id] !== null).map(w => cur.why[w.id] || w);
+  if (cur.why.retire_final && !why.some(w => w.id === 'retire_final')) why.push(cur.why.retire_final);
+}
+function recompute() { const cur = TaxPensionScenario.apply(baseProfile, picks, E, nowYear()); applyPicked(cur, P.run(E, cur.profile)); }
+function renderAll() { renderPickBar(); renderSummary(); renderYearly(); renderWithdraw(); renderTax(); renderSettings(); }
+function savePicks() { try { if (Object.keys(picks).length) localStorage.setItem(pickKey(), JSON.stringify(picks)); else localStorage.removeItem(pickKey()); } catch (e) {} }
+function openPick(mode) {
+  PickUI.open({ mode, srcWord: isSample ? '견본' : '시트', base: baseProfile, picks, E, P, N: TaxPensionScenario, nowYear: nowYear(),
+    onChange: (pk) => { picks = { ...pk }; savePicks(); }, onInfo: (i) => showWhy(i),
+    onClose: (cur, r) => { try { localStorage.setItem(pickKey() + '_seen', '1'); } catch (e) {} applyPicked(cur, r); renderAll(); window.scrollTo(0, 0); } });
+}
+function renderPickBar() {
+  const el = document.getElementById('pickBar'), n = picked.changed.length; el.className = n ? 'on' : '';
+  const names = picked.changed.map(q => PickUI.label(q, baseProfile, E, TaxPensionScenario, nowYear(), picked));
+  el.innerHTML = n ? `<span><b>고른 값으로 보는 중</b><br>${esc(names.slice(0, 2).join(', '))}${n > 2 ? ` 외 ${n - 2}개` : ''}</span><button class="chip" id="pbReset">${isSample ? '견본' : '시트'} 값으로</button><button class="chip" id="pbOpen">바꾸기</button>`
+    : `<span>${isSample ? '견본' : '시트'} 값 그대로 보고 있어요</span><button class="chip" id="pbOpen">내 상황 바꾸기</button>`;
+  document.getElementById('pbOpen').onclick = () => openPick('hub');
+  const rs = document.getElementById('pbReset'); if (rs) rs.onclick = () => { picks = {}; savePicks(); recompute(); renderAll(); };
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224a')).json();
+  basis = await (await fetch('basis.json?v=20261224b')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
-  res = P.run(E, profile);
+  baseProfile = profile; baseWhy = why;
+  try { picks = JSON.parse(localStorage.getItem(pickKey()) || '{}') || {}; } catch (e) { picks = {}; }
+  recompute();
   document.getElementById('srcLine').textContent = `기준표 ${basis.builtAt} · ${srcText}`;
   document.getElementById('srcTag').textContent = isSample ? '견본 · 숫자는 모두 가짜' : '내 숫자';
   document.getElementById('ver').textContent = '판 ' + APP_VERSION;
-  renderSummary(); renderYearly(); renderWithdraw(); renderTax(); renderSettings();
+  renderAll();
+  // 처음 한 번: 질문을 차례로(시트 값이 미리 골라져 있어 「맞아요」만 눌러도 됨)
+  let seen = null; try { seen = localStorage.getItem(pickKey() + '_seen'); } catch (e) {}
+  if (!seen) openPick('wizard');
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
   document.getElementById('gear').onclick = () => switchTab('set');
 }
 boot().catch(e => { document.getElementById('app').insertAdjacentHTML('beforeend', `<div class="note bad">불러오지 못했어요: ${esc(e.message)}</div>`); });
 </script>
+<div id="pick" class="pk hidden" role="dialog" aria-modal="true" aria-label="내 상황 고르기"></div>
 <dialog id="whyDlg" style="border:none;border-radius:20px;max-width:92vw;padding:18px;background:var(--card);color:var(--ink)">
   <div id="whyBody"></div>
   <form method="dialog" style="margin-top:12px"><button class="chip">닫기</button></form>
