@@ -70,9 +70,9 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js"></script>
-<script src="projection.js"></script>
-<script src="sheetProfile.js"></script>
+<script src="engine.js?v=20261223b"></script>
+<script src="projection.js?v=20261223b"></script>
+<script src="sheetProfile.js?v=20261223b"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.1 (26.12.22)';
@@ -397,7 +397,7 @@ async function loadProfile() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json')).json();
+  basis = await (await fetch('basis.json?v=20261223b')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   res = P.run(E, profile);
