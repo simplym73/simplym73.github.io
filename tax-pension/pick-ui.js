@@ -45,7 +45,7 @@ const PickUI = (() => {
         + (a.sevType === 'db' && f.mid && S.N.quitYear(a, f) >= f.midYear ? `<h3>${f.midYear}년에 중간정산</h3>` + seg('mid', a, [[true, '받아요'], [false, '안 받아요']]) : ''),
       i: { title: '퇴직금 받는 법', rule: '소득세법 제146조②2호(60일 안에 연금계좌로 옮기면 세금을 미룸) · 제129조①5의3(연금으로 받으면 퇴직소득세의 70·60·50%만) · 근로자퇴직급여 보장법 제8조②(중간정산)', formula: '퇴직금·DB형: 월평균임금 × 마지막 해 지급률 × 근속\nDC형: 해마다 쌓인 돈의 합(수익은 0으로 봄, 앱 가정)', source: '시트 「기본값」 퇴직금 줄' } }),
     acct: (a, f, D) => { const n = [a.acPs && '연금저축', a.acIrp && 'IRP', a.acLegacy && '옛 개인연금'].filter(Boolean);
-      return { t: '가진 연금 계좌를 모두 골라요', short: n.length ? n.join('·') : '없음',
+      return { t: '가진 연금 계좌를 모두 골라요', short: (n.length ? n.join('·') : '없음') + (a.contrib !== D.contrib ? ` · 해마다 ${mw(a.contrib)}` : ''),
         b: tog('acPs', '연금저축', a) + (a.acPs ? `<div class="pk-in">${slide('psBal', '지금 잔액', a.psBal, ...LIM.psBal, 1000000, FMT.psBal)}<h3>가입한 때</h3>${seg('psOld', a, [[true, '2013년 2월까지'], [false, '그 뒤']])}</div>` : '')
           + tog('acIrp', 'IRP', a, { sub: '퇴직금을 옮길 계좌는 따로 안 골라도 돼요' }) + (a.acIrp ? `<div class="pk-in">${slide('irpBal', '지금 잔액', a.irpBal, ...LIM.irpBal, 1000000, FMT.irpBal)}</div>` : '')
           + tog('acLegacy', '옛 개인연금', a, { off: D.acLegacy ? '' : '시트에 없어요', sub: '2000년까지 가입, 연금으로 받으면 세금이 없어요' })

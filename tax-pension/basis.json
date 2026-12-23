@@ -1,8 +1,8 @@
 {
- "source": "축 사전 시트 「2-1 계산값」(v2.4)",
+ "source": "축 사전 시트 「2-1 계산값」(v2.5)",
  "sheetId": "1ZTToWJUCYqmKvaDl26g5mevXb3xpZusHlKVYQ21_47s",
  "builtAt": "2026-12-23",
- "rowCount": 152,
+ "rowCount": 155,
  "rows": [
   {
    "id": "CV-0004",
@@ -3043,6 +3043,66 @@
    "status": "확인됨",
    "checked": "2026-12-24",
    "next": "2027-07-01"
+  },
+  {
+   "id": "CV-0162",
+   "code": "HI_KEEP_MONTHS",
+   "name": "건보 임의계속가입 최대 기간",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": 36,
+   "rate": null,
+   "unit": "개월 — 퇴직한 다음 날부터",
+   "cond": "퇴직 전 직장가입 통산 1년 이상이고, 첫 지역보험료 고지 납부기한에서 2개월 안에 신청한 사람",
+   "from": null,
+   "to": null,
+   "pickBy": "퇴직한 날",
+   "vr": "VR-0827",
+   "law": "국민건강보험법 제110조① · 시행령 제77조①",
+   "status": "확인됨",
+   "checked": "2026-12-24",
+   "next": "2027-07-01"
+  },
+  {
+   "id": "CV-0163",
+   "code": "HI_KEEP_CUT",
+   "name": "건보 임의계속가입 보험료 경감률",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": null,
+   "rate": 0.5,
+   "unit": "보수월액보험료에서 깎는 비율",
+   "cond": "임의계속가입자",
+   "from": "2026-01-01",
+   "to": null,
+   "pickBy": "보험료 매기는 달",
+   "vr": "VR-0828",
+   "law": "보험료 경감고시(보건복지부고시 제2025-221호) 제9조",
+   "status": "확인됨",
+   "checked": "2026-12-24",
+   "next": "2027-01-02"
+  },
+  {
+   "id": "CV-0164",
+   "code": "HI_EXTRA_LINE",
+   "name": "직장가입자 보수 외 소득 기준",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": 20000000,
+   "rate": null,
+   "unit": "원/년 — 넘는 몫만 12로 나눠 보험료를 더 매김",
+   "cond": "직장가입자·임의계속가입자",
+   "from": null,
+   "to": null,
+   "pickBy": "보험료 매기는 해",
+   "vr": "VR-0829",
+   "law": "국민건강보험법 제71조① · 시행령 제41조④",
+   "status": "확인됨",
+   "checked": "2026-12-24",
+   "next": "2027-01-02"
   }
  ]
 }

@@ -85,6 +85,8 @@
     return '';
   }
   function quitYear(a, f) { return a.stage === 'retired' || a.stage === 'pension' ? Math.min(f.nowYear, f.retireYear) : a.quit; }
+  // 그만두기 전 1년의 월급(건보 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
+  function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear); return Math.round(f.avg * rateAt(f, quitYear(a, f))); }
   function incomeAt(p, f, a, y) {
     const R = quitYear(a, f);
     if (y <= R) return (p.wageNet && p.wageNet[y]) || 0;
@@ -238,5 +240,5 @@
   const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
-  return { apply, defaults, facts, earlyBlock, quitYear, eligibleYear, setContrib, svcMonths, GROUP };
+  return { apply, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };
 });

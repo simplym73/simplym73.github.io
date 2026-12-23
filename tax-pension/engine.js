@@ -207,6 +207,18 @@
         r50, priv, ptWon: propNet > 0 ? one('HI_PROP_PT_WON', date).rate : 0, ltcRate: one('LTC_RATIO', date).rate, used: t.list() };
     }
 
+    // 건보 임의계속가입(국민건강보험법 제110조): 그만두기 전 12개월 평균 보수로 매긴 보험료를 본인이 다 내되 고시로 절반 깎음.
+    // 보수 외 소득이 기준을 넘으면 넘는 몫만 더(제71조①). 장기요양은 깎기 전 보험료로 셈(앱 가정 — 고시에 장기요양 이야기가 없음)
+    function keepPremium({ monthlyPay = 0, publicPension = 0, otherIncome = 0, date }) {
+      const t = newTrace(), months = one('HI_KEEP_MONTHS', date, t).base, cut = one('HI_KEEP_CUT', date, t).rate, rate = one('HI_RATE', date, t).rate;
+      const full = Math.floor(monthlyPay * rate), pay = Math.floor(full * (1 - cut));
+      const line = one('HI_EXTRA_LINE', date, t).base, sum = publicPension + otherIncome, over = Math.max(0, sum - line);
+      const r50 = pick('HI_INC_RATIO', date, t).rows.find(r => r.rate === 0.5).rate;
+      const extra = over ? Math.floor(over * (publicPension * r50 + otherIncome) / sum / 12 * rate) : 0;
+      const ltcRate = one('LTC_RATIO', date, t).rate, ltc = Math.floor((full + extra) * ltcRate);
+      return { months, cut, rate, full, pay, extra, over, line, ltc, ltcRate, total: pay + extra + ltc, used: t.list() };
+    }
+
     // 이자·배당 세금(소득세법 제129조①1·2호, 제14조③6호): 원천징수 14% + 지방소득세. 기준 넘는 해는 종합과세 대상 표시만(앱 가정)
     function financialIncomeTax({ income = 0, date }) {
       const t = newTrace();
@@ -258,7 +270,7 @@
 
     return { pick, incomeTax, serviceYears, retirementTax, pensionLimit, deferredRatio, pensionWithholdingRate,
       comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax,
-      dependentCheck, regionalPremium, financialIncomeTax, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
+      dependentCheck, regionalPremium, keepPremium, financialIncomeTax, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
   }
 
   return { createEngine };

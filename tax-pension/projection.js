@@ -235,6 +235,15 @@
               (prem.propNet > 0 ? `재산분: 재산 과세표준 ${won(propBase)} − 공제 = ${won(prem.propNet)} → ${prem.propGrade}등급 ${prem.propPoints}점 × ${prem.ptWon}원 = 월 ${won(prem.propertyPremium)}\n` : '재산분: 공제 뒤 0원\n') +
               `장기요양: (소득분 + 재산분) × ${pct(prem.ltcRate)} = 월 ${won(prem.ltc)}\n월 합계 × 12 = ${won(row.health)}`,
             source: basisSrc(dep.used, prem.used) + ' · 재산 과세표준은 ' + SHEET + ' 재산 줄' };
+          // 임의계속가입: 그만둔 다음 날부터 36개월 동안은 다니던 때 보험료로(고른 안에서만 켜짐)
+          const km = p.keepHealth ? keepMonthsIn(E, p.retire.final.date, year) : 0;
+          if (km > 0) {
+            const k = E.keepPremium({ monthlyPay: p.keepHealth.monthlyPay, publicPension: row.np, otherIncome: row.finHealth, date: `${year}-01-01` });
+            row.keepMonths = km; row.health = k.total * km + Math.round(row.health / 12 * (12 - km));
+            why.health = { title: '건보료(임의계속가입)', rule: lawsOf(k.used) + '\n장기요양은 깎기 전 보험료로 셈했어요(앱 가정).',
+              formula: `그만두기 전 월급 ${won(p.keepHealth.monthlyPay)} × ${pct(k.rate)} = ${won(k.full)} → ${pct(k.cut)} 깎아 월 ${won(k.pay)}` + (k.extra ? `\n다른 소득이 연 ${won(k.line)}을 넘은 몫 ${won(k.over)} → 월 ${won(k.extra)}` : '') +
+                `\n장기요양 월 ${won(k.ltc)}\n합계 월 ${won(k.total)} × ${km}개월` + (km < 12 ? ' + 나머지 달은 지역 건보료' : '') + ` = ${won(row.health)}`, source: basisSrc(k.used) + ' · 월급은 퇴직금 셈의 월평균임금 × 마지막 해 지급률(앱 가정)' };
+          }
         }
       }
 
@@ -279,11 +288,17 @@
     return {
       rows, npStartYear, npAnnual, notes,
       summary: { depletionYear: dep ? dep.year : null, depletionAge, signal, income, totalIn,
-        tax: sum('tax'), health: sum('health'), living: sum('living'),
+        tax: sum('tax'), health: sum('health'), refund: sum('refund'), living: sum('living'),
         gapFrom: gapYears[0] || null, gapTo: gapYears.length ? gapYears[gapYears.length - 1] : null,
         healthEstimatedYears: rows.filter(r => r.healthEstimated).length, endAssets: assets,
         cashShortYear: (rows.find(r => r.end < 0) || {}).year || null },
     };
+  }
+
+  // 임의계속가입 기간(그만둔 다음 날부터 N개월) 가운데 그 해에 드는 달 수
+  function keepMonthsIn(E, retireDate, year) {
+    const n = E.pick('HI_KEEP_MONTHS', retireDate).rows[0].base, m0 = Number(retireDate.slice(0, 4)) * 12 + Number(retireDate.slice(5, 7));   // 그만둔 다음 달이 0번째
+    return Math.max(0, Math.min(m0 + n, (year + 1) * 12) - Math.max(m0, year * 12));
   }
 
   function propertyBaseAt(p, year) {
@@ -299,8 +314,8 @@
   function compare(E, profile, patchA, patchB) {
     const apply = (patch) => { const p = clone(profile); patch(p); return p; };
     const a = run(E, apply(patchA)).summary, b = run(E, apply(patchB)).summary;
-    return { a, b, diff: { tax: b.tax - a.tax, health: b.health - a.health, endAssets: b.endAssets - a.endAssets } };
+    return { a, b, diff: { tax: b.tax - a.tax, health: b.health - a.health, endAssets: b.endAssets - a.endAssets, refund: b.refund - a.refund } };
   }
 
-  return { run, compare, propertyBaseAt };
+  return { run, compare, propertyBaseAt, keepMonthsIn };
 });
