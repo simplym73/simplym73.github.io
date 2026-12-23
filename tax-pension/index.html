@@ -81,7 +81,7 @@ const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legac
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
 const eok = (w) => Math.abs(w) >= 1e8 ? (Math.round(w / 1e7) / 10).toLocaleString('ko-KR') + '억' : man(w);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let E, P = TaxPensionProjection, basis, profile, res, isSample = true, selectedYear, assumed = [], srcText = '견본 — 가짜 숫자';
+let E, P = TaxPensionProjection, basis, profile, res, isSample = true, selectedYear, assumed = [], why = [], srcText = '견본 — 가짜 숫자';
 
 function donut(parts, center, label) {
   const R = 42, L = 2 * Math.PI * R, total = parts.reduce((s, p) => s + p.v, 0) || 1;
@@ -146,8 +146,10 @@ function renderSummary() {
       <button class="primary" id="todoBtn">${esc(todo.title)} <span aria-hidden="true">›</span></button>
       <span class="small" id="todoMore">${esc(todo.line)}</span>
     </div>
+    ${whyCard()}
   </div>`;
   document.getElementById('todoBtn').onclick = () => { switchTab('3'); };
+  bindWhy();
 }
 
 // 올해 할 일: 12/31 연금계좌 세액공제(소득세법 제59조의3)
@@ -306,11 +308,27 @@ function renderSettings() {
   <span class="small">세율·공제·요율은 축 사전 「2-1 계산값」에서 뽑았어요(${basis.rowCount}줄, ${basis.builtAt}). 법이 바뀌면 이 표만 다시 뽑아요.</span>
   ${lawList(codes, new Date().toISOString().slice(0, 10))}</div>
   <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 뺌(연 2천만원 넘는 해는 종합과세 대상 표시만)'].map(esc).join(' · ')}</span></div>
+  ${whyCard()}
   <div class="card"><h2>숫자 출처</h2><span class="small">${esc(srcText)}</span>
   ${isSample ? '' : '<button class="chip" id="toSample">견본(가짜 숫자)으로 보기</button>'}</div>`;
+  bindWhy();
   const ts = document.getElementById('toSample'); if (ts) ts.onclick = () => { try { localStorage.removeItem('tp_src'); } catch (e) {} location.reload(); };
 }
 
+// ---------- 숫자 근거 팝업(26.12.23 JK: 규정과 계산식까지 보여 주기) ----------
+function whyCard() {
+  if (!why.length) return '';
+  return `<div class="card"><h2>숫자 근거</h2><span class="small">누르면 규정과 계산식이 떠요.</span>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">${why.map((w, i) => `<button class="chip" data-why="${i}">${esc(w.title)}${w.value ? ' ' + man(w.value) : ''} ⓘ</button>`).join('')}</div></div>`;
+}
+function bindWhy() {
+  document.querySelectorAll('[data-why]').forEach(b => b.onclick = () => {
+    const w = why[Number(b.getAttribute('data-why'))], dlg = document.getElementById('whyDlg');
+    document.getElementById('whyBody').innerHTML = `<h2>${esc(w.title)}</h2>${w.value ? `<div class="big">${man(w.value)}</div>` : ''}
+      <div class="law"><b>규정</b><br>${esc(w.rule)}</div><div class="law"><b>계산식</b><br>${esc(w.formula)}</div><div class="law"><b>숫자 출처</b><br>${esc(w.source)}</div>`;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+}
 function switchTab(t) {
   ['0','1','2','3','set'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
@@ -356,7 +374,7 @@ async function loadProfile() {
       if (!j.ok) throw new Error(ERR_TEXT[j.error] || j.error || '읽기 실패');
       const b = SheetProfile.build(j.rows);
       if (b.missing.length) throw new Error('정본에 빠진 칸: ' + b.missing.join(', '));
-      profile = b.profile; assumed = b.assumed; isSample = false;
+      profile = b.profile; assumed = b.assumed; why = b.why || []; isSample = false;
       srcText = `정본 시트에서 읽음 · ${String(j.readAt).slice(0, 16).replace('T', ' ')}`;
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
@@ -378,5 +396,9 @@ async function boot() {
 }
 boot().catch(e => { document.getElementById('app').insertAdjacentHTML('beforeend', `<div class="note bad">불러오지 못했어요: ${esc(e.message)}</div>`); });
 </script>
+<dialog id="whyDlg" style="border:none;border-radius:20px;max-width:92vw;padding:18px;background:var(--card);color:var(--ink)">
+  <div id="whyBody"></div>
+  <form method="dialog" style="margin-top:12px"><button class="chip">닫기</button></form>
+</dialog>
 </body>
 </html>

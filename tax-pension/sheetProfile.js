@@ -40,11 +40,36 @@
     // 퇴직금: 중간정산(임금피크 진입 때)과 정년
     const rp = pairs(need('retire_plan')), svc = need('service_start');
     const midYear = num(rp['중간정산연도']);
+    const finalStart = `${midYear || Number(String(svc).slice(0, 4))}-01-01`;
+    // 정년 때 잔여(26.12.23 JK 「회사 조회값대로」): 「규정」이면 월평균임금 × 마지막 해 임금피크 지급률 × 중간정산 뒤 근속연수
+    let finalAmount = num(rp['정년'] || 0), finalCalc = null;
+    if (rp['정년'] === '규정') {
+      const avg = num(rp['월평균임금'] || 0);
+      const lastRate = wpy.length ? wpy[wpy.length - 1].amount : 1;
+      const months = (retireYear - Number(finalStart.slice(0, 4))) * 12 + Number(String(retireDate).slice(5, 7)) - Number(finalStart.slice(5, 7)) + 1;
+      finalAmount = Math.round(avg * lastRate * months / 12);
+      finalCalc = { avg, lastRate, years: months / 12 };
+    }
     const retire = {
       mid: rp['중간정산'] ? { date: `${midYear - 1}-12-31`, payYear: midYear, start: svc, amount: num(rp['중간정산']), toIRP: rp['중간정산IRP'] === '1' } : null,
-      final: { date: retireDate, start: `${midYear || Number(String(svc).slice(0, 4))}-01-01`, amount: num(rp['정년'] || 0), toIRP: true },
+      final: { date: retireDate, start: finalStart, amount: finalAmount, toIRP: true },
       irpStartYear: retireYear + 1, irpYears: 10,
     };
+    // 숫자 근거(화면 팝업): 규정·계산식·출처
+    const why = [];
+    if (retire.mid) why.push({ id: 'retire_mid', title: '중간정산 퇴직금', value: retire.mid.amount,
+      rule: '근로자퇴직급여 보장법 제8조① 계속근로기간 1년에 30일분 이상 평균임금, ② 주택구입 등 사유로 퇴직 전에 미리 정산', 
+      formula: `회사 예상퇴직금 조회값(${retire.mid.date} 기준, 세전) 그대로 · ${retire.mid.payYear}년에 받아 ${retire.mid.toIRP ? 'IRP로 옮김' : '바로 받음'}`,
+      source: '시트 「기본값」 retire_plan 줄(회사 예상퇴직금 조회 줄에서 옮김)' });
+    if (finalCalc) why.push({ id: 'retire_final', title: '정년 때 남은 퇴직금', value: finalAmount,
+      rule: '근로자퇴직급여 보장법 제8조① 계속근로 1년에 30일분 평균임금 · ② 중간정산 뒤 계속근로기간은 정산 시점부터 새로 셈',
+      formula: `월평균임금 ${finalCalc.avg.toLocaleString('ko-KR')}원 × 마지막 해 임금피크 지급률 ${Math.round(finalCalc.lastRate * 100)}% × 중간정산 뒤 근속 ${finalCalc.years}년 = ${finalAmount.toLocaleString('ko-KR')}원`,
+      source: '시트 「기본값」 retire_plan·wagepeak_by_year 줄 · 임금피크 중 평균임금이 지급률만큼 준다고 본 앱 추정' });
+    if (wpy.length) why.push({ id: 'wagepeak', title: '임금피크 기간 근로소득', value: wpy.map(r => wageNet[r.year]).reduce((a, b) => a + b, 0),
+      rule: '회사 임금피크 규정 [별표10] 기본연봉 지급률(1·2·3년차)',
+      formula: wpy.map(r => `${r.year}년 ${Math.round(wageNet[wpy[0].year - 1] / 10000).toLocaleString('ko-KR')}만원 × ${Math.round(r.amount * 100)}% = ${Math.round(wageNet[r.year] / 10000).toLocaleString('ko-KR')}만원`).join(' · '),
+      source: '시트 「기본값」 wage_net(임금피크 전 마지막 소득)·wagepeak_by_year 줄 · 지급률은 원래 세전 기본연봉에 걸려 세후에 곱하면 근사치' });
+
     assumed.push('IRP는 정년 다음 해부터 10년에 나눠 꺼냄', '정년 퇴직금도 IRP로 옮김');
 
     // 연금저축(NH)
@@ -97,7 +122,10 @@
         dropAfter75Factor: num(lv['75세부터'] || 0.75), horizonAge: 100, warnAge: 90 },
     };
     assumed.push('ISA는 금융자산에 합침');
-    return { profile, assumed, missing, src };
+    why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니라 우리집 가정',
+      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세후) — 계좌 밖 돈은 여기서 이자·배당 세금 14%와 지방소득세를 한 번 더 뺌`,
+      source: '시트 「기본값」 return_rate 줄' });
+    return { profile, assumed, missing, src, why };
   }
 
   return { build, pairs };
