@@ -242,7 +242,7 @@ function renderWithdraw() {
       <tr><td>평생 들어오는 돈</td><td class="num">${eok(cr.a.totalIn)}</td><td class="num">${eok(cr.b.totalIn)}</td></tr>
       <tr><td>바닥나는 나이</td><td class="num">${cr.a.depletionAge ?? '없음'}</td><td class="num">${cr.b.depletionAge ?? '없음'}</td></tr>
       </tbody></table>
-      <span class="small">앱 계산값이에요. 금융자산 수익에 붙는 이자·배당소득세는 아직 계산에 없어서, 계좌 밖에 두는 쪽이 조금 유리하게 나와요. 실제 신고 전에는 세무사에게 확인해요.</span>
+      <span class="small">앱 계산값이에요. 계좌 밖 금융자산 수익에는 이자·배당소득세(14%+지방소득세)를 뺐어요. 실제 신고 전에는 세무사에게 확인해요.</span>
     </div>
     <div class="card">
       <h2>계좌별로 해마다 꺼내는 흐름</h2>
@@ -305,7 +305,7 @@ function renderSettings() {
   document.getElementById('tab-set').innerHTML = `<div class="card"><h2>기준표</h2>
   <span class="small">세율·공제·요율은 축 사전 「2-1 계산값」에서 뽑았어요(${basis.rowCount}줄, ${basis.builtAt}). 법이 바뀌면 이 표만 다시 뽑아요.</span>
   ${lawList(codes, new Date().toISOString().slice(0, 10))}</div>
-  <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익의 이자·배당소득세는 아직 안 셈'].map(esc).join(' · ')}</span></div>
+  <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 뺌(연 2천만원 넘는 해는 종합과세 대상 표시만)'].map(esc).join(' · ')}</span></div>
   <div class="card"><h2>숫자 출처</h2><span class="small">${esc(srcText)}</span>
   ${isSample ? '' : '<button class="chip" id="toSample">견본(가짜 숫자)으로 보기</button>'}</div>`;
   const ts = document.getElementById('toSample'); if (ts) ts.onclick = () => { try { localStorage.removeItem('tp_src'); } catch (e) {} location.reload(); };

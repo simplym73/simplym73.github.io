@@ -1,8 +1,8 @@
 {
  "source": "축 사전 시트 「2-1 계산값」(v1.8)",
  "sheetId": "1ZTToWJUCYqmKvaDl26g5mevXb3xpZusHlKVYQ21_47s",
- "builtAt": "2026-12-22",
- "rowCount": 79,
+ "builtAt": "2026-12-23",
+ "rowCount": 82,
  "rows": [
   {
    "id": "CV-0004",
@@ -1583,6 +1583,66 @@
    "status": "확인 전",
    "checked": null,
    "next": "2027-07-01"
+  },
+  {
+   "id": "CV-0088",
+   "code": "FIN_WH_RATE",
+   "name": "이자·배당 원천징수세율(일반)",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": null,
+   "rate": 0.14,
+   "unit": "세액 = 이자·배당 × 비율(지방소득세는 LOCAL_TAX로 따로)",
+   "cond": "그 밖의 이자소득·배당소득(분리과세 기준 안)",
+   "from": null,
+   "to": null,
+   "pickBy": "이자·배당 받는 해",
+   "vr": "VR-0755",
+   "law": "소득세법 제129조①1호·2호",
+   "status": "확인됨",
+   "checked": "26.12.23",
+   "next": "2027-07-01"
+  },
+  {
+   "id": "CV-0089",
+   "code": "FIN_COMP_LINE",
+   "name": "금융소득 종합과세 기준",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": 20000000,
+   "rate": null,
+   "unit": "원/년 — 이자·배당 합이 이 금액을 넘으면 넘는 몫이 종합소득에 합산",
+   "cond": "거주자 이자·배당소득",
+   "from": null,
+   "to": null,
+   "pickBy": "이자·배당 받는 해",
+   "vr": "VR-0208",
+   "law": "소득세법 제14조③6호",
+   "status": "확인됨",
+   "checked": "26.12.23",
+   "next": "2027-07-01"
+  },
+  {
+   "id": "CV-0090",
+   "code": "HI_FIN_LINE",
+   "name": "건보 금융소득 합산 기준",
+   "seq": null,
+   "lo": null,
+   "hi": null,
+   "base": 10000000,
+   "rate": null,
+   "unit": "원/년 — 이자·배당 합이 이 금액 이하면 건보 소득월액에 안 넣음(넘으면 전액)",
+   "cond": "직장 보수 외 소득·지역 소득",
+   "from": null,
+   "to": null,
+   "pickBy": "보험료 매기는 해",
+   "vr": "VR-0756",
+   "law": "국민건강보험법 시행규칙 제44조① 단서",
+   "status": "확인됨",
+   "checked": "26.12.23",
+   "next": "2027-01-02"
   }
  ]
 }

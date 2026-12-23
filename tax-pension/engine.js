@@ -207,6 +207,17 @@
       return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, used: t.list() };
     }
 
+    // 이자·배당 세금(소득세법 제129조①1·2호, 제14조③6호): 원천징수 14% + 지방소득세. 기준 넘는 해는 종합과세 대상 표시만(앱 가정)
+    function financialIncomeTax({ income = 0, date }) {
+      const t = newTrace();
+      if (income <= 0) return { tax: 0, local: 0, total: 0, overComp: false, healthCounted: 0, used: t.list() };
+      const tax = Math.floor(income * one('FIN_WH_RATE', date, t).rate);
+      const local = localTax(tax, date, t);
+      const overComp = income > one('FIN_COMP_LINE', date, t).base;
+      const healthCounted = income > one('HI_FIN_LINE', date, t).base ? income : 0; // 시행규칙 제44조① 단서: 1천만원 이하면 안 넣음
+      return { tax, local, total: tax + local, overComp, healthCounted, used: t.list() };
+    }
+
     // 국민연금 시작 나이 (제61조①·부칙)
     function npStartAge(birthYear, date) {
       const t = newTrace();
@@ -247,7 +258,7 @@
 
     return { pick, incomeTax, serviceYears, retirementTax, pensionLimit, deferredRatio, pensionWithholdingRate,
       comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax,
-      dependentCheck, regionalPremium, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
+      dependentCheck, regionalPremium, financialIncomeTax, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
   }
 
   return { createEngine };

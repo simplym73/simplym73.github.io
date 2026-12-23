@@ -143,14 +143,18 @@
 
       // 건보료: 일하는 동안은 직장(세후 월급에 들어 있음, 앱 가정), 그 뒤 배우자 피부양자 → 못 남으면 지역
       const propBase = propertyBaseAt(p, year);
+      // 금융자산 수익: 앱 가정으로 모두 이자·배당으로 보고 원천징수 세금을 뺌
+      row.gain = Math.round(assets * A.returnRate);
+      const fin = E.financialIncomeTax({ income: Math.max(0, row.gain), date: `${year}-12-31` });
+      row.taxFin = fin.total; row.finOverComp = fin.overComp; row.finHealth = fin.healthCounted;
       if (row.wage === 0) {
         const spouseOk = p.spouseInsuredUntil ? year <= p.spouseInsuredUntil : !!p.spouseInsured;
-        const dep = E.dependentCheck({ income: row.np, propertyBase: propBase, date: `${year}-01-01` });
+        const dep = E.dependentCheck({ income: row.np + row.finHealth, propertyBase: propBase, date: `${year}-01-01` });
         row.dependent = dep.ok && spouseOk;
         row.dependentLight = spouseOk ? dep.light : 'red';
         row.dependentReason = spouseOk ? dep.reason : '배우자가 직장 건보가 아니에요';
         if (!row.dependent) {
-          const prem = E.regionalPremium({ publicPension: row.np + row.spouseNp, privatePension: row.privatePension,
+          const prem = E.regionalPremium({ publicPension: row.np + row.spouseNp, privatePension: row.privatePension, otherIncome: row.finHealth,
             propertyBase: propBase, date: `${year}-01-01` });
           if (prem.estimated) { row.healthEstimated = true; row.health = (prem.incomePremium + prem.ltc) * 12; } // 재산분은 추정이라 빼고 「추정」 표시
           else row.health = prem.total * 12;
@@ -163,9 +167,8 @@
       row.big = (p.big || []).filter(b => b.year === year).reduce((s, b) => s + b.amount, 0);
 
       row.inflow = row.wage + row.lump + row.privatePension + row.legacy + row.np + row.spouseNp + row.housing + row.extra + row.refund;
-      row.tax = row.taxRetire + row.taxPrivate + row.taxPublic;
+      row.tax = row.taxRetire + row.taxPrivate + row.taxPublic + row.taxFin;
       row.outflow = row.tax + row.health + row.living + row.big + row.contrib;
-      row.gain = Math.round(assets * A.returnRate);
       assets = assets + row.gain + row.inflow - row.outflow;
       row.end = assets;
       row.accountBal = accounts.reduce((t, a) => t + Math.max(0, a.balance), 0);   // 연금계좌에 남은 돈
