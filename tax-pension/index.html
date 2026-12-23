@@ -70,9 +70,9 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261223e"></script>
-<script src="projection.js?v=20261223e"></script>
-<script src="sheetProfile.js?v=20261223e"></script>
+<script src="engine.js?v=20261223f"></script>
+<script src="projection.js?v=20261223f"></script>
+<script src="sheetProfile.js?v=20261223f"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.1 (26.12.22)';
@@ -379,11 +379,25 @@ function askSetup() {
     document.getElementById('setupNo').onclick = () => { box.remove(); res(false); };
   });
 }
+const IN_APP_RE = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i;
+function inAppHandoff(url) {
+  const isKakao = /KAKAOTALK/i.test(navigator.userAgent);
+  const box = document.createElement('div'); box.className = 'card'; box.id = 'inAppBox';
+  box.innerHTML = `<h2>크롬에서 열어 주세요</h2>
+    <div class="note">${isKakao ? '크롬으로 넘기는 중이에요. 안 넘어가면' : '이 화면은 앱 안 브라우저예요.'} 오른쪽 위 ⋮(또는 ⋯) → 「다른 브라우저로 열기」를 눌러 주세요. 설정 링크는 아직 쓰지 않았어요.</div>
+    <div class="note bad">여기서 저장하면 홈 화면 아이콘(크롬)과 연결되지 않아요.</div>`;
+  document.getElementById('app').prepend(box);
+  if (isKakao) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+}
 async function loadProfile() {
   let src = null;
   try {
     const q = new URLSearchParams(location.search);
     const d = q.get('d'), c = q.get('c');
+    // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
+    // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -414,7 +428,7 @@ async function loadProfile() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261223e')).json();
+  basis = await (await fetch('basis.json?v=20261223f')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   res = P.run(E, profile);
