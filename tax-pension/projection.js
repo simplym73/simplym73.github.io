@@ -118,7 +118,8 @@
 
       // 옛 개인연금(비과세): 구간별 금액 + 축하금
       if (p.legacy) {
-        for (const s of p.legacy.segments || []) if (year >= s.from && year <= s.to) row.legacy += s.annual;
+        for (const s of p.legacy.segments || []) if (year >= s.from && year <= s.to)
+          row.legacy += year === s.from && s.fromMonth > 1 ? Math.round(s.annual * (13 - s.fromMonth) / 12) : s.annual;
         for (const x of p.legacy.extras || []) if (x.year === year) row.legacy += x.amount;
       }
       // 국민연금(본인), 배우자 국민연금

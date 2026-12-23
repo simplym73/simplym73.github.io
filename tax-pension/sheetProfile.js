@@ -30,6 +30,12 @@
     const w = pairs(need('wage_net')), wageNet = {};
     const steps = yearMap(w).sort((a, b) => a.year - b.year), wEnd = num(w['끝'] || retireYear);
     steps.forEach((s, i) => { const to = i + 1 < steps.length ? steps[i + 1].year - 1 : wEnd; for (let y = s.year; y <= to; y++) wageNet[y] = s.amount; });
+    // 임금피크(26.12.23 JK): 임금피크 전 마지막 해 소득 × 연도별 지급률(시트 wagepeak_by_year)
+    const wpy = yearMap(pairs(kv['wagepeak_by_year'])).sort((a, b) => a.year - b.year);
+    if (wpy.length) {
+      const peakBase = wageNet[wpy[0].year - 1] || 0;
+      wpy.forEach(r => { if (r.year <= wEnd) wageNet[r.year] = Math.round(peakBase * r.amount); });
+    }
 
     // 퇴직금: 중간정산(임금피크 진입 때)과 정년
     const rp = pairs(need('retire_plan')), svc = need('service_start');
@@ -53,8 +59,9 @@
     const sm = pairs(kv['acct_samsung_legacy']);
     const legacy = sm['개시'] ? {
       name: '옛 개인연금',
-      segments: [{ from: num(sm['개시']), to: by + 120, annual: num(sm['기본']) },
-        { from: num(sm['개시']), to: by + num(sm['장수끝나이']), annual: num(sm['장수우대']) }],
+      // 개시는 「2033-12」처럼 달까지 적을 수 있음(첫 해는 그 달부터만 셈)
+      segments: [{ from: Number(String(sm['개시']).slice(0, 4)), fromMonth: Number(String(sm['개시']).slice(5, 7)) || 1, to: by + 120, annual: num(sm['기본']) },
+        { from: Number(String(sm['개시']).slice(0, 4)), fromMonth: Number(String(sm['개시']).slice(5, 7)) || 1, to: by + num(sm['장수끝나이']), annual: num(sm['장수우대']) }],
       extras: Object.keys(sm).filter(k => /^축하금\d+$/.test(k)).map(k => ({ year: by + Number(k.slice(3)), amount: num(sm[k]) })),
     } : null;
 
@@ -86,10 +93,10 @@
       livingAnnual: num(lv['월']) * 12, big,
       propertyBaseByYear: houseYear ? [{ from: houseYear.year, value: num(kv['dep_property_base'] || 0), growth: num(lv['물가'] || 0) }] : [], // 26.12.23 JK: 재산 과표는 해마다 물가(생활비 줄 물가)만큼 올림
       spouseInsuredUntil: num(kv['spouse_insured_until'] || 0) || null,
-      assume: { returnRate: 0.03, inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 0.85),
+      assume: { returnRate: num(need('return_rate')), inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 0.85),
         dropAfter75Factor: num(lv['75세부터'] || 0.75), horizonAge: 100, warnAge: 90 },
     };
-    assumed.push('금융자산 수익률 연 3%', 'ISA는 금융자산에 합침');
+    assumed.push('ISA는 금융자산에 합침');
     return { profile, assumed, missing, src };
   }
 
