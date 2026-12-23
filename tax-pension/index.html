@@ -195,19 +195,26 @@ function renderYearly() {
     </div>
     <div class="card" id="yearCard">${yearDetail(sr)}</div>
   </div>`;
-  document.getElementById('yChart').addEventListener('click', (e) => { const yv = e.target.getAttribute('data-year'); if (yv) { selectedYear = Number(yv); document.getElementById('yearCard').innerHTML = yearDetail(res.rows.find(r => r.year === selectedYear)); } });
+  bindYearWhy(sr);
+  document.getElementById('yChart').addEventListener('click', (e) => { const yv = e.target.getAttribute('data-year'); if (yv) { selectedYear = Number(yv); const r2 = res.rows.find(r => r.year === selectedYear); document.getElementById('yearCard').innerHTML = yearDetail(r2); bindYearWhy(r2); } });
 }
 function yearDetail(r) {
-  const line = (k, v) => v ? `<tr><td>${k}</td><td class="num">${man(v)}</td></tr>` : '';
+  const w = r.why || {};
+  const tip = (key) => w[key] ? ` data-yw="${key}" style="cursor:pointer"` : '';
+  const ico = (key) => w[key] ? ' <span style="color:var(--blue,#2457D6)">ⓘ</span>' : '';
+  const line = (k, v, key) => v ? `<tr${tip(key)}><td>${k}${ico(key)}</td><td class="num">${man(v)}</td></tr>` : '';
+  const head = (k, v, key, extra = '') => `<tr${tip(key)}><th>${k}${ico(key)}</th><th class="num"${extra}>${man(v)}</th></tr>`;
   return `<h2>${r.year}년 · ${r.age}세</h2>
   <table><tbody>
-  ${line('근로소득(세후, 앱 가정)', r.wage)}${line('퇴직금 일시금', r.lump)}${line('연금계좌에서 꺼냄', r.privatePension)}${line('옛 개인연금', r.legacy)}${line('국민연금', r.np)}${line('주택연금', r.housing)}${line('배우자 국민연금', r.spouseNp)}${line('실업급여(세금 없음)', r.extra)}${line('세액공제 돌려받음', r.refund)}
-  <tr><th>들어옴</th><th class="num">${man(r.inflow)}</th></tr>
-  ${line('퇴직소득세', r.taxRetire)}${line('사적연금 세금', r.taxPrivate)}${line('국민연금 세금', r.taxPublic)}${line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health)}${line('생활비(앱 가정)', r.living)}${line('큰돈', r.big)}${line('연금저축 넣음', r.contrib)}
-  <tr><th>나감</th><th class="num">${man(r.outflow)}</th></tr>
-  <tr><th>연말 계좌 밖 현금</th><th class="num" style="color:${r.end < 0 ? 'var(--red)' : 'inherit'}">${man(r.end)}</th></tr>
-  <tr><td>연금계좌에 남은 돈</td><td class="num">${man(r.accountBal)}</td></tr>
+  ${line('근로소득(세후, 앱 가정)', r.wage, 'wage')}${line('퇴직금 일시금', r.lump, 'lump')}${line('연금계좌에서 꺼냄', r.privatePension, 'privatePension')}${line('옛 개인연금', r.legacy, 'legacy')}${line('국민연금', r.np, 'np')}${line('주택연금', r.housing, 'housing')}${line('배우자 국민연금', r.spouseNp, 'spouseNp')}${line('실업급여(세금 없음)', r.extra, 'extra')}${line('세액공제 돌려받음', r.refund, 'refund')}
+  ${head('들어옴', r.inflow, 'inflow')}
+  ${line('퇴직소득세', r.taxRetire, 'taxRetire')}${line('사적연금 세금', r.taxPrivate, 'taxPrivate')}${line('국민연금 세금', r.taxPublic, 'taxPublic')}${line('이자·배당 세금', r.taxFin, 'taxFin')}${line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health, 'health')}${line('생활비(앱 가정)', r.living, 'living')}${line('큰돈', r.big, 'big')}${line('연금저축 넣음', r.contrib, 'contrib')}
+  ${head('나감', r.outflow, 'outflow')}
+  ${head('연말 계좌 밖 현금', r.end, 'end', ` style="color:${r.end < 0 ? 'var(--red)' : 'inherit'}"`)}
+  <tr${tip('accountBal')}><td>연금계좌에 남은 돈${ico('accountBal')}</td><td class="num">${man(r.accountBal)}</td></tr>
   </tbody></table>
+  <span class="small">ⓘ 줄을 누르면 그해 숫자로 만든 계산식·규정·숫자 출처가 떠요.</span>
+  ${w.taxRetireDeferred ? `<span class="note ok" data-yw="taxRetireDeferred" style="cursor:pointer">IRP로 미룬 퇴직소득세 계산 보기 ⓘ</span>` : ''}
   ${r.privateChoice ? `<span class="small">사적연금(세액공제 받은 몫) ${man(r.creditedSum)} — ${r.privateChoice}</span>` : ''}
   ${r.notes.map(n => `<span class="note ok">${esc(n)}</span>`).join('')}
   <details><summary>자세히: 이 계산에 쓴 법령</summary>${lawList(['RT_SVC_DED','INC_TAX_RATE','PEN_WHT_AGE','PEN_SEP_LIMIT','PEN_DEFER_RT','PEN_INC_DED','HI_DEP_INC','HI_RATE','NP_START_AGE'], `${r.year}-12-31`)}</details>`;
@@ -323,11 +330,18 @@ function whyCard() {
 }
 function bindWhy() {
   document.querySelectorAll('[data-why]').forEach(b => b.onclick = () => {
-    const w = why[Number(b.getAttribute('data-why'))], dlg = document.getElementById('whyDlg');
-    document.getElementById('whyBody').innerHTML = `<h2>${esc(w.title)}</h2>${w.value ? `<div class="big">${man(w.value)}</div>` : ''}
-      <div class="law"><b>규정</b><br>${esc(w.rule)}</div><div class="law"><b>계산식</b><br>${esc(w.formula)}</div><div class="law"><b>숫자 출처</b><br>${esc(w.source)}</div>`;
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    showWhy(why[Number(b.getAttribute('data-why'))]);
   });
+}
+const br = (t) => esc(t || '').replace(/\n/g, '<br>');
+function showWhy(w, sub) {
+  const dlg = document.getElementById('whyDlg');
+  document.getElementById('whyBody').innerHTML = `<h2>${esc(w.title)}</h2>${sub ? `<span class="small">${esc(sub)}</span>` : ''}${w.value ? `<div class="big">${man(w.value)}</div>` : ''}
+    <div class="law"><b>규정</b><br>${br(w.rule)}</div><div class="law"><b>계산식</b><br>${br(w.formula)}</div><div class="law"><b>숫자 출처</b><br>${br(w.source)}</div>`;
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function bindYearWhy(r) {
+  document.querySelectorAll('#yearCard [data-yw]').forEach(el => el.onclick = () => showWhy(r.why[el.getAttribute('data-yw')], `${r.year}년 · ${r.age}세`));
 }
 function switchTab(t) {
   ['0','1','2','3','set'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));

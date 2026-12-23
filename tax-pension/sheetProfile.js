@@ -31,10 +31,12 @@
     const steps = yearMap(w).sort((a, b) => a.year - b.year), wEnd = num(w['끝'] || retireYear);
     steps.forEach((s, i) => { const to = i + 1 < steps.length ? steps[i + 1].year - 1 : wEnd; for (let y = s.year; y <= to; y++) wageNet[y] = s.amount; });
     // 임금피크(26.12.23 JK): 임금피크 전 마지막 해 소득 × 연도별 지급률(시트 wagepeak_by_year)
+    const wageWhy = {};
     const wpy = yearMap(pairs(kv['wagepeak_by_year'])).sort((a, b) => a.year - b.year);
     if (wpy.length) {
       const peakBase = wageNet[wpy[0].year - 1] || 0;
       wpy.forEach(r => { if (r.year <= wEnd) wageNet[r.year] = Math.round(peakBase * r.amount); });
+      wpy.forEach(r => { if (r.year <= wEnd) wageWhy[r.year] = `임금피크 전 마지막 소득 ${Math.round(peakBase).toLocaleString('ko-KR')}원 × ${r.year}년 지급률 ${Math.round(r.amount * 100)}% = ${wageNet[r.year].toLocaleString('ko-KR')}원`; });
     }
 
     // 퇴직금: 중간정산(임금피크 진입 때)과 정년
@@ -111,7 +113,7 @@
     const lv = pairs(need('living'));
 
     const profile = {
-      birth, startYear: 2026, wageNet, retire, accounts, legacy, np: npObj, spouseNp,
+      birth, startYear: 2026, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
       extraIncome: yearMap(pairs(kv['unemployment'])).map(x => ({ ...x, name: '실업급여' })),
       assets: num(need('assets_fin')) + num(kv['isa'] || 0),

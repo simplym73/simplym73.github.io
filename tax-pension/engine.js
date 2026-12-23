@@ -195,15 +195,16 @@
       const rate = one('HI_RATE', date, t).rate;
       const incomePremium = Math.floor(yearIncome / 12 * rate);
       const propNet = Math.max(0, propertyBase - one('HI_PROP_DED', date, t).rate);
-      let propertyPremium = 0, estimated = false;
+      let propertyPremium = 0, estimated = false, propGrade = null, propPoints = 0;
       if (propNet > 0) {
         // 시행령 별표 4 제3호 재산등급별 점수(60등급) × 점수당 금액
         const g = band('HI_PROP_GRADE', date, propNet, t);
-        propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate);
+        propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate); propGrade = g.seq; propPoints = g.base;
       }
       const hi = incomePremium + (propertyPremium || 0);
       const ltc = Math.floor(hi * one('LTC_RATIO', date, t).rate);
-      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, used: t.list() };
+      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, yearIncome, rate, propNet, propGrade, propPoints,
+        r50, priv, ptWon: propNet > 0 ? one('HI_PROP_PT_WON', date).rate : 0, ltcRate: one('LTC_RATIO', date).rate, used: t.list() };
     }
 
     // 이자·배당 세금(소득세법 제129조①1·2호, 제14조③6호): 원천징수 14% + 지방소득세. 기준 넘는 해는 종합과세 대상 표시만(앱 가정)
