@@ -70,9 +70,9 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261223d"></script>
-<script src="projection.js?v=20261223d"></script>
-<script src="sheetProfile.js?v=20261223d"></script>
+<script src="engine.js?v=20261223e"></script>
+<script src="projection.js?v=20261223e"></script>
+<script src="sheetProfile.js?v=20261223e"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.1 (26.12.22)';
@@ -81,7 +81,7 @@ const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legac
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
 const eok = (w) => Math.abs(w) >= 1e8 ? (Math.round(w / 1e7) / 10).toLocaleString('ko-KR') + '억' : man(w);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let E, P = TaxPensionProjection, basis, profile, res, isSample = true, selectedYear, assumed = [], why = [], srcText = '견본 — 가짜 숫자';
+let E, P = TaxPensionProjection, basis, profile, res, isSample = true, selectedYear, assumed = [], why = [], srcText = '견본 — 가짜 숫자', hasSrc = false;
 
 function donut(parts, center, label) {
   const R = 42, L = 2 * Math.PI * R, total = parts.reduce((s, p) => s + p.v, 0) || 1;
@@ -327,9 +327,11 @@ function renderSettings() {
   <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 뺌(연 2천만원 넘는 해는 종합과세 대상 표시만)'].map(esc).join(' · ')}</span></div>
   ${whyCard()}
   <div class="card"><h2>숫자 출처</h2><span class="small">${esc(srcText)}</span>
-  ${isSample ? '' : '<button class="chip" id="toSample">견본(가짜 숫자)으로 보기</button>'}</div>`;
+  ${isSample ? (hasSrc ? '<button class="chip" id="toMine">내 숫자로 돌아가기</button>' : '') : '<button class="chip" id="toSample">견본(가짜 숫자)으로 잠깐 보기</button>'}</div>`;
   bindWhy();
-  const ts = document.getElementById('toSample'); if (ts) ts.onclick = () => { try { localStorage.removeItem('tp_src'); } catch (e) {} location.reload(); };
+  // 견본 보기는 이 창에서만 잠깐: 폰 연결(열쇠)은 지우지 않음(1회용 링크라 지우면 다시 못 이음)
+  const ts = document.getElementById('toSample'); if (ts) ts.onclick = () => { try { sessionStorage.setItem('tp_sample', '1'); } catch (e) {} location.reload(); };
+  const tm = document.getElementById('toMine'); if (tm) tm.onclick = () => { try { sessionStorage.removeItem('tp_sample'); } catch (e) {} location.reload(); };
 }
 
 // ---------- 숫자 근거 팝업(26.12.23 JK: 규정과 계산식까지 보여 주기) ----------
@@ -370,6 +372,7 @@ function askSetup() {
     box.className = 'card'; box.id = 'setupBox';
     box.innerHTML = `<h2>이 폰을 내 숫자에 연결할까요?</h2>
       <div class="note bad">이 링크는 한 번만 쓸 수 있어요. 처음 누른 폰이 JK님 숫자를 보게 돼요. 남에게 받은 링크이거나 본인 폰이 아니면 저장하지 말고 닫아 주세요.</div>
+      <div class="note">연결은 지금 이 화면을 연 브라우저에만 저장돼요. 앞으로 앱을 열 브라우저(홈 화면 아이콘을 만든 브라우저)에서 이 링크를 열어 주세요.</div>
       <button class="chip" id="setupYes">내 폰에 저장</button> <button class="chip" id="setupNo">닫기</button>`;
     document.getElementById('app').prepend(box);
     document.getElementById('setupYes').onclick = () => { box.remove(); res(true); };
@@ -385,12 +388,16 @@ async function loadProfile() {
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
         const j = await (await fetch(d + '?setup=' + encodeURIComponent(c))).json();
-        if (j.ok && j.t) localStorage.setItem('tp_src', JSON.stringify({ d: d, t: j.t }));
+        if (j.ok && j.t) { localStorage.setItem('tp_src', JSON.stringify({ d: d, t: j.t }));
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} } // 브라우저가 저장값을 지우지 않게 요청
         else srcText = ERR_TEXT[j.error] || '설정 링크를 쓰지 못했어요.';
       }
     }
     src = JSON.parse(localStorage.getItem('tp_src') || 'null');
     if (src && !src.t) { localStorage.removeItem('tp_src'); src = null; } // 옛 방식(비밀 키) 저장값은 지움
+    hasSrc = !!src;
+    if (src && sessionStorage.getItem('tp_sample')) { src = null; srcText = '견본 — 가짜 숫자 · 잠깐 보기(설정에서 내 숫자로 돌아가요)'; }
+    else if (!src && srcText === '견본 — 가짜 숫자') srcText = '견본 — 가짜 숫자 · 이 브라우저는 아직 내 숫자에 연결되지 않았어요';
   } catch (e) { src = null; }
   if (src && DATA_RE.test(src.d)) {
     try {
@@ -407,7 +414,7 @@ async function loadProfile() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261223d')).json();
+  basis = await (await fetch('basis.json?v=20261223e')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   res = P.run(E, profile);
