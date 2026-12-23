@@ -197,10 +197,9 @@
       const propNet = Math.max(0, propertyBase - one('HI_PROP_DED', date, t).rate);
       let propertyPremium = 0, estimated = false;
       if (propNet > 0) {
-        const { rows: gr } = pick('HI_PROP_GRADE', date);
-        const g = gr.find(r => propNet > r.lo && propNet <= r.hi);
-        if (g) { t.add(g.id); propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate); }
-        else { one('HI_PROP_EST', date, t); estimated = true; propertyPremium = null; }
+        // 시행령 별표 4 제3호 재산등급별 점수(60등급) × 점수당 금액
+        const g = band('HI_PROP_GRADE', date, propNet, t);
+        propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate);
       }
       const hi = incomePremium + (propertyPremium || 0);
       const ltc = Math.floor(hi * one('LTC_RATIO', date, t).rate);
