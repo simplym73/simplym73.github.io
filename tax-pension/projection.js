@@ -200,12 +200,16 @@
       if (row.taxFin) why.taxFin = { title: '이자·배당 세금', rule: lawsOf(fin.used) + ' (앱 가정: 계좌 밖 금융자산 수익을 모두 이자·배당으로 봄)',
         formula: `연초 계좌 밖 금융자산 ${won(assets)} × 수익률 ${pct(A.returnRate)} = 수익 ${won(row.gain)}\n× ${pct(E.pick('FIN_WH_RATE', date).rows[0].rate)} = 소득세 ${won(fin.tax)} + 지방소득세 ${won(fin.local)} = ${won(fin.total)}` +
           (fin.overComp ? '\n연 2천만원을 넘어 종합과세 대상이에요(앱은 표시만)' : ''), source: basisSrc(fin.used) + ' · 수익률은 ' + SHEET + ' 수익률 줄' };
+      if (row.wage > 0) why.health = { title: '건보료 0원(직장)', rule: '앱 가정: 일하는 동안 직장 건보료는 세후 월급에서 이미 빠져 있어요.', formula: `세후 근로소득 ${won(row.wage)}에 들어 있어 따로 셈하지 않아요 → 0원`, source: SHEET + ' 근로소득 줄' };
       if (row.wage === 0) {
         const spouseOk = p.spouseInsuredUntil ? year <= p.spouseInsuredUntil : !!p.spouseInsured;
         const dep = E.dependentCheck({ income: row.np + row.finHealth, propertyBase: propBase, date: `${year}-01-01` });
         row.dependent = dep.ok && spouseOk;
         row.dependentLight = spouseOk ? dep.light : 'red';
         row.dependentReason = spouseOk ? dep.reason : '배우자가 직장 건보가 아니에요';
+        if (row.dependent) why.health = { title: '건보료 0원(피부양자)', rule: '배우자 직장 건강보험의 피부양자로 남아 따로 내지 않아요.\n' + lawsOf(dep.used),
+          formula: `피부양자 판정 소득: 공적연금 ${won(row.np)} + 금융소득(1천만원 넘을 때만) ${won(row.finHealth)} = ${won(row.np + row.finHealth)}\n소득 기준까지 남은 여유 ${won(dep.incomeRoom)}\n재산 과세표준 ${won(propBase)}\n→ 피부양자 기준 안이라 0원`,
+          source: basisSrc(dep.used) + ' · 배우자 직장 기간은 ' + SHEET + ' 배우자 건보 줄' };
         if (!row.dependent) {
           const prem = E.regionalPremium({ publicPension: row.np + row.spouseNp, privatePension: row.privatePension, otherIncome: row.finHealth,
             propertyBase: propBase, date: `${year}-01-01` });

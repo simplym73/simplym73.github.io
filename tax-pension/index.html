@@ -70,9 +70,9 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261223c"></script>
-<script src="projection.js?v=20261223c"></script>
-<script src="sheetProfile.js?v=20261223c"></script>
+<script src="engine.js?v=20261223d"></script>
+<script src="projection.js?v=20261223d"></script>
+<script src="sheetProfile.js?v=20261223d"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.1 (26.12.22)';
@@ -218,7 +218,7 @@ function yearDetail(r) {
   <table><tbody>
   ${line('근로소득(세후, 앱 가정)', r.wage, 'wage')}${line('퇴직금 일시금', r.lump, 'lump')}${line('연금계좌에서 꺼냄', r.privatePension, 'privatePension')}${line('옛 개인연금', r.legacy, 'legacy')}${line('국민연금', r.np, 'np')}${line('주택연금', r.housing, 'housing')}${line('배우자 국민연금', r.spouseNp, 'spouseNp')}${line('실업급여(세금 없음)', r.extra, 'extra')}${line('세액공제 돌려받음', r.refund, 'refund')}
   ${head('들어옴', r.inflow, 'inflow')}
-  ${line('퇴직소득세', r.taxRetire, 'taxRetire')}${line('사적연금 세금', r.taxPrivate, 'taxPrivate')}${line('국민연금 세금', r.taxPublic, 'taxPublic')}${line('이자·배당 세금', r.taxFin, 'taxFin')}${line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health, 'health')}${line('생활비(앱 가정)', r.living, 'living')}${line('큰돈', r.big, 'big')}${line('연금저축 넣음', r.contrib, 'contrib')}
+  ${line('퇴직소득세', r.taxRetire, 'taxRetire')}${line('사적연금 세금', r.taxPrivate, 'taxPrivate')}${line('국민연금 세금', r.taxPublic, 'taxPublic')}${line('이자·배당 세금', r.taxFin, 'taxFin')}${r.health ? line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health, 'health') : `<tr${tip('health')}><td>건보료${ico('health')}</td><td class="num">0원 · ${r.wage ? '직장' : r.dependent ? '피부양자' : ''}</td></tr>`}${line('생활비(앱 가정)', r.living, 'living')}${line('큰돈', r.big, 'big')}${line('연금저축 넣음', r.contrib, 'contrib')}
   ${head('나감', r.outflow, 'outflow')}
   ${head('연말 계좌 밖 현금', r.end, 'end', ` style="color:${r.end < 0 ? 'var(--red)' : 'inherit'}"`)}
   <tr${tip('accountBal')}><td>연금계좌에 남은 돈${ico('accountBal')}</td><td class="num">${man(r.accountBal)}</td></tr>
@@ -407,7 +407,7 @@ async function loadProfile() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261223c')).json();
+  basis = await (await fetch('basis.json?v=20261223d')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   res = P.run(E, profile);
