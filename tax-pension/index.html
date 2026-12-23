@@ -12,7 +12,7 @@
 --warnInk:light-dark(#7A4E00,#F5C969);--warnBg:light-dark(#FBF3DC,#3A2E10);--red:light-dark(#B42318,#FF8A80);--redBg:light-dark(#FDECEA,#3D1715);--okInk:light-dark(#0B6B53,#6FD8B4);--okBg:light-dark(#E3F4EE,#0F3128)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{word-break:keep-all;overflow-wrap:anywhere;margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:480px;margin:0 auto;padding:20px 16px 96px;display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:24px;font-weight:800} h2{margin:0;font-size:18px;font-weight:800}
 .card{background:var(--card);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -109,12 +109,12 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224e"></script>
-<script src="projection.js?v=20261224e"></script>
-<script src="sheetProfile.js?v=20261224e"></script>
-<script src="scenario.js?v=20261224e"></script>
-<script src="pick-ui.js?v=20261224e"></script>
-<script src="calendar.js?v=20261224e"></script>
+<script src="engine.js?v=20261224f"></script>
+<script src="projection.js?v=20261224f"></script>
+<script src="sheetProfile.js?v=20261224f"></script>
+<script src="scenario.js?v=20261224f"></script>
+<script src="pick-ui.js?v=20261224f"></script>
+<script src="calendar.js?v=20261224f"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.2 (26.12.24)';
@@ -540,7 +540,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224e')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224f')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -567,7 +567,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224e')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224f')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -597,7 +597,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224e')).json();
+  basis = await (await fetch('basis.json?v=20261224f')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
