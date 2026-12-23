@@ -71,7 +71,7 @@ const PickUI = (() => {
     work: (a, f) => { const R = S.N.quitYear(a, f);
       return { t: '은퇴 뒤에 일할 생각이 있나요?', short: a.work ? `월 ${mw(a.work)} · ${a.workYears}년` : '안 해요',
         b: opt('work', 0, '일 안 해요', a) + `<button class="pk-opt" aria-pressed="${a.work > 0}" data-set="work" data-val="${a.work || 2000000}"><span><b>조금 일해요</b><small>직장에 다니며 세금 뗀 월급을 받아요</small></span><i aria-hidden="true"></i></button>`
-          + (a.work ? `<div class="pk-in">${slide('work', '손에 쥐는 월급', a.work, ...LIM.work, 100000, FMT.work)}${step('workYears', '일하는 기간', `${a.workYears}년 (${R + a.workYears}년까지)`, a.workYears, 1, 10)}</div>
+          + (a.work ? `<div class="pk-in">${slide('work', '손에 쥐는 월급', a.work, ...LIM.work, 100000, FMT.work)}${step('workYears', '기간', `${a.workYears}년 (${R + a.workYears}년까지)`, a.workYears, 1, 10)}</div>
             <p class="note ok">국민연금을 받으면서 일해도 월 ${mw(f.workCut)}원까지는 연금이 안 깎여요.</p>` : ''),
         i: { title: '일하면서 연금 받기', rule: '국민연금법 제63조의2(소득이 A값보다 200만원 이상 많을 때부터 줄어듦) · 제61조②(일찍 받기는 A값 넘게 벌면 안 됨)', formula: `줄기 시작하는 선: A값 ${mw(f.aValue)}원 + 200만원 = 월 ${mw(f.workCut)}원\n일하는 동안 건보료는 월급에서 이미 뺀 것으로 봐요(앱 가정).`, source: '앱 기준표 NP_A_VALUE(2026년 값) · NP_WORK_CUT' } }; },
     living: (a, f) => ({ t: '마지막으로, 한 달 생활비는요?', short: '월 ' + mw(a.living) + (a.care ? ' + 간병' : ''),
