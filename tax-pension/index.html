@@ -70,9 +70,9 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261223b"></script>
-<script src="projection.js?v=20261223b"></script>
-<script src="sheetProfile.js?v=20261223b"></script>
+<script src="engine.js?v=20261223c"></script>
+<script src="projection.js?v=20261223c"></script>
+<script src="sheetProfile.js?v=20261223c"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.1 (26.12.22)';
@@ -191,12 +191,22 @@ function renderYearly() {
       <h2 style="font-size:16px">연말 금융자산</h2>
       <svg role="img" aria-label="연말 금융자산 선" width="100%" viewBox="0 0 ${W} ${aH}"><line x1="${pad}" x2="${W}" y1="${aH / 2}" y2="${aH / 2}" style="stroke:var(--line)"/><polyline points="${aLine}" fill="none" stroke="#2457D6" stroke-width="2"/><polyline points="${cLine}" fill="none" stroke="#9AA3AF" stroke-width="2" stroke-dasharray="4 3"/></svg>
       <div class="legend"><span><i style="background:#2457D6"></i>연금계좌 포함</span><span><i style="background:#9AA3AF"></i>계좌 밖 현금</span></div>
-      <span class="small">막대를 누르면 그해 숫자가 아래에 펼쳐져요.</span>
+      <span class="small">막대를 누르거나 아래에서 해를 고르면 그해 숫자가 펼쳐져요.</span>
+    </div>
+    <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:8px">
+      <button class="chip" id="yPrev" aria-label="앞 해">◀</button>
+      <select id="ySel" aria-label="해 고르기" style="flex:1;font-size:17px;font-weight:800;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${rows.map(r => `<option value="${r.year}"${r.year === sr.year ? ' selected' : ''}>${r.year}년 · ${r.age}세${r.end < 0 ? ' · 현금 부족' : ''}</option>`).join('')}</select>
+      <button class="chip" id="yNext" aria-label="다음 해">▶</button>
     </div>
     <div class="card" id="yearCard">${yearDetail(sr)}</div>
   </div>`;
   bindYearWhy(sr);
-  document.getElementById('yChart').addEventListener('click', (e) => { const yv = e.target.getAttribute('data-year'); if (yv) { selectedYear = Number(yv); const r2 = res.rows.find(r => r.year === selectedYear); document.getElementById('yearCard').innerHTML = yearDetail(r2); bindYearWhy(r2); } });
+  const showYear = (yv) => { const r2 = res.rows.find(r => r.year === yv); if (!r2 || r2.age > 95) return; selectedYear = yv;
+    document.getElementById('yearCard').innerHTML = yearDetail(r2); bindYearWhy(r2); document.getElementById('ySel').value = String(yv); };
+  document.getElementById('ySel').onchange = (e) => showYear(Number(e.target.value));
+  document.getElementById('yPrev').onclick = () => showYear(selectedYear - 1);
+  document.getElementById('yNext').onclick = () => showYear(selectedYear + 1);
+  document.getElementById('yChart').addEventListener('click', (e) => { const yv = e.target.getAttribute('data-year'); if (yv) showYear(Number(yv)); });
 }
 function yearDetail(r) {
   const w = r.why || {};
@@ -397,7 +407,7 @@ async function loadProfile() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261223b')).json();
+  basis = await (await fetch('basis.json?v=20261223c')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   res = P.run(E, profile);
