@@ -155,7 +155,7 @@
         a.balance -= pay;
         const gain = Math.round(a.balance * A.returnRate);
         a.credited += gain; a.balance += gain;                 // 불어난 돈은 세액공제 받은 돈과 수익 쪽
-        pays.push({ id: a.id, name: a.name, pay, fromNon, fromDef, fromCred, balance: a.balance });
+        pays.push({ id: a.id, name: a.name, pay, fromNon, fromDef, fromCred, balance: a.balance, limitYear, limit: lim === Infinity ? null : lim, nth: a.paidYears });
         row.privatePension += pay;
       }
       row.accounts = pays;

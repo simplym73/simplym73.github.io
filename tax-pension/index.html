@@ -48,9 +48,11 @@ table{width:100%;border-collapse:collapse;font-size:13px} td,th{padding:6px 4px;
 .hidden{display:none!important}
 svg text{font-family:inherit}
 /* 내 상황 고르기 */
+.cal{display:flex;flex-direction:column;gap:6px} .cal-n{font-size:14px;font-weight:800} .cal-s{display:flex;gap:1px;height:26px} .cal-s i{flex:1;border-radius:2px} .cal-s i.on{outline:2px solid var(--ink);outline-offset:1px;position:relative;z-index:1} .cal-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--sub)} .cal-t b{flex-basis:100%;font-size:15px;color:var(--ink)} .cal-t em{font-style:normal;font-weight:700;color:var(--ink);border:1px solid var(--c);border-radius:10px;padding:2px 8px}
+.cal-m{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px} .cal-m button{flex:none;width:112px;min-height:64px;text-align:left;border:1px solid var(--line);border-radius:14px;background:none;color:var(--sub);font-size:12px;line-height:1.35;padding:8px 10px} .cal-m b{display:block;font-size:15px;color:var(--ink)} .cal-m button[aria-pressed="true"]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .hbs{display:flex;flex-direction:column;gap:10px} .hb{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:14px;color:var(--sub)} .hb>div{grid-row:2;grid-column:1/3;height:14px;border-radius:7px;background:var(--track);overflow:hidden} .hb i{display:block;height:100%;border-radius:7px} .hb b{color:var(--ink)}
 #pickBar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 8px 8px 14px;font-size:14px;line-height:1.4}
-#pickBar>span{flex:1 1 200px;color:var(--sub)} #pickBar b{color:var(--ink)}
+#pickBar>span{flex:1 1 120px;color:var(--sub)} #pickBar b{color:var(--ink)}
 #pickBar.on{background:light-dark(#E7EDFD,#1C2A4D)} #pickBar .chip{flex:none;padding:0 12px} #pickBar.on>span{flex-basis:100%} #pickBar.on .chip{flex:1}
 .pk{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;max-width:480px;margin:0 auto}
 .pk-head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));font-size:16px}
@@ -107,11 +109,12 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224d"></script>
-<script src="projection.js?v=20261224d"></script>
-<script src="sheetProfile.js?v=20261224d"></script>
-<script src="scenario.js?v=20261224d"></script>
-<script src="pick-ui.js?v=20261224d"></script>
+<script src="engine.js?v=20261224e"></script>
+<script src="projection.js?v=20261224e"></script>
+<script src="sheetProfile.js?v=20261224e"></script>
+<script src="scenario.js?v=20261224e"></script>
+<script src="pick-ui.js?v=20261224e"></script>
+<script src="calendar.js?v=20261224e"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.2 (26.12.24)';
@@ -366,6 +369,7 @@ function renderWithdraw() {
       ${out.pick ? `<button class="chip" id="cmpUse">「${out.pickName}」로 전체 결과 보기</button>` : ''}
       <span class="small">앱 계산값이에요. 계좌 밖 금융자산 수익에는 이자·배당소득세(14%+지방소득세)를 뺐어요. 실제 신고 전에는 세무사에게 확인해요.</span>
     </div>
+    <div class="card" id="calCard"></div>
     <div class="card">
       <h2>계좌별로 해마다 꺼내는 흐름</h2>
       ${flows || '<span class="small">꺼낼 연금계좌가 없어요.</span>'}
@@ -374,7 +378,41 @@ function renderWithdraw() {
   </div>`;
   document.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { cmpKey = b.dataset.cmp; renderWithdraw(); });
   if (out.bind) out.bind();
+  renderCal();
   const use = document.getElementById('cmpUse'); if (use) use.onclick = () => { picks = { ...picks, ...out.pick }; savePicks(); recompute(); renderAll(); switchTab('0'); };
+}
+// 연금계좌 달력: 해를 옮기면 계좌마다 꺼낼 수 있는지·한도·세율이 바뀜
+let calYear = null;
+const dotDate = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${y}년 ${m}월 ${dd}일`; };
+function renderCal() {
+  const K = TaxPensionCalendar, cal = K.build(E, profile, res, nowYear()), el = document.getElementById('calCard');
+  if (!cal.list.length) { el.innerHTML = '<h2>연금계좌 달력</h2><span class="small">연금계좌가 없어요.</span>'; return; }
+  if (calYear === null || calYear < cal.from || calYear > cal.to) calYear = Math.min(...cal.list.map(a => a.payStart || a.openYear));
+  const COL = { lock: 'var(--track)', limit: '#7FA2F2', free: '#0E8A6B' }, p1 = (v) => Math.round(v * 1000) / 10 + '%', p0 = (v) => Math.round(v * 100) + '%';
+  const strip = (a) => { let h = ''; for (let y = cal.from; y <= cal.to; y++) { const s = K.stateAt(E, cal, a, y); h += `<i data-cy="${y}" class="${y === calYear ? 'on' : ''}" style="background:${COL[s.phase]};${s.done ? 'opacity:.35' : ''}"></i>`; } return h; };
+  const say = (a) => { const s = K.stateAt(E, cal, a, calYear);
+    if (s.phase === 'lock') return `<b>아직 못 꺼내요</b><span>${a.openDay ? dotDate(a.openDay) : a.openYear + '년'}부터 돼요(${a.openWhy})</span>`;
+    const tags = [s.deferCut !== null ? `<em style="--c:#7B4FD6">퇴직금 세금 ${p0(s.deferCut)} 깎임</em>` : '', s.whtRate !== null ? `<em style="--c:#0E8A6B">연금 세금 ${p1(s.whtRate)}</em>` : ''].join('');
+    const lim = s.phase === 'free' ? '한도 없이 꺼내도 연금이에요' : s.limit ? `그해 ${man(s.limit)}까지는 연금이에요` : '꺼낼 수 있어요(한도 있음)';
+    return `<b>${s.done ? '계획대로면 다 받은 뒤예요' : lim}</b>${s.done ? '' : `<span>한도 셈 ${s.limitYear}년차${s.nth ? ` · 받은 지 ${s.nth}년째` : ' · 아직 안 받는 계획'}</span>${tags}`}`; };
+  const age = calYear - cal.by, irp = cal.list.find(a => a.hasDef && a.reachTen === false);
+  let tip = '';
+  if (irp) { const n = irp.payEnd - irp.payStart + 1, c = P.compare(E, profile, () => {}, p => { p.retire.irpYears = 20; for (const a of p.accounts) if (a.id === 'irp') a.years = 20; });
+    if (n < 20 && c.diff.tax < 0) tip = `<span class="note">퇴직금을 ${n}년에 나눠 받는 계획이라, 11년째부터 세금이 ${p0(1 - E.deferredRatio(11, `${irp.tenYear}-12-31`))} 깎이는 해에 못 닿아요. 20년에 나누면 평생 세금이 ${man(-c.diff.tax)} 줄어요.${c.b.cashShortYear && (!c.a.cashShortYear || c.b.cashShortYear < c.a.cashShortYear) ? ` 대신 계좌 밖 현금은 ${c.b.cashShortYear}년에 먼저 모자라요.` : ''}</span>`; }
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>연금계좌 달력</h2><button class="chip" id="calWhy" aria-label="연금계좌 달력 근거">ⓘ</button></div>
+    <div class="pk-slide"><div><span>이 해에 꺼내면</span><b class="num big">${calYear}년 · ${age}세</b></div><div class="pk-range"><button id="cyM" aria-label="이전 해">−</button><input type="range" id="cyR" aria-label="해 고르기" min="${cal.from}" max="${cal.to}" value="${calYear}"><button id="cyP" aria-label="다음 해">+</button></div></div>
+    ${cal.list.map(a => `<div class="cal"><div class="cal-n">${esc(a.name)}</div><div class="cal-s" role="img" aria-label="${esc(a.name)}: ${a.openYear}년부터 꺼낼 수 있고 ${a.freeYear}년부터 한도 없음">${strip(a)}</div><div class="cal-t">${say(a)}</div></div>`).join('')}
+    <div class="legend"><span><i style="background:var(--track)"></i>못 꺼냄</span><span><i style="background:#7FA2F2"></i>한도 있음</span><span><i style="background:#0E8A6B"></i>한도 없음</span></div>
+    ${cal.marks.length ? `<h3 style="margin:4px 0 0;font-size:14px;color:var(--sub)">달라지는 해</h3><div class="cal-m">${cal.marks.map(m => `<button data-cy="${m.year}" aria-pressed="${m.year === calYear}"><b>${m.year}</b>${esc(m.text)}</button>`).join('')}</div>` : ''}
+    ${tip}`;
+  const go = (y) => { const x = document.querySelector('.cal-m')?.scrollLeft || 0; calYear = Math.max(cal.from, Math.min(cal.to, y)); renderCal(); const m = document.querySelector('.cal-m'); if (m) m.scrollLeft = x; };
+  el.querySelectorAll('[data-cy]').forEach(b => b.onclick = () => go(Number(b.dataset.cy)));
+  document.getElementById('cyM').onclick = () => go(calYear - 1); document.getElementById('cyP').onclick = () => go(calYear + 1);
+  const rg = document.getElementById('cyR'); rg.onchange = () => go(Number(rg.value)); rg.oninput = () => { el.querySelector('.big').textContent = `${rg.value}년 · ${rg.value - cal.by}세`; };
+  document.getElementById('calWhy').onclick = () => { const d = `${calYear}-12-31`; showWhy({ title: '연금계좌 달력',
+    rule: '꺼낼 수 있는 날: 만 55세 이후, 가입하고 5년 뒤(퇴직금이 든 계좌는 5년 조건 없음) — 소득세법 시행령 제40조의2③\n한도: 1~10년차는 계좌 잔액 ÷ (11 − 연차) × 120%까지만 연금으로 봄. 11년차부터 한도 없음 — 같은 조 ③④\n퇴직금 세금: 실제로 받은 10년까지 30%, 11~20년째 40%, 21년째부터 50% 깎임 — 소득세법 제129조①5호의3\n연금 세금: 나이가 많을수록 낮음 — 소득세법 제129조①5호의2',
+    formula: cal.list.map(a => `${a.name}: 1년차 ${a.y1}년${a.old2013 ? '(2013년 3월 전 가입이라 6년차부터 셈)' : ''} → 11년차 ${a.y1 + 10}년` + (a.payStart ? `, 받기 시작 ${a.payStart}년 ~ ${a.payEnd}년` : '')).join('\n') + '\n한도를 넘게 꺼내면 넘은 몫은 연금이 아니라서 세금이 더 커요(세액공제 받은 돈은 16.5%).\n회사 퇴직연금(DB형)에 2013년 3월 전에 들었고 퇴직금 전부를 새 계좌로 옮기면 6년차부터 세요. 앱은 아직 1년차로 셈해요.',
+    source: '앱 기준표 PEN_LIMIT · PEN_LIMIT_Y1 · PEN_DEFER_RT · PEN_WHT_AGE · 계좌 가입일은 시트 연금계좌 줄' }, `${calYear}년`); };
 }
 function stack(a) {
   const t = a.fromNon + a.fromDef + a.fromCred || 1, seg = (v, c, n) => v ? `<span style="width:${v / t * 100}%;background:${c}" title="${n}"></span>` : '';
@@ -502,7 +540,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224d')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224e')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -529,7 +567,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224d')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224e')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -559,7 +597,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224d')).json();
+  basis = await (await fetch('basis.json?v=20261224e')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
