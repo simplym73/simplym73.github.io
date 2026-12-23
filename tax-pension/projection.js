@@ -198,7 +198,9 @@
 
   function propertyBaseAt(p, year) {
     if (Array.isArray(p.propertyBaseByYear)) {
-      let v = 0; for (const s of p.propertyBaseByYear) if (year >= s.from) v = s.value; return v;
+      let v = 0;
+      for (const s of p.propertyBaseByYear) if (year >= s.from) v = Math.round(s.value * Math.pow(1 + (s.growth || 0), year - s.from));
+      return v;
     }
     return p.propertyBase || 0;
   }
