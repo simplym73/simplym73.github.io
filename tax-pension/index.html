@@ -154,7 +154,7 @@ svg text{font-family:inherit}
 <script src="house-ui.js?v=20261224p"></script>
 <script>
 'use strict';
-const APP_VERSION = '0.8 (26.12.24)';
+const APP_VERSION = '0.8.1 (26.12.24)';
 const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',houseSale:'#C77DA3',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
 const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',houseSale:'집 판 돈',tax:'세금',health:'건보료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
@@ -732,10 +732,11 @@ function renderTax() {
   const nowY = new Date().getFullYear();
   const r = res.rows.find(x => x.year === Math.max(nowY, res.npStartYear + 1)) || res.rows[0];   // 국민연금을 한 해 다 받는 첫해
   const d = `${r.year}-01-01`, prop = r.propBase, myProp = Math.round(r.propFull * (profile.houseShare || 1));   // 공동명의면 내 몫
-  const dep = E.dependentCheck({ income: r.np, propertyBase: myProp, date: d });
+  const fh = r.finHealth || 0, depInc = r.np + fh;   // 이자·배당은 1천만원을 넘을 때만 건보 소득에 들어감(해마다 계산과 같은 값)
+  const dep = E.dependentCheck({ income: depInc, propertyBase: myProp, date: d });
   dep.light = r.dependentLight || dep.light;
-  const lim = E.pick('HI_DEP_INC', d).rows[0].hi, pct = Math.min(100, r.np / lim * 100);
-  const reg = E.regionalPremium({ publicPension: r.np + r.spouseNp, privatePension: r.privatePension, propertyBase: prop, rentDeposit: P.rentDepositAt(profile, r.year), date: d });
+  const lim = E.pick('HI_DEP_INC', d).rows[0].hi, pct = Math.min(100, depInc / lim * 100);
+  const reg = E.regionalPremium({ publicPension: r.np + r.spouseNp, privatePension: r.privatePension, otherIncome: fh, propertyBase: prop, rentDeposit: P.rentDepositAt(profile, r.year), date: d });
   const lc = { green:'괜찮아요', yellow:'문턱에 가까워요', red:'배우자 건보에 못 올라요' }[dep.light];
   const mo = unit === 'm', hv2 = (w) => `${mo ? '월' : '연'} ${won1(mo ? w : w * 12)}`;   // 건보료(w = 한 달 금액)
   // 해 고르기: 올해 · 퇴직 첫해 · 70세
@@ -764,8 +765,8 @@ function renderTax() {
       <h2>배우자 건보에 함께 오르기 <span style="font-size:12px;color:var(--mute)">(피부양자)</span></h2>
       <div class="row">${light(dep.light, '피부양자 신호등: ' + lc)}<div style="display:flex;flex-direction:column;gap:6px;flex:1">
         <span class="big">${r.year}년 ${lc}</span>
-        <div style="height:14px;border-radius:7px;background:var(--track);overflow:hidden" role="img" aria-label="소득 문턱 ${man(lim)} 중 ${man(r.np)}"><div style="height:100%;width:${pct}%;background:${dep.light === 'green' ? '#12B76A' : dep.light === 'yellow' ? '#F2B233' : '#D92D20'}"></div></div>
-        <span class="small num">판정 소득 연 ${man(r.np)} / 문턱 연 ${man(lim)} · 남은 금액 연 ${man(Math.max(0, dep.incomeRoom))}</span>
+        <div style="height:14px;border-radius:7px;background:var(--track);overflow:hidden" role="img" aria-label="소득 문턱 ${man(lim)} 중 ${man(depInc)}"><div style="height:100%;width:${pct}%;background:${dep.light === 'green' ? '#12B76A' : dep.light === 'yellow' ? '#F2B233' : '#D92D20'}"></div></div>
+        <span class="small num">판정 소득 연 ${man(depInc)}${fh ? `(국민연금 ${man(r.np)} + 이자 ${man(fh)})` : ''} / 문턱 연 ${man(lim)} · ${depInc > lim ? `${man(depInc - lim)} 넘어요` : `남은 금액 연 ${man(Math.max(0, dep.incomeRoom))}`}</span>
       </div></div>
       ${dep.light === 'red' && r.dependentReason ? `<span class="note bad">${esc(r.dependentReason)}</span>` : ''}
       <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). ${prop || !P.rentDepositAt(profile, r.year) ? `재산세 과세표준 ${eok(myProp)}${myProp < r.propFull ? '(내 몫)' : ''}으로 셈했어요.` : '전세보증금은 이 판정에 안 들어가요.'}</span>
