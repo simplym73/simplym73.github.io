@@ -109,15 +109,15 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224g"></script>
-<script src="projection.js?v=20261224g"></script>
-<script src="sheetProfile.js?v=20261224g"></script>
-<script src="scenario.js?v=20261224g"></script>
-<script src="pick-ui.js?v=20261224g"></script>
-<script src="calendar.js?v=20261224g"></script>
+<script src="engine.js?v=20261224h"></script>
+<script src="projection.js?v=20261224h"></script>
+<script src="sheetProfile.js?v=20261224h"></script>
+<script src="scenario.js?v=20261224h"></script>
+<script src="pick-ui.js?v=20261224h"></script>
+<script src="calendar.js?v=20261224h"></script>
 <script>
 'use strict';
-const APP_VERSION = '0.2 (26.12.24)';
+const APP_VERSION = '0.3 (26.12.24)';
 const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
 const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',tax:'세금',health:'건보료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
@@ -275,11 +275,12 @@ function yearDetail(r) {
 }
 
 // ---------- 탭 3 꺼내기 ----------
-let cmpKey = 'irp', addAmt = null;
+let cmpKey = 'irp', addAmt = null, lumpId = null;
 const CMP = {
   irp: { chip: '퇴직금', a: ['한꺼번에', p => { for (const k of ['mid', 'final']) if (p.retire[k]) p.retire[k].toIRP = false; }], b: ['IRP로 나눠', p => { for (const k of ['mid', 'final']) if (p.retire[k]) p.retire[k].toIRP = true; }] },
   np: { chip: '국민연금 늦게', a: ['제때', p => { p.np.deferMonths = 0; p.np.earlyMonths = 0; }], b: ['5년 늦게', p => { p.np.deferMonths = 60; p.np.earlyMonths = 0; }] },
   npE: { chip: '국민연금 일찍', a: ['제때', p => { p.np.deferMonths = 0; p.np.earlyMonths = 0; }], b: ['5년 일찍', p => { p.np.earlyMonths = earliest() * 12; p.np.deferMonths = 0; }] },
+  lump: { chip: '목돈 꺼내기', card: cmpLump },
   add: { chip: '연금계좌 넣기', card: cmpAdd },
   keep: { chip: '퇴직 뒤 건보료', card: cmpKeep },
 };
@@ -287,7 +288,7 @@ const CMP = {
 function earliest() { const N = TaxPensionScenario, f = N.facts(baseProfile, E, nowYear()); let k = 0; while (k < 5 && !N.earlyBlock(baseProfile, f, picked.answers, -(k + 1))) k++; return k; }
 const isRetired = () => picked.answers.stage === 'retired' || picked.answers.stage === 'pension';
 function cmpKeys() { const e = earliest(); CMP.npE.b[0] = `${e}년 일찍`;
-  const ok = { irp: profile.retire.final.amount || profile.retire.mid, np: profile.np.monthlyAtStart, npE: profile.np.monthlyAtStart && e > 0, add: !isRetired(), keep: !!keepFacts() };
+  const ok = { irp: profile.retire.final.amount || profile.retire.mid, np: profile.np.monthlyAtStart, npE: profile.np.monthlyAtStart && e > 0, lump: lumpAccs().length > 0, add: !isRetired(), keep: !!keepFacts() };
   return Object.keys(CMP).filter(k => ok[k]); }
 const bar = (name, v, max, c, txt) => `<div class="hb"><span>${name}</span><div><i style="width:${Math.max(v ? 3 : 0, Math.round(v / (max || 1) * 100))}%;background:${c}"></i></div><b class="num">${txt}</b></div>`;
 
@@ -336,6 +337,33 @@ function cmpKeep() {
     <span class="note">신청은 첫 지역 건보료 고지서의 납부기한에서 2개월 안에 해야 해요. 지나면 못 바꿔요.</span>
     <button class="chip" id="keepWhy">계산식 보기 ⓘ</button>`,
     bind: () => { const w = at(keep).why.health, w2 = at(reg).why.health; document.getElementById('keepWhy').onclick = () => showWhy({ title: '그만둔 뒤 건보료', rule: w.rule + '\n\n지역가입자: ' + w2.rule, formula: '[직장 건보료 그대로]\n' + w.formula + '\n\n[지역가입자]\n' + w2.formula, source: w.source }, `${k.r.year}년`); } };
+}
+// 연금계좌에 모인 돈을 받기 시작하는 해에 한꺼번에 꺼낼 때: 한도 안은 연금 세금, 넘는 몫은 기타소득세·깎이지 않은 퇴직소득세
+function lumpAccs() { const m = {}; for (const r of res.rows) for (const a of r.accounts || []) if (a.pay > 0 && !m[a.id]) m[a.id] = { id: a.id, name: a.name, year: r.year }; return Object.values(m); }
+function cmpLump() {
+  const list = lumpAccs(); if (!list.some(a => a.id === lumpId)) lumpId = list[0].id;
+  const acc = list.find(a => a.id === lumpId), p = JSON.parse(JSON.stringify(profile)); p.lump = { id: lumpId };
+  const A = res, B = P.run(E, p), sum = (r, k) => r.rows.reduce((t, x) => t + (x[k] || 0), 0);
+  const pA = sum(A, 'taxPrivate'), pB = sum(B, 'taxPrivate'), fA = sum(A, 'taxFin'), fB = sum(B, 'taxFin'), tA = pA + fA, tB = pB + fB, more = tB - tA, hi = B.summary.health - A.summary.health, mx = Math.max(tA, tB);
+  const yB = B.rows.find(x => x.year === acc.year), pay = yB.accounts.find(a => a.id === lumpId).pay, yr = (v) => v ? `${v}년` : '없음', age = (v) => v ? `${v}세` : '없음';
+  const d = `${acc.year}-12-31`, loc = E.pick('LOCAL_TAX', d).rows[0].rate, r1 = (v) => Math.round(v * (1 + loc) * 1000) / 10 + '%';
+  return { html: `
+    ${list.length > 1 ? `<div class="pk-seg" role="group" aria-label="꺼낼 계좌">${list.map(a => `<button aria-pressed="${a.id === lumpId}" data-lump="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>` : ''}
+    <span class="big num">${more >= 5000 ? `한꺼번에 꺼내면 평생 세금이 ${man(more)} 늘어요` : more <= -5000 ? `한꺼번에 꺼내면 평생 세금이 ${man(-more)} 줄어요` : '한꺼번에 꺼내도 평생 세금은 거의 같아요'}</span>
+    <div class="hbs">${bar('나눠 받기', tA, mx, '#0E8A6B', man(tA))}${bar('한꺼번에', tB, mx, '#C2410C', man(tB))}</div>
+    <span class="small">연금계좌에서 꺼낼 때 내는 세금과, 밖에 둔 돈의 이자·배당 세금을 더한 값이에요. ${acc.year}년에 「${esc(acc.name)}」 ${eok(pay)}을 모두 꺼내는 것으로 봤어요.</span>
+    <table><thead><tr><th></th><th>나눠 받기</th><th>한꺼번에</th></tr></thead><tbody>
+    <tr><td>꺼낼 때 세금</td><td class="num">${man(pA)}</td><td class="num">${man(pB)}</td></tr>
+    <tr><td>이자·배당 세금</td><td class="num">${man(fA)}</td><td class="num">${man(fB)}</td></tr>
+    <tr><td>평생 건보료</td><td class="num">${man(A.summary.health)}</td><td class="num">${man(B.summary.health)}</td></tr>
+    <tr><td>현금이 모자라는 해</td><td class="num">${yr(A.summary.cashShortYear)}</td><td class="num">${yr(B.summary.cashShortYear)}</td></tr>
+    <tr><td>바닥나는 나이</td><td class="num">${age(A.summary.depletionAge)}</td><td class="num">${age(B.summary.depletionAge)}</td></tr></tbody></table>
+    ${hi > 5000 ? `<span class="note warn">꺼낸 돈의 이자·배당이 늘어서 건보료도 평생 ${man(hi)} 더 내요.</span>` : ''}
+    <span class="small">한도를 넘겨 꺼낸 몫은 연금이 아니에요. 세액공제 받은 돈과 수익은 ${r1(E.pick('PEN_OTHER15', d).rows[0].rate)}, 퇴직금에서 온 돈은 깎이지 않은 퇴직소득세를 내요. 큰 병이나 파산처럼 정해진 사정이면 연금 세금만 내요.</span>
+    <button class="chip" id="lumpWhy">계산식 보기 ⓘ</button>`,
+    bind: () => { document.querySelectorAll('[data-lump]').forEach(b => b.onclick = () => { lumpId = b.dataset.lump; renderWithdraw(); });
+      const w = yB.why.taxPrivate, w0 = yB.why.privatePension; document.getElementById('lumpWhy').onclick = () => showWhy({ title: '목돈으로 한꺼번에 꺼낼 때 세금', rule: (w ? w.rule + '\n' : '') + '정해진 사정으로 꺼낼 때: 소득세법 시행령 제20조의2①(3개월 넘는 요양·파산·개인회생 등)',
+        formula: '[꺼내는 돈]\n' + w0.formula + (w ? '\n\n[그해 연금계좌 세금]\n' + w.formula : '') + '\n\n연금 받기를 먼저 신청한 뒤 꺼내는 것으로 봤어요(앱 가정). 신청 없이 해지하면 한도 안의 몫도 연금으로 안 쳐요.\n한도를 넘긴 몫의 세금은 따로 끝나서 건보료 소득에는 안 넣었어요(앱 가정).', source: w ? w.source : w0.source }, `${acc.year}년`); } };
 }
 function cmpBasic(c) {
   const cr = P.compare(E, profile, c.a[1], c.b[1]), d = -(cr.diff.tax + cr.diff.health);
@@ -428,7 +456,7 @@ function renderTax() {
   const dep = E.dependentCheck({ income: r.np, propertyBase: prop, date: d });
   dep.light = r.dependentLight || dep.light;
   const lim = E.pick('HI_DEP_INC', d).rows[0].hi, pct = Math.min(100, r.np / lim * 100);
-  const reg = E.regionalPremium({ publicPension: r.np + r.spouseNp, privatePension: r.privatePension, propertyBase: prop, date: d });
+  const reg = E.regionalPremium({ publicPension: r.np + r.spouseNp, privatePension: r.privatePension, propertyBase: prop, rentDeposit: P.rentDepositAt(profile, r.year), date: d });
   const lc = { green:'괜찮아요', yellow:'문턱에 가까워요', red:'배우자 건보에 못 올라요' }[dep.light];
   const taxYear = res.rows.find(x => x.year === nowY) || res.rows[0];
   document.getElementById('tab-3').innerHTML = `
@@ -441,12 +469,12 @@ function renderTax() {
         <span class="small num">판정 소득 ${man(r.np)} / 문턱 연 ${man(lim)} · 남은 금액 ${man(Math.max(0, dep.incomeRoom))}</span>
       </div></div>
       ${dep.light === 'red' && r.dependentReason ? `<span class="note bad">${esc(r.dependentReason)}</span>` : ''}
-      <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). 재산세 과세표준 ${eok(prop)}으로 셈했어요.</span>
+      <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). ${prop || !P.rentDepositAt(profile, r.year) ? `재산세 과세표준 ${eok(prop)}으로 셈했어요.` : '전세보증금은 이 판정에 안 들어가요.'}</span>
     </div>
     <div class="card">
       <h2>${profile.spouse === 'none' ? '' : '못 남으면 '}혼자 내는 건보료 <span style="font-size:12px;color:var(--mute)">(지역가입자)</span></h2>
       <div class="row">${donut([{v:reg.incomePremium,c:'#B7791F'},{v:reg.propertyPremium || 0,c:'#8A6D3B'},{v:reg.ltc,c:'#E0B25C'}], reg.estimated ? '추정' : man(reg.total), '지역 건보료 월 구성')}
-      <div class="small">소득분 월 ${man(reg.incomePremium)}<br>재산분 ${reg.estimated ? '재산 점수표 원문 대조 전(추정)' : '월 ' + man(reg.propertyPremium)}<br>장기요양 월 ${man(reg.ltc)}</div></div>
+      <div class="small">소득분 월 ${man(reg.incomePremium)}<br>재산분 ${reg.estimated ? '재산 점수표 원문 대조 전(추정)' : '월 ' + man(reg.propertyPremium)}${reg.rentBase ? '(전세보증금 ' + eok(profile.deposit) + '의 ' + Math.round(reg.rentRate * 100) + '%)' : ''}<br>장기요양 월 ${man(reg.ltc)}</div></div>
     </div>
     <div class="card">
       <h2>${taxYear.year}년 세금</h2>
@@ -540,7 +568,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224g')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224h')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -567,7 +595,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224g')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224h')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -597,7 +625,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224g')).json();
+  basis = await (await fetch('basis.json?v=20261224h')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;

@@ -118,6 +118,7 @@
       birth, startYear: 2026, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
       house: houseYear ? { year: houseYear.year, price: houseYear.amount, extraRate: num(hb['부대'] || 0), jeonse: num(kv['jeonse'] || 0) } : null,
+      deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건보료 재산분에 씀
       extraIncome: yearMap(pairs(kv['unemployment'])).map(x => ({ ...x, name: '실업급여' })),
       assets: num(need('assets_fin')) + num(kv['isa'] || 0),
       livingAnnual: num(lv['월']) * 12, big,

@@ -167,6 +167,16 @@
         tax, localTax: local, total: tax + local, used: t.list() };
     }
 
+    // 연금계좌에서 한도를 넘겨 꺼낸 몫(연금외수령, 시행령 제40조의2⑤): 퇴직금에서 온 돈은 퇴직소득세를 깎지 않고 그대로(시행령 제202조의2②),
+    // 세액공제 받은 돈과 수익은 기타소득세(제129조①6호나목, 분리과세). 세액공제 안 받은 원금은 세금 없음
+    function lumpTax({ deferred = 0, deferredRetTax = 0, deferredRetIncome = 1, credited = 0, date }) {
+      const t = newTrace();
+      const deferredTax = Math.floor(deferred * (deferredRetTax / deferredRetIncome));
+      const otherRate = credited > 0 ? one('PEN_OTHER15', date, t).rate : 0, otherTax = Math.floor(credited * otherRate);
+      const tax = deferredTax + otherTax, local = localTax(tax, date, t);
+      return { deferredTax, otherRate, otherTax, tax, localTax: local, total: tax + local, used: t.list() };
+    }
+
     // ④ 건보료 — 피부양자 판정 (시행규칙 별표 1의2)
     //  income: 피부양자 판정 소득(공적연금 총액 + 근로·사업 등, 사적연금 제외), propertyBase: 재산세 과세표준 합
     function dependentCheck({ income, propertyBase, date }) {
@@ -186,7 +196,8 @@
     }
 
     // ④ 건보료 — 지역가입자 월 보험료 (국민건강보험법 시행령 제41~44조)
-    function regionalPremium({ publicPension = 0, wage = 0, otherIncome = 0, privatePension = 0, propertyBase = 0, date }) {
+    //  rentDeposit: 집이 없을 때 전세보증금(시행령 제42조①2호). 보증금 × 평가 비율만 재산으로 봄(시행규칙 제45조·별표 8)
+    function regionalPremium({ publicPension = 0, wage = 0, otherIncome = 0, privatePension = 0, propertyBase = 0, rentDeposit = 0, date }) {
       const t = newTrace();
       const { rows: ir } = pick('HI_INC_RATIO', date, t);
       const r50 = ir.find(r => r.rate === 0.5).rate, r100 = ir.find(r => r.rate === 1).rate;
@@ -194,7 +205,8 @@
       const yearIncome = (publicPension + wage) * r50 + otherIncome * r100 + privatePension * priv;
       const rate = one('HI_RATE', date, t).rate;
       const incomePremium = Math.floor(yearIncome / 12 * rate);
-      const propNet = Math.max(0, propertyBase - one('HI_PROP_DED', date, t).rate);
+      const rentRate = rentDeposit > 0 ? one('HI_RENT_EVAL', date, t).rate : 0, rentBase = Math.floor(rentDeposit * rentRate);
+      const propDed = one('HI_PROP_DED', date, t).rate, propNet = Math.max(0, propertyBase + rentBase - propDed);
       let propertyPremium = 0, estimated = false, propGrade = null, propPoints = 0;
       if (propNet > 0) {
         // 시행령 별표 4 제3호 재산등급별 점수(60등급) × 점수당 금액
@@ -203,7 +215,7 @@
       }
       const hi = incomePremium + (propertyPremium || 0);
       const ltc = Math.floor(hi * one('LTC_RATIO', date, t).rate);
-      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, yearIncome, rate, propNet, propGrade, propPoints,
+      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, yearIncome, rate, propNet, propDed, rentRate, rentBase, propGrade, propPoints,
         r50, priv, ptWon: propNet > 0 ? one('HI_PROP_PT_WON', date).rate : 0, ltcRate: one('LTC_RATIO', date).rate, used: t.list() };
     }
 
@@ -255,6 +267,15 @@
       return { ratio: 1, used: [] };
     }
 
+    // 보험료를 덜 낸 달만큼 줄어드는 월 연금(제51조①·제63조①): 한 달치 = (A값 + 기준소득월액) × 기본연금액 비율 × 한 해 몫 ÷ 12 ÷ 12
+    //  fullPay: 예상액이 계속 낼 것으로 본 월급, paidPay: 그 달에 실제로 내는 월급(안 내면 null → A값 몫까지 빠짐)
+    function npShortfall({ months, fullPay, paidPay = null, date }) {
+      const t = newTrace(), mult = one('NP_BASIC_MULT', date, t).rate, add = one('NP_YEAR_ADD', date, t).rate, a = one('NP_A_VALUE', date, t).rate;
+      const cap = one('NP_INCOME_CAP', date, t), clamp = (x) => Math.max(cap.lo, Math.min(cap.hi, x)), full = clamp(fullPay), paid = paidPay === null ? null : clamp(paidPay);
+      const lostBase = paid === null ? a + full : Math.max(0, full - paid), perMonth = lostBase * mult * add / 144;
+      return { months, mult, add, aValue: a, full, paid, lostBase, perMonth, loss: Math.round(perMonth * months), used: t.list() };
+    }
+
     // 일하면서 받으면 줄어드는 시작선 = A값 + 200만원 (제63조의2)
     function npWorkCutLine(date) {
       const t = newTrace();
@@ -269,8 +290,8 @@
     }
 
     return { pick, incomeTax, serviceYears, retirementTax, pensionLimit, deferredRatio, pensionWithholdingRate,
-      comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax,
-      dependentCheck, regionalPremium, keepPremium, financialIncomeTax, npStartAge, npTimingRatio, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
+      comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax, lumpTax,
+      dependentCheck, regionalPremium, keepPremium, financialIncomeTax, npStartAge, npTimingRatio, npShortfall, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
   }
 
   return { createEngine };

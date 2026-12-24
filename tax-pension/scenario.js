@@ -67,7 +67,7 @@
       npState: !p.np.monthlyAtStart ? 'none' : nowYear >= npStartNow ? 'now' : 'will', npShift: Math.round((defer - early) / 12),
       spouse: spouseOn ? 'work' : p.spouse || 'regional',
       home: plan && plan.year > nowYear ? 'plan' : (p.propertyBase || (p.propertyBaseByYear || []).length) ? 'own' : 'rent',
-      price: plan ? plan.price : 0, hpOn: !!p.housing,
+      price: plan ? plan.price : 0, deposit: p.deposit || 0, hpOn: !!p.housing,
       work: 0, workYears: 3,
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
     };
@@ -93,11 +93,36 @@
     return a.work > 0 && y > R && y <= R + a.workYears ? a.work * 12 : 0;
   }
 
+  // 일찍 그만두면 줄어드는 국민연금. 시트 예상액은 만 60세까지 지금 월급으로 계속 낸다고 본 값(국민연금공단 예상연금 안내)이라,
+  // 그만둔 다음 달부터 만 60세 생일이 든 달까지 안 내는 달만큼 뺀다. 다시 직장에 다니는 달은 그 월급으로 낸 것으로 봄(앱 가정: 세후 월급을 기준소득월액으로)
+  function npCut(p, f, a, R, E) {
+    if (!p.np.monthlyAtStart) return null;
+    const date = `${f.nowYear}-12-31`, endAge = E.pick('NP_JOIN_END', date).rows[0], endY = f.by + endAge.base, bm = Number(p.birth.slice(5, 7));
+    const total = Math.max(0, (endY - R - 1) * 12 + bm);
+    if (!total) return null;
+    const work = a.work > 0 ? Math.min(total, a.workYears * 12) : 0, off = total - work;
+    const x = E.npShortfall({ months: off, fullPay: f.avg, date }), w = work ? E.npShortfall({ months: work, fullPay: f.avg, paidPay: a.work, date }) : null;
+    const loss = x.loss + (w ? w.loss : 0), net0 = p.np.monthlyAtStart;
+    // 시트 값이 세후면 세전으로 되돌려 빼고 다시 세금을 뗌
+    const taxOf = (m) => E.publicPensionTax({ annualPension: m * 12, taxableShare: p.np.taxableShare ?? 1, date }).total / 12;
+    let gross = net0;
+    if (p.np.isNet) { let lo = net0, hi = net0 * 2; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (m - taxOf(m) < net0) lo = m; else hi = m; } gross = hi; }
+    const left = Math.max(0, gross - loss), after = Math.round(p.np.isNet ? left - taxOf(left) : left);
+    const used = [...x.used, { id: endAge.id, law: endAge.law }];
+    const formula = `시트 예상액 월 ${won(net0)}${p.np.isNet ? `(세후) → 세전으로 월 ${won(gross)}` : ''}\n${R + 1}년 1월부터 만 ${endAge.base}세(${endY}년 ${bm}월)까지 ${total}개월` +
+      (off ? `\n안 내는 ${off}개월: (A값 ${won(x.aValue)} + 내 월급 ${won(x.full)}) × ${x.mult} × ${Math.round(x.add * 100)}% ÷ 12 ÷ 12 = 한 달에 ${won(x.perMonth)} → 월 ${won(x.loss)} 줄어듦` : '') +
+      (w ? `\n일하는 ${work}개월: 월급이 ${won(w.full)} → ${won(w.paid)}이라 월 ${won(w.loss)} 줄어듦` : '') +
+      `\n${p.np.isNet ? '다시 세금을 떼면 ' : ''}월 ${won(after)}`;
+    const note = `국민연금 보험료를 ${off ? off + '개월 덜 내서' : '더 적은 월급으로 내서'}, 연금이 월 ${man(net0)}에서 ${man(after)}으로 줄어요.`;
+    return { months: total, off, work, loss, gross, before: net0, after, used, formula, note };
+  }
+
   // 고른 답을 덧입힌 입력. notes: 화면에 보일 「따라 바뀐 것」, why: 「숫자 근거」 바꿔 끼울 줄(null이면 뺌)
   function apply(p0, picks, E, nowYear) {
     const D = defaults(p0, E, nowYear), ch = {};
     for (const k of Object.keys(picks || {})) if (k in D && picks[k] !== D[k]) ch[k] = picks[k];
     if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} };
+    if ('deposit' in ch && (ch.home || D.home) !== 'rent') { delete ch.deposit; if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} }; }
     const p = clone(p0), a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
     const R = quitYear(a, f), quitMoved = R !== f.retireYear;
 
@@ -111,7 +136,8 @@
         if (ac.contrib) ac.contrib.to = Math.min(ac.contrib.to, R);
       }
       if ((p.extraIncome || []).length) { p.extraIncome = []; notes.push({ q: 'quit', text: '스스로 일찍 그만두면 실업급여는 못 받는 것으로 셈했어요(앱 가정).' }); }
-      if (p.np.monthlyAtStart) notes.push({ q: 'quit', text: '국민연금 예상액은 시트 값 그대로예요. 일찍 그만두면 보험료를 덜 내서 실제로는 조금 줄어요.' });
+      const cut = a.npState === 'will' ? npCut(p0, f, a, R, E) : null;
+      if (cut) { p.np.cut = cut; p.np.monthlyAtStart = cut.after; notes.push({ q: 'quit', text: cut.note }); }
       if (f.rates.length && R < f.rates[0].year) why.wagepeak = null;
     }
 
@@ -186,7 +212,7 @@
       const h = p.house;
       p.big = (p.big || []).filter(b => !b.house);
       if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null;
-        notes.push({ q: 'home', text: '집을 안 사니 주택연금과 재산 건보료를 뺐어요. 전세보증금은 남는 돈에 안 넣었고, 보증금에 붙는 건보료도 아직 안 셈해요.' }); }
+        notes.push({ q: 'home', text: '집을 안 사니 주택연금을 뺐어요. 지역가입자가 되는 해에는 집 대신 전세보증금으로 재산 건보료를 셈해요. 보증금은 남는 돈에 안 넣었어요.' }); }
       else if (h && a.home === 'plan') {
         const k = h.price ? a.price / h.price : 1;
         p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse), name: '집 구입(전세금 돌려받은 뒤)', house: true });
@@ -195,6 +221,7 @@
         if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바꿨어요(앱 가정).' });
       }
     }
+    if ('deposit' in ch) p.deposit = a.deposit;
     if ('hpOn' in ch && !a.hpOn) p.housing = null;
 
     // ⑧ 은퇴 뒤 일하기: 직장에 다니며 받는 세후 월급
@@ -236,7 +263,7 @@
   }
 
   const GROUP = { stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
-    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living' };
+    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living' };
   const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
