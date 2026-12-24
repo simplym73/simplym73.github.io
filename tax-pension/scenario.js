@@ -240,7 +240,7 @@
     if ('living' in ch) p.livingAnnual = a.living * 12;
     if (a.care) {
       p.big = p.big || [];
-      const inf = (p.assume && p.assume.inflation) || 0, y0 = p.startYear || nowYear;
+      const inf = (p.assume && p.assume.inflation) || 0, y0 = p.livingBaseYear || p.startYear || nowYear;
       for (let i = 0; i < a.careYears; i++) { const y = f.by + a.careAge + i; p.big.push({ year: y, amount: Math.round(a.careCost * Math.pow(1 + inf, y - y0)), name: '부양·간병' }); }
     }
     // 연금 꺼내는 계획은 다른 답이 모두 들어간 뒤 마지막에
@@ -255,15 +255,21 @@
     const old = p.accounts.map(x => x.contrib).filter(Boolean)[0];
     const from = old ? old.from : nowYear, to = old ? Math.min(old.to, R) : R;
     const capPs = E.pick('PEN_CREDIT_CAP', `${nowYear}-12-31`).rows.find(r => r.name.includes('연금저축')).rate;
-    for (const x of p.accounts) delete x.contrib;
+    // 잔액 기준일까지 이미 넣은 돈은 그대로 두고, 이미 지난 해(기준일 해 ~ 작년)는 원래 넣던 금액으로 둔다
+    const before = new Map(p.accounts.map(x => [x.id, x.contrib])), y0 = p.startYear || nowYear;
+    const plan = (acc, annual) => { const o = before.get(acc.id), c = { annual, from, to };
+      if (o && o.paid) c.paid = o.paid;
+      if (p.asOf && y0 < nowYear) { c.byYear = {}; for (let y = Math.max(y0, from); y < nowYear; y++) c.byYear[y] = o && y >= o.from && y <= o.to ? (o.byYear && o.byYear[y] != null ? o.byYear[y] : o.annual) : 0; }
+      acc.contrib = c; };
+    for (const x of p.accounts) { delete x.contrib; const o = before.get(x.id); if (p.asOf && o && (o.paid || y0 < nowYear)) plan(x, 0); }
     const toPs = Math.min(total, capPs), toIrp = total - toPs;
     if (toPs > 0) {
       if (!ps) { ps = { id: 'ps', name: '연금저축', balance: 0, nonCredited: 0, startYear: irpStart, years: 15 }; p.accounts.push(ps); }
-      ps.contrib = { annual: toPs, from, to };
+      plan(ps, toPs);
     }
     if (toIrp > 0) {
       if (!irp) { irp = { id: 'irp', name: 'IRP', balance: 0, nonCredited: 0, startYear: irpStart, years: (p.retire && p.retire.irpYears) || 10 }; p.accounts.push(irp); }
-      irp.contrib = { annual: toIrp, from, to };
+      plan(irp, toIrp);
     }
   }
 
