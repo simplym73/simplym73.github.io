@@ -30,7 +30,15 @@ function tileText(c) {
   }
 }
 const ptTile = (c, first) => { const [a, b] = tileText(c); return `<button class="pt-tile ${c.st}${c.why === 'pay' ? ' pay' : ''}${first ? ' first' : ''}" data-part="${c.k}"><span class="pt-n"><i aria-hidden="true">${PART[c.k][0]}</i>${PART[c.k][1]}${first ? '<em class="pt-f">먼저</em>' : c.st === 'on' ? '<em class="pt-on">해 보는 중</em>' : c.est ? '<em class="ow-b est">어림</em>' : `<u aria-label="${PT_ST[c.st]}"></u>`}</span><b class="num">${a}</b><small>${b}</small></button>`; };
-function openPart(k) { pv = k; if (currentTab !== '0') switchTab('0'); renderSummary(); window.scrollTo(0, 0); }
+let ptAt = null;   // 카드를 누른 자리: [무엇을 눌렀나, 그것이 화면 위에서 떨어진 거리]. 뒤로 가면 그 자리로 돌아온다
+function openPart(k, sel) {
+  if (!pv) { const e = sel && currentTab === '0' ? document.querySelector(sel) : null; ptAt = e ? [sel, e.getBoundingClientRect().top] : null; }
+  pv = k; if (currentTab !== '0') switchTab('0'); renderSummary(); window.scrollTo(0, 0);
+}
+function closePart() {
+  pv = null; renderSummary(); const at = ptAt, e = at && document.querySelector(at[0]); ptAt = null;
+  window.scrollTo(0, e ? Math.max(0, e.getBoundingClientRect().top + window.scrollY - at[1]) : 0);
+}
 
 // 한 달에 들어오는 돈과 쓰는 돈
 function whyMoney() {
@@ -52,11 +60,11 @@ function renderSummary() {
   const s = F.sum, hz = F.hz, age0 = nowYear() - F.by, a = s.age === null ? hz : s.age, pc = (x) => Math.max(2, Math.min(100, (x - age0) / (hz - age0) * 100)), T = yearTodo();
   const sheetAge = picked.changed.length ? origRes().summary.depletionAge : undefined, et = s.tight ? null : estTop(), shaky = isOwn && ownB.est.length > 0, C = PV.first;
   const mark = { good: ['좋음', 'ok'], mid: ['보통', 'mid'], warn: ['주의', 'no'] }[PV.mark];
-  const goLast = () => s.age === null ? openPart('gift') : openPick('hub');
+  const goLast = () => s.age === null ? openPart('gift', '#todoBtn') : openPick('hub');
   const M = s.tight ? [mainCard({ id: 'todoBtn', e: '✏️', lab: '이것부터 봐요', t: '버는 돈과 쓰는 돈 다시 보기', s: '쓰는 돈이 버는 돈보다 많아요. 맞게 넣었는지 봐요.' }), () => isOwn ? openMine() : openPick('hub')]
     : et ? [mainCard({ id: 'todoBtn', e: et.icon, lab: '답이 가장 많이 바뀌어요', t: et.k === 'pay' && own.a.job === 'self' ? '버는 돈부터 고르기' : ESTDO[et.k][0], s: ESTDO[et.k][1] }), () => fixNum(et.k)]
-    : C ? [firstCard(C), () => openPart(C.k)]
-    : s.todo === 'irp60' ? [mainCard({ id: 'todoBtn', e: '💼', lab: '받고 60일 안에', t: '퇴직금을 연금통장으로 옮기기', s: '세금을 미루고, 이미 뗀 세금도 돌려받아요.' }), () => openPart('sev')]
+    : C ? [firstCard(C), () => openPart(C.k, '#todoBtn')]
+    : s.todo === 'irp60' ? [mainCard({ id: 'todoBtn', e: '💼', lab: '받고 60일 안에', t: '퇴직금을 연금통장으로 옮기기', s: '세금을 미루고, 이미 뗀 세금도 돌려받아요.' }), () => openPart('sev', '#todoBtn')]
     : [mainCard({ id: 'todoBtn', e: s.age === null ? '🎁' : '✏️', lab: '지금 계획도 좋아요', t: s.age === null ? '집과 돈을 물려줄 때 보기' : '내 상황 다시 보기', s: s.age === null ? '남는 돈이 있어서 물려줄 때 세금이 궁금해져요.' : '바꿀 수 있는 것을 하나씩 눌러 봐요.' }), goLast];
   const K = PV.combo, cnt = PV.count.filter(([, n]) => n);
   box.innerHTML = `<div class="ez-col pt-col">
@@ -77,7 +85,7 @@ function renderSummary() {
     <details class="card pt-more"><summary>평생 돈의 흐름 더 보기</summary><button class="ez-link" id="moneyBtn">지금 모아 둔 돈 ${profile.assets ? eokMan(profile.assets) : '없음'} <i class="go" aria-hidden="true"></i></button>${lifeCards()}</details>
     ${foot('눌러도 진짜 돈은 안 움직여요. 큰돈을 옮기기 전에 세무사에게 확인해요.')}</div>`;
   on('todoBtn', M[1]); if (et) on('estIf', () => fixNum(et.k));
-  box.querySelectorAll('[data-part]').forEach(b => b.onclick = () => openPart(b.dataset.part));
+  box.querySelectorAll('[data-part]').forEach(b => b.onclick = () => openPart(b.dataset.part, `[data-part="${b.dataset.part}"]`));
   box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', openMine);
   on('moneyBtn', () => sheet('지금 모아 둔 돈', moneyCard())); on('ptAll', comboSheet); bindTryCard();
 }
@@ -139,7 +147,7 @@ function partView(c) {
 }
 function bindPart(c) {
   const I = partInfo(c);
-  on('ptBack', () => { pv = null; renderSummary(); window.scrollTo(0, 0); }); on('ptGo', I.go && I.go[1]); on('ptLink', I.link && I.link[1]);
+  on('ptBack', closePart); on('ptGo', I.go && I.go[1]); on('ptLink', I.link && I.link[1]);
   on('ptOff', () => { const q = { ...picks }; for (const k of Object.keys(PT_CTA[c.k]())) delete q[k]; picks = q; savePicks(); recompute(); renderAll(); window.scrollTo(0, 0); });
   if (c.est && isOwn) on('ptEst', () => fixNum({ work: 'quit', acct: 'ps' }[c.k] || c.k));
 }

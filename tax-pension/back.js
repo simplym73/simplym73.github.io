@@ -33,6 +33,7 @@ const Back = (() => {
   }
   function start() {
     idx = (history.state && history.state.tpb) || 0;
+    try { history.scrollRestoration = 'manual'; } catch (e) {}   // 뒤로 갈 때 볼 자리는 앱이 정함(브라우저가 맨 위로 되돌리지 않게)
     window.addEventListener('popstate', onPop);
     for (const t of ['click', 'change']) document.addEventListener(t, () => setTimeout(sync, 0));
     document.getElementById('whyDlg').addEventListener('close', () => setTimeout(sync, 0));

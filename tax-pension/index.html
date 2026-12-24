@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>세금·연금 미리 준비</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261224w">
+<link rel="manifest" href="manifest.webmanifest?v=20261224x">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="세금·연금">
@@ -208,26 +208,26 @@ body{word-break:keep-all;overflow-wrap:anywhere} #tab-set{display:flex;flex-dire
   <button role="tab" aria-selected="false" data-tab="3">세금·보험료</button>
   <button role="tab" aria-selected="false" data-tab="4">집·상속</button>
 </nav>
-<script src="engine.js?v=20261224w"></script>
-<script src="projection.js?v=20261224w"></script>
-<script src="sheetProfile.js?v=20261224w"></script>
-<script src="plan.js?v=20261224w"></script>
-<script src="house-plan.js?v=20261224w"></script>
-<script src="scenario.js?v=20261224w"></script>
-<script src="pick-ui.js?v=20261224w"></script>
-<script src="calendar.js?v=20261224w"></script>
-<script src="tool-embed.js?v=20261224w"></script>
-<script src="house-ui.js?v=20261224w"></script>
-<script src="first-lines.js?v=20261224w"></script>
-<script src="parts.js?v=20261224w"></script>
-<script src="own.js?v=20261224w"></script>
-<script src="easy-ui.js?v=20261224w"></script>
-<script src="own-ui.js?v=20261224w"></script>
-<script src="parts-ui.js?v=20261224w"></script>
-<script src="back.js?v=20261224w"></script>
+<script src="engine.js?v=20261224x"></script>
+<script src="projection.js?v=20261224x"></script>
+<script src="sheetProfile.js?v=20261224x"></script>
+<script src="plan.js?v=20261224x"></script>
+<script src="house-plan.js?v=20261224x"></script>
+<script src="scenario.js?v=20261224x"></script>
+<script src="pick-ui.js?v=20261224x"></script>
+<script src="calendar.js?v=20261224x"></script>
+<script src="tool-embed.js?v=20261224x"></script>
+<script src="house-ui.js?v=20261224x"></script>
+<script src="first-lines.js?v=20261224x"></script>
+<script src="parts.js?v=20261224x"></script>
+<script src="own.js?v=20261224x"></script>
+<script src="easy-ui.js?v=20261224x"></script>
+<script src="own-ui.js?v=20261224x"></script>
+<script src="parts-ui.js?v=20261224x"></script>
+<script src="back.js?v=20261224x"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.2 (26.12.24)';
+const APP_VERSION = '1.2.1 (26.12.24)';
 const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',houseSale:'#C77DA3',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
 const NAME = {wage:'월급',lump:'퇴직금',privatePension:'연금통장',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',houseSale:'집 판 돈',tax:'세금',health:'건강보험료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
@@ -813,7 +813,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224w')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224x')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -844,7 +844,7 @@ async function loadProfile() {
   // 시트가 없는 폰: 이 폰에 넣어 둔 내 숫자(own-ui.js). 「가짜 숫자로 보기」를 고른 동안은 건너뜀
   own = loadOwn();
   if (own && !hasSrc && !sessionStorage.getItem('tp_sample')) { useOwn(); return; }
-  profile = await (await fetch('data/sample_profile.json?v=20261224w')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224x')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -880,14 +880,14 @@ function renderPickBar() {
 
 async function boot() {
   let tagT = 0; new MutationObserver(l => { if (!tagT) tagT = setTimeout(() => { tagT = 0; tagAssume(document); }, 0); if (!hasSrc) l.forEach(m => m.addedNodes.forEach(n => fixWords(n.nodeType === 3 ? n.parentNode : n))); }).observe(document.body, { childList: true, subtree: true });
-  basis = await (await fetch('basis.json?v=20261224w')).json();
+  basis = await (await fetch('basis.json?v=20261224x')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
   loadPicks(); recompute(); setTitle();
   document.getElementById('ver').textContent = '판 ' + APP_VERSION;
   renderAll();
-  houseTool = ToolEmbed.mount(document.getElementById('toolBox'), { url: 'house-tax.html?v=20261224w', cases: isSample || !toolRows ? null : ToolEmbed.casesFrom(toolRows, nowYear()), failed: readFailed });   // 다시 그려도 넣던 값이 남게 한 번만 붙임
+  houseTool = ToolEmbed.mount(document.getElementById('toolBox'), { url: 'house-tax.html?v=20261224x', cases: isSample || !toolRows ? null : ToolEmbed.casesFrom(toolRows, nowYear()), failed: readFailed });   // 다시 그려도 넣던 값이 남게 한 번만 붙임
   // 처음 한 번: 질문을 차례로(시트 값이 미리 골라져 있어 「맞아요」만 눌러도 됨)
   // 첫 화면은 이 앱을 한 번도 안 쓴 폰에서만. 이미 쓰던 폰은 바로 요약
   // 시트가 이어진 폰은 예전처럼 처음 한 번 시트 값을 확인하는 질문, 시트가 없는 폰은 왜 필요한지부터
