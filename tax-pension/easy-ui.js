@@ -180,7 +180,7 @@ function lifeCards() {
   const y0 = res.rows[0].year, span = (by + 95) - y0, pct = (y) => Math.max(0, Math.min(100, (y - y0) / span * 100)), retY = Number(profile.retire.final.date.slice(0, 4)), peakY = TaxPensionScenario.facts(baseProfile, E, nowY).peakStart;
   const marks = [[Math.max(y0, nowY), '지금'], [peakY && peakY <= retY ? peakY : null, '월급이 줄어요'], [retY, picked.changed.length && retY !== Number(baseProfile.retire.final.date.slice(0, 4)) ? '그만둠' : '정년'], [profile.housing ? profile.housing.from : null, '주택연금'], [res.npAnnual ? res.npStartYear : null, '국민연금']].filter(m => m[0]);
   return `<div class="card"><h3>평생 모아 보기</h3><div class="donuts">
-      <div>${donut(inKeys.map(k => ({ v: s.income[k], c: C[k] })), eok(s.totalIn), '평생 들어오는 돈 ' + eok(s.totalIn))}들어오는 돈</div>
+      <div>${donut(inKeys.map(k => ({ v: s.income[k] || 0, c: C[k] })), eok(s.totalIn), '평생 들어오는 돈 ' + eok(s.totalIn))}들어오는 돈</div>
       <div>${donut([{ v: s.tax, c: C.tax }, { v: s.health, c: C.health }, { v: s.living, c: 'var(--track)' }], th + '%', '평생 나가는 돈 중 세금·건보료 ' + th + '퍼센트')}세금·건보료</div>
       <div>${tot ? donut([{ v: done, c: C.privatePension }, { v: tot - done, c: 'var(--track)' }], done + '/' + tot + '년', '연금통장에서 꺼내기 ' + tot + '년 중 ' + done + '년') : '<span class="none">연금통장<br>없음</span>'}연금 꺼내기</div></div>
       ${legend([...inKeys.filter(k => s.income[k] > 0), 'tax', 'health'])}</div>
