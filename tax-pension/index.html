@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>세금·연금 미리 준비</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261224m">
+<link rel="manifest" href="manifest.webmanifest?v=20261224n">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="세금·연금">
@@ -54,6 +54,11 @@ table{width:100%;border-collapse:collapse;font-size:13px} td,th{padding:6px 4px;
 .hidden{display:none!important}
 svg text{font-family:inherit}
 #yearCard td.num small{display:block;font-size:11px;color:var(--mute)} .u{font-weight:600;color:var(--mute);font-size:.88em}
+/* 집·증여·상속 세금 도구 */
+#toolBox:not(:empty){margin-top:14px} .tool-h{width:100%;border:0;flex-direction:row;justify-content:space-between;align-items:center;color:inherit;text-align:left} .tool-h b{font-size:16px} .tool-h .small{display:block}
+.tool-h i{flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)} .tool-h[aria-expanded=true] i{transform:rotate(-135deg) translate(-2px,-2px)}
+#toolBody{margin-top:14px} .tool-f iframe{display:block;width:100%;height:0;border:0;color-scheme:light dark} .tool-c{width:100%;margin-top:10px} .tool-k{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--warnBg);color:var(--warnInk)} .tool-k.real{background:var(--okBg);color:var(--okInk)} .tool-x{margin-bottom:10px}
+.tool-b{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 16px;border:0;border-radius:16px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 /* 내 상황 고르기 */
 .cal{display:flex;flex-direction:column;gap:6px} .cal-n{font-size:14px;font-weight:800} .cal-s{display:flex;gap:1px;height:26px} .cal-s i{flex:1;border-radius:2px} .cal-s i.on{outline:2px solid var(--ink);outline-offset:1px;position:relative;z-index:1} .cal-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--sub)} .cal-t b{flex-basis:100%;font-size:15px;color:var(--ink)} .cal-t em{font-style:normal;font-weight:700;color:var(--ink);border:1px solid var(--c);border-radius:10px;padding:2px 8px}
 .cal-m{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px} .cal-m button{flex:none;width:112px;min-height:64px;text-align:left;border:1px solid var(--line);border-radius:14px;background:none;color:var(--sub);font-size:12px;line-height:1.35;padding:8px 10px} .cal-m b{display:block;font-size:15px;color:var(--ink)} .cal-m button[aria-pressed="true"]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
@@ -106,7 +111,7 @@ svg text{font-family:inherit}
   <section id="tab-0"></section>
   <section id="tab-1" class="hidden"></section>
   <section id="tab-2" class="hidden"></section>
-  <section id="tab-3" class="hidden"></section>
+  <section id="tab-3" class="hidden"><div id="taxMain"></div><div id="toolBox"></div></section>
   <section id="tab-set" class="hidden"></section>
   <div class="ver" id="ver"></div>
 </main>
@@ -116,16 +121,17 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224m"></script>
-<script src="projection.js?v=20261224m"></script>
-<script src="sheetProfile.js?v=20261224m"></script>
-<script src="plan.js?v=20261224m"></script>
-<script src="scenario.js?v=20261224m"></script>
-<script src="pick-ui.js?v=20261224m"></script>
-<script src="calendar.js?v=20261224m"></script>
+<script src="engine.js?v=20261224n"></script>
+<script src="projection.js?v=20261224n"></script>
+<script src="sheetProfile.js?v=20261224n"></script>
+<script src="plan.js?v=20261224n"></script>
+<script src="scenario.js?v=20261224n"></script>
+<script src="pick-ui.js?v=20261224n"></script>
+<script src="calendar.js?v=20261224n"></script>
+<script src="tool-embed.js?v=20261224n"></script>
 <script>
 'use strict';
-const APP_VERSION = '0.6 (26.12.24)';
+const APP_VERSION = '0.7 (26.12.24)';
 const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
 const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',tax:'세금',health:'건보료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
@@ -710,7 +716,7 @@ function renderTax() {
   const ty = taxYear.part ? '남은 기간' : '연', tm = (taxYear.months && taxYear.months.all) || 12;   // 첫해는 남은 날 몫
   const taxAll = mo ? (taxYear.tax - taxYear.taxRetire) / tm : taxYear.tax;
   const taxParts = [['퇴직소득세', taxYear.taxRetire, '#7B4FD6'], ['사적연금 세금', taxYear.taxPrivate, '#0E8A6B'], ['국민연금 세금', taxYear.taxPublic, '#E07B16'], ['이자·배당 세금', taxYear.taxFin, '#2457D6']].filter(x => x[1] > 0);
-  document.getElementById('tab-3').innerHTML = `
+  document.getElementById('taxMain').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="card" style="padding:10px">${unitSeg()}</div>
     <div class="card${profile.spouse === 'none' ? ' hidden' : ''}">
@@ -734,9 +740,8 @@ function renderTax() {
       <div class="row">${donut([{v:taxYear.taxRetire,c:'#7B4FD6'},{v:taxYear.taxPrivate,c:'#0E8A6B'},{v:taxYear.taxPublic,c:'#E07B16'},{v:taxYear.taxFin,c:'#2457D6'}], won1(taxAll), taxYear.year + '년 세금 종류별: ' + (taxParts.map(x => x[0] + ' ' + tv(x[0], x[1])).join(', ') || '없음'), mo ? '월' : taxYear.part ? '남은 몫' : '연')}
       <div class="small">${taxParts.map(([n, v, c]) => `<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${c}"></i>${n} ${tv(n, v)}</span>`).join('') + (mo && taxYear.taxRetire ? '<span>퇴직소득세는 한 번만 내서 월 숫자에서 뺐어요.</span>' : '') || '올해 따로 낼 세금이 없어요.<br>'}근로소득세는 세후 월급에 들어 있어요(앱 가정)</div></div>
     </div>
-    ${!isSample && moreLink ? `<a class="card" href="${esc(moreLink)}" target="_blank" rel="noopener noreferrer" style="flex-direction:row;justify-content:space-between;align-items:center;color:inherit;text-decoration:none"><span><b style="font-size:16px">집·증여·상속 세금 보기</b><span class="small" style="display:block">우리집 세금 미리보기에서 따로 셈해요</span></span><span aria-hidden="true">↗</span></a>` : ''}
   </div>`;
-  bindUnit(document.getElementById('tab-3'));
+  bindUnit(document.getElementById('taxMain'));
 }
 
 // ---------- 설정: 기준표 ----------
@@ -823,9 +828,8 @@ function inAppHandoff(url) {
   if (isKakao) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
   else if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
 }
-// 집·증여·상속 세금 도구 주소: 공개 코드에는 적지 않고, 등록된 폰이 시트 「앱 키」 link_tax_preview 줄에서만 읽음(줄이 없으면 카드도 없음)
-let moreLink = null;
-const safeLink = (v) => { try { const u = new URL(String(v || '')); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; } };
+// 집·증여·상속 세금: 견본은 누구나, 시트 숫자는 연결된 폰에서만(tool-embed.js). 시트 줄은 화면을 띄운 동안만 기억
+let toolRows = null, readFailed = false;
 async function loadProfile() {
   let src = null;
   try {
@@ -833,7 +837,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224m')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224n')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -855,13 +859,13 @@ async function loadProfile() {
       if (!j.ok) throw new Error(ERR_TEXT[j.error] || j.error || '읽기 실패');
       const b = SheetProfile.build(j.rows, { today: localDay() });
       if (b.missing.length) throw new Error('정본에 빠진 칸: ' + b.missing.join(', '));
-      moreLink = safeLink((j.rows.find(x => x.key === 'link_tax_preview') || {}).value);
+      toolRows = j.rows;
       profile = b.profile; assumed = b.assumed; why = b.why || []; isSample = false;
       srcText = `정본 시트에서 읽음 · ${String(j.readAt).slice(0, 16).replace('T', ' ')}`;
       return;
-    } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
+    } catch (e) { readFailed = true; srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224m')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224n')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -891,7 +895,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224m')).json();
+  basis = await (await fetch('basis.json?v=20261224n')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
@@ -901,6 +905,7 @@ async function boot() {
   document.getElementById('srcTag').textContent = isSample ? '견본 · 숫자는 모두 가짜' : '내 숫자';
   document.getElementById('ver').textContent = '판 ' + APP_VERSION;
   renderAll();
+  ToolEmbed.mount(document.getElementById('toolBox'), { url: 'house-tax.html?v=20261224n', cases: isSample || !toolRows ? null : ToolEmbed.casesFrom(toolRows, nowYear()), failed: readFailed });   // 다시 그려도 넣던 값이 남게 한 번만 붙임
   // 처음 한 번: 질문을 차례로(시트 값이 미리 골라져 있어 「맞아요」만 눌러도 됨)
   let seen = null; try { seen = localStorage.getItem(pickKey() + '_seen'); } catch (e) {}
   if (!seen) openPick('wizard');
