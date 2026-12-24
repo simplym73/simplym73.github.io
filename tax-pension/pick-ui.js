@@ -10,7 +10,7 @@ const PickUI = (() => {
 
   const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'plan'];
   const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', plan: '📤' };
-  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금 계좌', np: '국민연금', spouse: '배우자', home: '집', work: '은퇴 뒤 일', living: '생활비', plan: '연금 꺼내기' };
+  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', spouse: '배우자', home: '집', work: '퇴직 뒤 일', living: '생활비', plan: '연금 꺼내기' };
   const retired = (a) => a.stage === 'retired' || a.stage === 'pension';
   const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q !== 'plan' || !!a.plan);
 
@@ -31,9 +31,9 @@ const PickUI = (() => {
 
   // ----- 질문 9장(질문 8개 + 생활비) -----
   const QS = {
-    stage: (a, f, D) => ({ t: '지금 어디쯤인가요?', short: { work: '일하는 중', peak: '임금피크 중', retired: '퇴직함', pension: '연금 받는 중' }[a.stage],
+    stage: (a, f, D) => ({ t: '지금 어디쯤인가요?', short: { work: '일하는 중', peak: '월급이 줄어든 때', retired: '퇴직함', pension: '연금 받는 중' }[a.stage],
       b: opt('stage', 'work', '일하는 중', a, { off: D.stage === 'work' || D.stage === 'peak' ? '' : '정년이 지났어요' })
-        + opt('stage', 'peak', '임금피크 중', a, { off: D.stage === 'peak' ? '' : f.peakStart ? (f.nowYear < f.peakStart ? `${f.peakStart}년부터예요` : '기간이 지났어요') : '시트에 임금피크가 없어요' })
+        + opt('stage', 'peak', '월급이 줄어든 때(임금피크)', a, { off: D.stage === 'peak' ? '' : f.peakStart ? (f.nowYear < f.peakStart ? `${f.peakStart}년부터예요` : '기간이 지났어요') : '시트에 임금피크가 없어요' })
         + opt('stage', 'retired', '퇴직함', a, { sub: retired(D) ? '' : '올해 말에 그만둔 것으로 셈해요' })
         + opt('stage', 'pension', '연금 받는 중', a, { off: f.age >= 55 ? '' : `연금은 55세(${f.by + 55}년)부터예요` }) }),
     quit: (a, f, D) => ({ t: '언제 그만둘 예정인가요?', short: a.quit === D.quit ? `${a.quit}년 정년` : `${a.quit}년 (${a.quit - f.by}세)`,
@@ -42,12 +42,12 @@ const PickUI = (() => {
         + opt('quit', D.quit, '정년까지 다녀요', a, { sub: '아직 모르면 이걸로 두세요' }),
       i: { title: '일찍 그만두면 바뀌는 것', rule: '근로자퇴직급여 보장법 제8조①(퇴직금 = 1년에 30일분 평균임금) · 국민연금법 제51조①·제63조①(가입 기간에 따라 연금이 달라짐) · 제6조·제10조', formula: '월급이 그해 말에 끝나고, 퇴직금은 그날까지의 근속과 월급으로 다시 셈해요.\n연금계좌는 그만둔 다음 해부터 꺼내요(55세·가입 5년 전이면 그 해까지 기다려요).\n국민연금은 만 60세까지 덜 내는 달만큼 줄여요. 시트 예상액은 만 60세까지 지금 월급으로 계속 낸다고 본 값이에요. 줄어든 계산은 「해마다」 탭 국민연금 줄에서 볼 수 있어요.\n그만둔 뒤에도 신청해서 보험료를 계속 내면(임의가입) 덜 줄어요. 앱은 그만둔 뒤 보험료를 안 내는 것으로 봤어요(앱 가정).', source: '정년 뒤로 늦추는 안(정년연장)은 법이 정해지면 넣어요' } }),
     sev: (a, f, D) => ({ t: retired(a) ? '퇴직금은 어떻게 받나요?' : '퇴직금은 어떻게 받을까요?', short: a.sevType === 'none' ? '없음' : ({ irp: 'IRP로 나눠', lump: '한꺼번에', mix: '섞어서' }[a.sevWay]) + (a.sevType === 'dc' ? ' · DC' : ''),
-      b: (a.sevType === 'none' ? '' : opt('sevWay', 'irp', 'IRP로 옮겨 나눠 받기', a, { sub: '세금을 미루고 깎아서 내요' }) + opt('sevWay', 'lump', '한꺼번에 받기', a, { sub: '받을 때 세금을 다 내요' }) + (D.sevWay === 'mix' ? opt('sevWay', 'mix', '중간정산은 한꺼번에, 퇴직 때는 IRP', a) : ''))
-        + `<h3>회사 제도</h3>` + seg('sevType', a, [['db', '퇴직금·DB형'], ['dc', 'DC형'], ['none', '없음']])
+      b: (a.sevType === 'none' ? '' : opt('sevWay', 'irp', '나눠 받기', a, { sub: '연금통장(IRP)으로 옮겨요. 세금을 미루고 덜 내요' }) + opt('sevWay', 'lump', '한 번에 받기', a, { sub: '받을 때 세금을 다 내요' }) + (D.sevWay === 'mix' ? opt('sevWay', 'mix', '미리 받는 몫만 한 번에, 나머지는 나눠 받기', a) : ''))
+        + `<h3>회사 제도</h3>` + seg('sevType', a, [['db', '퇴직금·DB형'], ['dc', 'DC형'], ['none', '없음']]) + '<p class="small">모르면 그대로 두세요. 회사 인사 담당자가 알려 줘요.</p>'
         + (a.sevType === 'db' && f.mid && S.N.quitYear(a, f) >= f.midYear ? `<h3>${f.midYear}년에 중간정산</h3>` + seg('mid', a, [[true, '받아요'], [false, '안 받아요']]) : ''),
       i: { title: '퇴직금 받는 법', rule: '소득세법 제146조②2호(60일 안에 연금계좌로 옮기면 세금을 미룸) · 제129조①5의3(연금으로 받으면 퇴직소득세의 70·60·50%만) · 근로자퇴직급여 보장법 제8조②(중간정산)', formula: '퇴직금·DB형: 월평균임금 × 마지막 해 지급률 × 근속\nDC형: 해마다 쌓인 돈의 합(수익은 0으로 봄, 앱 가정)', source: '시트 「기본값」 퇴직금 줄' } }),
     acct: (a, f, D) => { const n = [a.acPs && '연금저축', a.acIrp && 'IRP', a.acLegacy && '옛 개인연금'].filter(Boolean);
-      return { t: '가진 연금 계좌를 모두 골라요', short: (n.length ? n.join('·') : '없음') + (a.contrib !== D.contrib ? ` · 해마다 ${mw(a.contrib)}` : ''),
+      return { t: '가진 연금통장을 모두 골라요', short: (n.length ? n.join('·') : '없음') + (a.contrib !== D.contrib ? ` · 해마다 ${mw(a.contrib)}` : ''),
         b: tog('acPs', '연금저축', a) + (a.acPs ? `<div class="pk-in">${slide('psBal', '지금 잔액', a.psBal, ...LIM.psBal, 1000000, FMT.psBal)}<h3>가입한 때</h3>${seg('psOld', a, [[true, '2013년 2월까지'], [false, '그 뒤']])}</div>` : '')
           + tog('acIrp', 'IRP', a, { sub: '퇴직금을 옮길 계좌는 따로 안 골라도 돼요' }) + (a.acIrp ? `<div class="pk-in">${slide('irpBal', '지금 잔액', a.irpBal, ...LIM.irpBal, 1000000, FMT.irpBal)}</div>` : '')
           + tog('acLegacy', '옛 개인연금', a, { off: D.acLegacy ? '' : '시트에 없어요', sub: '2000년까지 가입, 연금으로 받으면 세금이 없어요' })
@@ -61,8 +61,8 @@ const PickUI = (() => {
             + `<p class="small">${s < 0 ? `다달이 ${-s * 6}% 줄어요.` : s > 0 ? `다달이 ${(s * 7.2).toFixed(1)}% 늘어요.` : '1년 일찍마다 6% 줄고, 1년 늦게마다 7.2% 늘어요.'}</p>` + (why ? `<p class="note warn">${-min + 1}년 일찍은 ${h(why)}</p>` : '') : '')
           + `<h3>가입</h3>` + seg('npState', a, [['will', '받을 예정'], ...(f.age >= 60 ? [['now', '받는 중']] : []), ['none', '가입 안 함']]),
         i: { title: '국민연금 시작 시점', rule: '국민연금법 제61조②(소득이 있는 업무에 종사하면 일찍 받을 수 없음) · 제62조②(늦게) · 제63조②(일찍)', formula: `일찍 받으려면 월 소득이 가입자 평균(A값 ${mw(f.aValue)}원) 이하여야 해요. 앱은 세후 월급으로 어림해요(앱 가정).`, source: '앱 기준표 NP_EARLY · NP_DEFER · NP_A_VALUE' } }; },
-    spouse: (a) => ({ t: '배우자가 있나요?', short: { work: '직장 다님', dep: '내 건보에 있음', regional: '지역가입', none: '없음' }[a.spouse],
-      b: opt('spouse', 'work', '있어요 · 직장에 다녀요', a, { sub: '은퇴 뒤 배우자 건보에 함께 오를 수 있어요' }) + opt('spouse', 'dep', '있어요 · 내 건보에 올라 있어요', a) + opt('spouse', 'regional', '있어요 · 따로 지역가입자예요', a) + opt('spouse', 'none', '없어요', a),
+    spouse: (a) => ({ t: '배우자가 있나요?', short: { work: '직장 다님', dep: '내 건보에 있음', regional: '건보료 따로 냄', none: '없음' }[a.spouse],
+      b: opt('spouse', 'work', '있어요 · 직장에 다녀요', a, { sub: '은퇴 뒤 배우자 건보에 함께 오를 수 있어요' }) + opt('spouse', 'dep', '있어요 · 내 건보에 올라 있어요', a) + opt('spouse', 'regional', '있어요 · 건보료를 따로 내요', a) + opt('spouse', 'none', '없어요', a),
       i: { title: '배우자 건보에 함께 오르기(피부양자)', rule: '국민건강보험법 제5조② · 시행규칙 별표 1의2', formula: '소득이 연 2,000만원 이하이고 재산세 과세표준이 5.4억원 이하면 보험료를 따로 안 내요(5.4억~9억원이면 소득 1,000만원 이하).', source: '앱 기준표 HI_DEP_INC · HI_DEP_PROP' } }),
     home: (a, f, D) => { const H = S.base.house;
       return { t: '집은 어떻게 되나요?', short: { own: '내 집' + (a.own === 'half' ? ' · 부부 반반' : ''), rent: a.deposit ? `전세 ${mw(a.deposit)}` : '전세·월세', plan: `살 계획 ${mw(a.price)}` + (a.own === 'half' ? ' · 부부 반반' : '') }[a.home],
@@ -70,7 +70,7 @@ const PickUI = (() => {
           + opt('home', 'rent', '전세·월세로 살아요', a) + (a.home === 'rent' ? `<div class="pk-in">${slide('deposit', '전세보증금', a.deposit, ...LIM.deposit, 10000000, FMT.deposit)}</div>` : '') + opt('home', 'own', '이미 내 집이에요', a, { off: D.home === 'own' ? '' : '시트에는 전세로 적혀 있어요' })
           + (a.home !== 'rent' && D.hpOn ? `<h3>주택연금</h3>` + seg('hpOn', a, [[true, '받아요'], [false, '안 받아요']]) : '')
           + (a.home !== 'rent' ? (a.spouse !== 'none' ? `<h3>집은 누구 이름인가요?</h3>` + seg('own', a, [['me', '내 이름'], ['half', '부부 반반']]) + '<p class="small">반반이면 배우자가 직장에 다니는 동안 건보료에 집의 절반만 들어가요.</p>' : '')
-            + `<h3>재산세 매기는 금액은</h3>` + seg('baseRule', a, [['sheet', (S.srcWord || '시트') + ' 값'], ['60', '공시가격의 60%']]) + '<p class="small">1주택은 26년까지 43~45%만 곱했어요. 27년부터도 그런지는 아직 확인 전이에요. 60%를 고르면 재산세와 건보료가 같이 늘어요.</p>' : ''),
+            + `<h3>세금을 매길 때 쓰는 집값은</h3>` + seg('baseRule', a, [['sheet', '처음 값'], ['60', '공시가격의 60%']]) + '<p class="small">모르면 그대로 두세요. 집 한 채는 2026년까지 집값의 43~45%로만 셈했어요. 2027년부터도 그런지는 아직 확인 전이에요. 60%를 고르면 재산세와 건보료가 같이 늘어요.</p>' : ''),
         i: { title: '집과 건보료·주택연금', rule: '국민건강보험법 시행령 제42조·별표 4(재산 점수, 1억원을 빼고 셈) · 시행규칙 제45조·별표 8(전세보증금은 30%만 재산으로 봄)', formula: '집을 가지면: 재산세 과세표준으로 셈해요. 집값을 바꾸면 이 값과 주택연금 월 금액도 같은 비율로 바꿔요(앱 가정).\n전세로 살면: 보증금 × 30% − 1억원으로 셈해요. 보증금은 그대로 두는 것으로 봤어요(앱 가정).\n월세와 전세대출은 아직 안 셈해요. 배우자 건보에 오를 수 있는지는 보증금과 상관없어요.', source: '시트 「기본값」 집 구입·주택연금·전세보증금 줄 · 앱 기준표 HI_RENT_EVAL · HI_PROP_DED' } }; },
     work: (a, f) => { const R = S.N.quitYear(a, f);
       return { t: '은퇴 뒤에 일할 생각이 있나요?', short: a.work ? `월 ${mw(a.work)} · ${a.workYears}년` : '안 해요',
@@ -94,10 +94,10 @@ const PickUI = (() => {
     const pos = (x) => Math.max(0, Math.min(100, (x - a0) / (hz - a0) * 100)), diff = c - b, sig = S.res.summary.signal;
     const col = { green: '#0E8A6B', yellow: '#E0A21B', red: '#D92D20' }[sig];
     const word = S.res.summary.depletionAge === null ? `${hz}세까지 남아요` : `${c}세까지 가요`;
-    const rel = !S.cur.changed.length ? `${S.srcWord} 값 그대로예요` : diff > 0 ? `${S.srcWord} 값보다 ${diff}년 더 가요` : diff < 0 ? `${S.srcWord} 값보다 ${-diff}년 빨리 떨어져요` : `${S.srcWord} 값과 같은 나이예요`;
+    const rel = !S.cur.changed.length ? '아직 바꾼 것이 없어요' : diff > 0 ? `처음보다 ${diff}년 더 가요` : diff < 0 ? `처음보다 ${-diff}년 빨리 떨어져요` : '처음과 같은 나이예요';
     return `<div class="pk-life" aria-live="polite"><div><span>모은 돈이</span><b class="num" style="color:${col}">${word}</b><small>${rel}</small></div>
       <div class="pk-bar" role="img" aria-label="${a0}세부터 ${hz}세까지 가운데 ${word}"><i style="width:${pos(c)}%;background:${col}"></i>${S.cur.changed.length ? `<u style="left:${pos(b)}%"></u>` : ''}</div>
-      <div class="pk-ax"><span>지금 ${a0}세</span>${S.cur.changed.length ? `<span class="mk">▲ ${S.srcWord} 값 ${S.baseRes.summary.depletionAge === null ? hz + '세+' : b + '세'}</span>` : ''}<span>${hz}세</span></div></div>`;
+      <div class="pk-ax"><span>지금 ${a0}세</span>${S.cur.changed.length ? `<span class="mk">▲ 처음 ${S.baseRes.summary.depletionAge === null ? hz + '세+' : b + '세'}</span>` : ''}<span>${hz}세</span></div></div>`;
   }
 
   // ----- 그리기 -----
@@ -108,14 +108,14 @@ const PickUI = (() => {
         <div class="pk-body">${lifeBar()}<div class="pk-grid">${list.map(q => { const s = QS[q](a, S.f, S.D), on = S.cur.changed.includes(q);
           return `<button class="pk-tile${on ? ' on' : ''}" data-go="${q}"><span aria-hidden="true">${ICON[q]}</span><small>${TILE[q]}${on ? ' · 바꿈' : ''}</small><b>${h(s.short)}</b></button>`; }).join('')}</div>
         <p class="small">바꾼 값은 이 폰에서만 보여요. 시트는 그대로예요.</p>
-        ${S.cur.changed.length ? `<button class="chip" data-act="reset">${S.srcWord} 값으로 되돌리기</button>` : ''}</div>
+        ${S.cur.changed.length ? `<button class="chip" data-act="reset">처음 값으로 되돌리기</button>` : ''}</div>
         <div class="pk-foot"><button class="primary" data-act="close"><span>결과 보기</span><span aria-hidden="true">›</span></button></div>`;
     } else {
       const q = S.step, i = list.indexOf(q), s = QS[q](a, S.f, S.D), wiz = S.mode === 'wizard', on = S.cur.changed.includes(q);
       const notes = S.cur.notes.filter(n => n.q === q || (q === 'stage' && n.q === 'quit'));
       root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="back" aria-label="${wiz && i === 0 ? '닫기' : '뒤로'}">${wiz && i === 0 ? '✕' : '‹'}</button><b>${wiz ? `${i + 1} / ${list.length}` : TILE[q]}</b><button class="pk-x" data-act="info" aria-label="규정과 계산 보기" ${s.i ? '' : 'hidden'}>ⓘ</button></div>
         ${wiz ? `<div class="pk-prog"><i style="width:${(i + 1) / list.length * 100}%"></i></div>` : ''}
-        <div class="pk-body"><h2 tabindex="-1">${h(s.t)}</h2><p class="small pk-src">${on ? S.srcWord + ' 값에서 바꿨어요' : S.srcWord + '에서 가져왔어요'}${on ? ` <button data-act="undo">처음 값으로</button>` : ''}</p>
+        <div class="pk-body"><h2 tabindex="-1">${h(s.t)}</h2><p class="small pk-src">${on ? '내가 바꾼 답이에요.' : S.srcWord === '시트' ? '내 시트에 적힌 답이에요. 맞으면 아래 단추를 눌러요.' : '가짜 답이 골라져 있어요. 내 상황으로 바꿔요.'}${on ? ` <button data-act="undo">처음 값으로</button>` : ''}</p>
           ${s.b}${notes.map(n => `<p class="note warn">${h(n.text)}</p>`).join('')}</div>
         <div class="pk-foot">${lifeBar()}<button class="primary" data-act="next"><span>${!wiz ? '다 골랐어요' : i === list.length - 1 ? '결과 보기' : on ? '다음' : '맞아요'}</span><span aria-hidden="true">›</span></button></div>`;
     }

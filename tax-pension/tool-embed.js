@@ -76,8 +76,8 @@
   function mount(box, { url, cases, failed }) {
     let done = false, busy = false, frame = null, res = 0, resH = 0, sit = null, ready = false;
     const tellSit = () => { if (sit && ready && frame) frame.contentWindow.postMessage({ note: NOTE, sit }, '*'); };
-    box.innerHTML = `<button type="button" class="card tool-h" aria-expanded="false" aria-controls="toolBody"><span><b>세금만 자세히 셈해 보기</b> <em class="tool-k${cases ? ' real' : ''}">${cases ? '내 숫자' : '견본'}</em><span class="small">누르면 바로 아래에 펼쳐져요</span></span><i aria-hidden="true"></i></button>
-      <div id="toolBody" class="hidden">${failed ? '<div class="note bad tool-x">시트를 못 읽어서 지금은 견본이에요. 여기 보이는 숫자는 내 숫자가 아니라 가짜예요.</div>' : ''}<div class="card tool-msg" role="status"></div><div class="tool-f"></div><button type="button" class="tool-b hidden"><span></span><b>결과 보기</b></button><button type="button" class="chip tool-c hidden">접기</button></div>`;
+    box.innerHTML = `<button type="button" class="card tool-h" aria-expanded="false" aria-controls="toolBody"><span><b>세금만 자세히 셈해 보기</b> <em class="tool-k${cases ? ' real' : ''}">${cases ? '내 숫자' : '가짜 숫자'}</em><span class="small">누르면 바로 아래에 펼쳐져요</span></span><i aria-hidden="true"></i></button>
+      <div id="toolBody" class="hidden">${failed ? '<div class="note bad tool-x">시트를 못 읽었어요. 여기 보이는 숫자는 내 숫자가 아니라 가짜예요.</div>' : ''}<div class="card tool-msg" role="status"></div><div class="tool-f"></div><button type="button" class="tool-b hidden"><span></span><b>결과 보기</b></button><button type="button" class="chip tool-c hidden">접기</button></div>`;
     const $ = (s) => box.querySelector(s), head = $('.tool-h'), body = $('#toolBody'), msg = $('.tool-msg'), bar = $('.tool-b'), end = $('.tool-c');
     const jump = (y) => window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + y - 12, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     const seeBar = () => { if (!frame || body.classList.contains('hidden')) return; const t = frame.getBoundingClientRect().top + res; bar.classList.toggle('hidden', !bar.firstChild.textContent || (t < innerHeight - 140 && t + resH > 80)); };
