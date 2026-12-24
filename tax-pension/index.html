@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>세금·연금 미리 준비</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261224j">
+<link rel="manifest" href="manifest.webmanifest?v=20261224k">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="세금·연금">
@@ -116,13 +116,13 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224j"></script>
-<script src="projection.js?v=20261224j"></script>
-<script src="sheetProfile.js?v=20261224j"></script>
-<script src="plan.js?v=20261224j"></script>
-<script src="scenario.js?v=20261224j"></script>
-<script src="pick-ui.js?v=20261224j"></script>
-<script src="calendar.js?v=20261224j"></script>
+<script src="engine.js?v=20261224k"></script>
+<script src="projection.js?v=20261224k"></script>
+<script src="sheetProfile.js?v=20261224k"></script>
+<script src="plan.js?v=20261224k"></script>
+<script src="scenario.js?v=20261224k"></script>
+<script src="pick-ui.js?v=20261224k"></script>
+<script src="calendar.js?v=20261224k"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.5 (26.12.24)';
@@ -254,7 +254,6 @@ function renderYearly() {
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="card">
       <h2>해마다 들어오고 나가는 돈</h2>
-      ${unitSeg()}
       <svg role="img" aria-label="해마다 들어오는 돈 막대와 나가는 돈 선" width="100%" viewBox="0 0 ${W} ${H}" id="yChart">${bars}<polyline points="${outLine}" fill="none" stroke="#C2410C" stroke-width="2"/>
       <text x="0" y="12" font-size="10" style="fill:var(--mute)">${unit === 'm' ? '월 ' + eok(maxV / 12) : '연 ' + eok(maxV)}</text><text x="${pad}" y="${H - 4}" font-size="10" style="fill:var(--mute)">${rows[0].year}</text><text x="${W}" y="${H - 4}" font-size="10" style="fill:var(--mute)" text-anchor="end">${rows.at(-1).year}</text></svg>
       ${legend(['wage','privatePension','legacy','np','housing'])}
@@ -264,10 +263,11 @@ function renderYearly() {
       <div class="legend"><span><i style="background:#2457D6"></i>연금계좌 포함</span><span><i style="background:#9AA3AF"></i>계좌 밖 현금</span></div>
       <span class="small">막대를 누르거나 아래에서 해를 고르면 그해 숫자가 펼쳐져요.</span>
     </div>
-    <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:8px">
+    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <button class="chip" id="yPrev" aria-label="앞 해">◀</button>
       <select id="ySel" aria-label="해 고르기" style="flex:1;font-size:17px;font-weight:800;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${rows.map(r => `<option value="${r.year}"${r.year === sr.year ? ' selected' : ''}>${r.year}년 · ${r.age}세${r.end < 0 ? ' · 현금 부족' : ''}</option>`).join('')}</select>
-      <button class="chip" id="yNext" aria-label="다음 해">▶</button>
+      <button class="chip" id="yNext" aria-label="다음 해">▶</button></div>
+      ${unitSeg()}
     </div>
     <div class="card" id="yearCard">${yearDetail(sr)}</div>
   </div>`;
@@ -799,7 +799,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224j')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224k')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -827,7 +827,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224j')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224k')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -857,7 +857,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224j')).json();
+  basis = await (await fetch('basis.json?v=20261224k')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
