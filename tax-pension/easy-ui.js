@@ -182,7 +182,7 @@ function lifeCards() {
   return `<div class="card"><h3>평생 모아 보기</h3><div class="donuts">
       <div>${donut(inKeys.map(k => ({ v: s.income[k], c: C[k] })), eok(s.totalIn), '평생 들어오는 돈 ' + eok(s.totalIn))}들어오는 돈</div>
       <div>${donut([{ v: s.tax, c: C.tax }, { v: s.health, c: C.health }, { v: s.living, c: 'var(--track)' }], th + '%', '평생 나가는 돈 중 세금·건보료 ' + th + '퍼센트')}세금·건보료</div>
-      <div>${donut([{ v: done, c: C.privatePension }, { v: tot - done, c: 'var(--track)' }], done + '/' + tot + '년', '연금통장에서 꺼내기 ' + tot + '년 중 ' + done + '년')}연금 꺼내기</div></div>
+      <div>${tot ? donut([{ v: done, c: C.privatePension }, { v: tot - done, c: 'var(--track)' }], done + '/' + tot + '년', '연금통장에서 꺼내기 ' + tot + '년 중 ' + done + '년') : '<span class="none">연금통장<br>없음</span>'}연금 꺼내기</div></div>
       ${legend([...inKeys.filter(k => s.income[k] > 0), 'tax', 'health'])}</div>
     <div class="card"><h3>내 인생 시간표</h3><div class="band" role="img" aria-label="일하는 기간, 수입이 빈 기간, 국민연금 받는 기간"><div style="left:0;width:${pct(retY + 1)}%;background:#2457D6"></div>
       ${s.gapFrom ? `<div style="left:${pct(s.gapFrom)}%;width:${pct(s.gapTo + 1) - pct(s.gapFrom)}%;background:#F2B233"></div>` : ''}${res.npAnnual ? `<div style="left:${pct(res.npStartYear)}%;width:${100 - pct(res.npStartYear)}%;background:#E07B16"></div>` : ''}</div>
