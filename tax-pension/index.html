@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>세금·연금 미리 준비</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261224n">
+<link rel="manifest" href="manifest.webmanifest?v=20261224p">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="세금·연금">
@@ -41,8 +41,8 @@ button,.btn{font:inherit;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:700}
 .chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{min-height:56px;border:0;background:none;font-size:13px;font-weight:700;color:var(--mute);border-top:3px solid transparent}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{min-height:56px;padding:0 2px;white-space:nowrap;border:0;background:none;font-size:13px;font-weight:700;color:var(--mute);border-top:3px solid transparent}
 nav.tabs button[aria-selected="true"]{color:var(--blue);font-weight:800;border-top-color:var(--blue)}
 .gear{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
 header{position:relative;display:flex;flex-direction:column;gap:2px;padding-right:56px}
@@ -54,6 +54,24 @@ table{width:100%;border-collapse:collapse;font-size:13px} td,th{padding:6px 4px;
 .hidden{display:none!important}
 svg text{font-family:inherit}
 #yearCard td.num small{display:block;font-size:11px;color:var(--mute)} .u{font-weight:600;color:var(--mute);font-size:.88em}
+/* 집·상속 탭, 넣어 본 일 */
+.hs-tag{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:light-dark(#E9EFFC,#1C2A4D);color:var(--blueInk)} .hs-tag.ok{background:var(--okBg);color:var(--okInk)}
+.hs-line{position:relative;display:flex;justify-content:space-between;margin-top:4px} .hs-line::before{content:'';position:absolute;left:38px;right:38px;top:9px;height:3px;background:var(--track)}
+.hs-line span{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:13px} .hs-line i{width:20px;height:20px;border-radius:10px;border:3px solid #9AA3AF;background:var(--card);margin-bottom:3px;box-sizing:border-box} .hs-line small{font-size:12px;color:var(--mute)}
+.hs-line .k1 i{border-color:var(--blue);background:var(--blue)} .hs-line .k1 b{color:var(--blueInk)} .hs-line .k2 i{border-color:#0E8A6B;background:#0E8A6B} .hs-line .k2 b{color:var(--okInk)}
+.hs-hint{background:light-dark(#E9EFFC,#1C2A4D);color:var(--blueInk);border-radius:14px;padding:12px 14px;font-size:13px;font-weight:700}
+.hs-back{display:flex;align-items:center;gap:2px;margin-left:-12px} .hs-back h2{font-size:20px} .hs-ctl{border-radius:20px} .hs-ctl .pk-step{padding:0} .hs-ctl h3{font-size:14px;color:var(--sub)}
+.hs-pick{display:flex;flex-direction:column;gap:8px} .hs-pick .pk-opt{background:var(--bg);min-height:56px} .hs-pick .pk-opt b{font-size:15px}
+.hs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 -8px} .hs-side{display:flex;flex-direction:column;gap:4px;border-radius:16px;padding:12px;border:2px solid var(--bg);background:var(--bg);font-size:13px;color:var(--mute)} .hs-side small{font-size:12px} .hs-side.on{border-color:var(--blue);background:light-dark(#E9EFFC,#1C2A4D)} .hs-side.on>b,.hs-side.on .hs-age{color:var(--blueInk)}
+.hs-age{font-size:22px;font-weight:800;color:var(--ink);white-space:nowrap} .hs-bars{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:64px} .hs-bars i{width:15px;border-radius:3px;background:#9AA3AF} .hs-side.on .hs-bars i{background:var(--blue)} .hs-bars i.no{background:#E58A80!important}
+.hs-chg{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--track);font-size:14px} .hs-chg:first-child{border-top:0} .hs-chg small{display:block;font-size:12px;color:var(--mute)} .hs-chg>span{font-size:19px}
+.hs-out{width:112px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800}
+.hs-life{height:12px;border-radius:6px;background:var(--track);overflow:hidden} .hs-life i{display:block;height:100%;border-radius:6px}
+.hs-item{display:grid;grid-template-columns:28px 1fr 48px;gap:8px;align-items:center;border-top:1px solid var(--track);padding:6px 0;font-size:22px} .hs-open{border:0;background:none;color:var(--ink);text-align:left;min-height:48px;padding:0} .hs-open b{display:block;font-size:15px} .hs-open small{font-size:12px;color:var(--mute)}
+.hs-sw{width:48px;height:44px;padding:8px 0;border:0;background:none} .hs-sw i{display:block;height:28px;border-radius:14px;background:#8D96A3;position:relative} .hs-sw i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:left .15s} .hs-sw[aria-checked=true] i{background:var(--blue)} .hs-sw[aria-checked=true] i::after{left:23px}
+.tx-d{display:flex;align-items:center;gap:12px;justify-content:space-between} .tx-d>svg{width:132px;height:132px;flex:none} .tx-l{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px} .tx-l div{display:flex;align-items:center;gap:6px;border-radius:8px;padding:4px 6px;font-weight:700} .tx-l i{width:10px;height:10px;border-radius:3px;flex:none} .tx-l b{margin-left:auto;white-space:nowrap} .tx-l .hl{background:light-dark(#E9EFFC,#1C2A4D);color:var(--blueInk)}
+.tx-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center} .tx-m div{border-radius:14px;background:var(--bg);padding:10px 2px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)} .tx-m b{font-size:15px} .tx-m .hl{background:light-dark(#E9EFFC,#1C2A4D)} .tx-m .hl b{color:var(--blueInk)}
+@media (prefers-reduced-motion:reduce){.hs-sw i::after{transition:none}}
 /* 집·증여·상속 세금 도구 */
 #toolBox:not(:empty){margin-top:14px} .tool-h{width:100%;border:0;flex-direction:row;justify-content:space-between;align-items:center;color:inherit;text-align:left} .tool-h b{font-size:16px} .tool-h .small{display:block}
 .tool-h i{flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)} .tool-h[aria-expanded=true] i{transform:rotate(-135deg) translate(-2px,-2px)}
@@ -103,40 +121,45 @@ svg text{font-family:inherit}
 <main id="app">
   <header>
     <span class="tag" id="srcTag">견본 · 숫자는 모두 가짜</span>
-    <h1 id="title">내 노후 한눈에</h1>
-    <span class="small" id="srcLine"></span>
+    <h1 id="title">요약</h1>
+    <span class="small" id="sub"></span>
+    <span class="small" id="srcLine" style="font-size:12px"></span>
     <button class="gear" id="gear" aria-label="설정과 기준표"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--sub)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <div id="pickBar" class="hidden"></div>
   <section id="tab-0"></section>
   <section id="tab-1" class="hidden"></section>
   <section id="tab-2" class="hidden"></section>
-  <section id="tab-3" class="hidden"><div id="taxMain"></div><div id="toolBox"></div></section>
+  <section id="tab-3" class="hidden"><div id="taxMain"></div></section>
+  <section id="tab-4" class="hidden"><div id="houseMain"></div><div id="toolBox"></div></section>
   <section id="tab-set" class="hidden"></section>
   <div class="ver" id="ver"></div>
 </main>
 <nav class="tabs" role="tablist" aria-label="아래 탭">
-  <button role="tab" aria-selected="true" data-tab="0">요약판</button>
+  <button role="tab" aria-selected="true" data-tab="0">요약</button>
   <button role="tab" aria-selected="false" data-tab="1">해마다</button>
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
-  <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
+  <button role="tab" aria-selected="false" data-tab="3">세금·건보</button>
+  <button role="tab" aria-selected="false" data-tab="4">집·상속</button>
 </nav>
-<script src="engine.js?v=20261224n"></script>
-<script src="projection.js?v=20261224n"></script>
-<script src="sheetProfile.js?v=20261224n"></script>
-<script src="plan.js?v=20261224n"></script>
-<script src="scenario.js?v=20261224n"></script>
-<script src="pick-ui.js?v=20261224n"></script>
-<script src="calendar.js?v=20261224n"></script>
-<script src="tool-embed.js?v=20261224n"></script>
+<script src="engine.js?v=20261224p"></script>
+<script src="projection.js?v=20261224p"></script>
+<script src="sheetProfile.js?v=20261224p"></script>
+<script src="plan.js?v=20261224p"></script>
+<script src="house-plan.js?v=20261224p"></script>
+<script src="scenario.js?v=20261224p"></script>
+<script src="pick-ui.js?v=20261224p"></script>
+<script src="calendar.js?v=20261224p"></script>
+<script src="tool-embed.js?v=20261224p"></script>
+<script src="house-ui.js?v=20261224p"></script>
 <script>
 'use strict';
-const APP_VERSION = '0.7 (26.12.24)';
-const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
-const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',tax:'세금',health:'건보료',living:'생활비'};
+const APP_VERSION = '0.8 (26.12.24)';
+const C = {wage:'#2457D6',lump:'#7B4FD6',privatePension:'#0E8A6B',legacy:'#5B8C7E',np:'#E07B16',housing:'#8A6D3B',houseSale:'#C77DA3',tax:'#C2410C',health:'#B7791F',living:'#9AA3AF'};
+const NAME = {wage:'근로',lump:'퇴직금',privatePension:'사적연금',legacy:'옛 개인연금',np:'국민연금',housing:'주택연금',houseSale:'집 판 돈',tax:'세금',health:'건보료',living:'생활비'};
 const man = (w) => (Math.round(w / 10000)).toLocaleString('ko-KR') + '만원';
 const eok = (w) => Math.abs(w) >= 1e8 ? (Math.round(w / 1e7) / 10).toLocaleString('ko-KR') + '억' : man(w);
-// 1억 2,000만원처럼 억과 만을 함께
+// 3억 4,500만원처럼 억과 만을 함께
 const eokMan = (w) => { const m = Math.round(w / 1e4), e = Math.floor(m / 1e4), r = m % 1e4; return m < 1e4 ? man(w) : `${e.toLocaleString('ko-KR')}억${r ? ' ' + r.toLocaleString('ko-KR') + '만' : ''}원`; };
 const dot = (d) => d ? d.slice(2).replace(/-/g, '.') : '';   // 2026-01-31 → 26.01.31
 const localDay = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
@@ -201,7 +224,7 @@ function renderSummary() {
   const sig = {green:['노후 자금 괜찮아요','okInk'], yellow:['노후 자금 주의','warnInk'], red:['노후 자금 위험','red']}[s.signal];
   const sigLine = (s.depletionAge === null ? `지금 계획대로면 ${profile.assume.horizonAge}세까지 돈이 남아요.` : `지금 계획대로면 연금계좌까지 합친 돈이 ${s.depletionAge}세(${s.depletionYear}년)에 바닥나요.`)
     + (s.cashShortYear && s.cashShortYear !== s.depletionYear ? ` 계좌 밖 현금은 ${s.cashShortYear}년에 먼저 모자라서, 그때부터 연금계좌에서 더 꺼내야 해요.` : '');
-  const inKeys = ['wage','lump','privatePension','legacy','np','housing'];
+  const inKeys = ['wage','lump','privatePension','legacy','np','housing','houseSale'];
   const outAll = s.tax + s.health + s.living;
   const th = Math.round((s.tax + s.health) / outAll * 100);
   const accRows = res.rows.filter(r => r.accounts && r.accounts.length);
@@ -213,6 +236,7 @@ function renderSummary() {
   const todo = yearTodo();
   document.getElementById('tab-0').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
+    ${tryCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:14px">
       ${light(s.signal, '신호등: ' + sig[0])}
       <div style="display:flex;flex-direction:column;gap:4px">
@@ -221,6 +245,7 @@ function renderSummary() {
         <span style="font-size:12px;color:var(--mute)">앱 계산값</span>
       </div>
     </div>
+    ${!tries.length && s.cashShortYear && HP.homeOf(picked0.profile) ? '<button class="pk-opt" id="toDown"><span><b style="font-size:16px">📦 집을 줄이면 얼마나 더 버틸까요?</b><small>넣어 보고 마음에 안 들면 빼요</small></span><span aria-hidden="true">›</span></button>' : ''}
     ${moneyCard()}
     <div class="card">
       <h2>평생 세 가지 한눈에</h2>
@@ -252,7 +277,8 @@ function renderSummary() {
   const goCmp = (key, mode) => { cmpKey = key; if (mode) addMode = mode; switchTab('2'); };
   document.getElementById('todoBtn').onclick = () => goCmp(todo.go, 'year');
   document.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => goCmp('add', todo.more[Number(b.dataset.todo)].mode));
-  bindWhy();
+  bindWhy(); bindTryCard();
+  const td = document.getElementById('toDown'); if (td) td.onclick = () => openHouse('down');
 }
 
 // 올해 할 일: 12/31 연금계좌 세액공제(소득세법 제59조의3)
@@ -272,7 +298,7 @@ function yearTodo() {
 function renderYearly() {
   const rows = res.rows.filter(r => r.age <= 95);
   const W = 358, H = 220, pad = 24, bw = (W - pad) / rows.length;
-  const maxV = Math.max(...rows.map(r => Math.max(r.inflow - r.lump, r.outflow))) || 1;
+  const maxV = Math.max(...rows.map(r => Math.max(r.inflow - r.lump - r.houseSale, r.outflow))) || 1;
   const maxA = Math.max(...rows.map(r => Math.max(Math.abs(r.end), Math.abs(r.endTotal)))) || 1;
   const y = (v) => H - 20 - v / maxV * (H - 40);
   let bars = '';
@@ -294,7 +320,7 @@ function renderYearly() {
       <svg role="img" aria-label="해마다 들어오는 돈 막대와 나가는 돈 선" width="100%" viewBox="0 0 ${W} ${H}" id="yChart">${bars}<polyline points="${outLine}" fill="none" stroke="#C2410C" stroke-width="2"/>
       <text x="0" y="12" font-size="10" style="fill:var(--mute)">${unit === 'm' ? '월 ' + eok(maxV / 12) : '연 ' + eok(maxV)}</text><text x="${pad}" y="${H - 4}" font-size="10" style="fill:var(--mute)">${rows[0].year}</text><text x="${W}" y="${H - 4}" font-size="10" style="fill:var(--mute)" text-anchor="end">${rows.at(-1).year}</text></svg>
       ${legend(['wage','privatePension','legacy','np','housing'])}
-      <span class="small"><span style="color:#C2410C;font-weight:800">빨간 선</span>은 나가는 돈(생활비 + 세금 + 건보료 + 큰돈)이에요. 퇴직금 일시금은 막대에서 뺐어요.</span>
+      <span class="small"><span style="color:#C2410C;font-weight:800">빨간 선</span>은 나가는 돈(생활비 + 세금 + 건보료 + 큰돈)이에요. 퇴직금 일시금과 집 판 돈은 막대에서 뺐어요.</span>
       <h2 style="font-size:16px">연말 금융자산</h2>
       <svg role="img" aria-label="연말 금융자산 선" width="100%" viewBox="0 0 ${W} ${aH}"><line x1="${pad}" x2="${W}" y1="${aH / 2}" y2="${aH / 2}" style="stroke:var(--line)"/><polyline points="${aLine}" fill="none" stroke="#2457D6" stroke-width="2"/><polyline points="${cLine}" fill="none" stroke="#9AA3AF" stroke-width="2" stroke-dasharray="4 3"/></svg>
       <div class="legend"><span><i style="background:#2457D6"></i>연금계좌 포함</span><span><i style="background:#9AA3AF"></i>계좌 밖 현금</span></div>
@@ -321,7 +347,7 @@ function yearDetail(r) {
   const w = r.why || {};
   const tip = (key) => w[key] ? ` data-yw="${key}" style="cursor:pointer"` : '';
   const ico = (key) => w[key] ? ' <span style="color:var(--blue,#2457D6)">ⓘ</span>' : '';
-  const M = r.months || {}, PENSION = ['privatePension', 'legacy', 'np', 'housing', 'spouseNp'], ONCE = ['lump', 'extra', 'refund', 'taxRetire', 'big', ...(r.part ? ['contrib'] : [])], mon = (key) => M[key] !== undefined && (M[key] !== 12 || !r.part) ? M[key] : M.all || 12;
+  const M = r.months || {}, PENSION = ['privatePension', 'legacy', 'np', 'housing', 'spouseNp'], ONCE = ['lump', 'extra', 'refund', 'houseSale', 'taxRetire', 'big', ...(r.part ? ['contrib'] : [])], mon = (key) => M[key] !== undefined && (M[key] !== 12 || !r.part) ? M[key] : M.all || 12;
   const once = (key) => ONCE.includes(key) ? r[key] || 0 : key === 'legacy' ? r.legacyOnce || 0 : 0;   // 한 번만 오가는 돈
   const monthly = (key) => Math.round(((r[key] || 0) - once(key)) / mon(key));
   const amt = (key) => { const v = r[key] || 0, o = once(key), rest = v - o;
@@ -330,16 +356,16 @@ function yearDetail(r) {
     const n = mon(key);
     return uv('월', monthly(key)) + (o ? `<small>따로 그해 한 번 ${man(o)}</small>` : '') + (r.part ? `<small>남은 ${r.part.days}일치 ${man(rest)}</small>` : n < 12 ? `<small>그해 ${n}달 받아요</small>` : '') + (unit === 'mix' ? `<small>연 ${man(v)}</small>` : ''); };
   const line = (k, v, key) => v ? `<tr${tip(key)}><td>${k}${ico(key)}</td><td class="num">${amt(key)}</td></tr>` : '';
-  const IN = ['wage', 'lump', 'privatePension', 'legacy', 'np', 'housing', 'spouseNp', 'extra', 'refund'], OUT = ['taxRetire', 'taxPrivate', 'taxPublic', 'taxFin', 'health', 'living', 'big', 'contrib'];
+  const IN = ['wage', 'lump', 'privatePension', 'legacy', 'np', 'housing', 'spouseNp', 'extra', 'refund', 'houseSale'], OUT = ['taxRetire', 'taxPrivate', 'taxPublic', 'taxFin', 'taxHouse', 'health', 'living', 'big', 'contrib'];
   const total = (k, key, keys) => `<tr${tip(key)}><th>${k}${ico(key)}</th><th class="num">${unit === 'm' ? uv('월', keys.reduce((s, x) => s + monthly(x), 0)) : uv(r.part ? '남은 기간' : '연', r[key])}</th></tr>`;
   const left = unit === 'm' ? [...IN, ...OUT].some(once) : false;
   const head = (k, v, key, extra = '') => `<tr${tip(key)}><th>${k}${ico(key)}</th><th class="num"${extra}>${man(v)}</th></tr>`;
   return `<h2>${r.year}년 · ${r.age}세</h2>
   ${r.part ? `<span class="note">${partText(r)}만 셈했어요. 그 앞의 월급과 생활비는 ${dot(profile.asOf)} 잔액에 이미 들어 있어요.</span>` : ''}
   <table><tbody>
-  ${line('근로소득(세후, 앱 가정)', r.wage, 'wage')}${line('퇴직금 일시금', r.lump, 'lump')}${line('연금계좌에서 꺼냄', r.privatePension, 'privatePension')}${line('옛 개인연금', r.legacy, 'legacy')}${line('국민연금', r.np, 'np')}${line('주택연금', r.housing, 'housing')}${line('배우자 국민연금', r.spouseNp, 'spouseNp')}${line('실업급여(세금 없음)', r.extra, 'extra')}${line('세액공제 돌려받음', r.refund, 'refund')}
+  ${line('근로소득(세후, 앱 가정)', r.wage, 'wage')}${line('퇴직금 일시금', r.lump, 'lump')}${line('연금계좌에서 꺼냄', r.privatePension, 'privatePension')}${line('옛 개인연금', r.legacy, 'legacy')}${line('국민연금', r.np, 'np')}${line('주택연금', r.housing, 'housing')}${line('배우자 국민연금', r.spouseNp, 'spouseNp')}${line('실업급여(세금 없음)', r.extra, 'extra')}${line('세액공제 돌려받음', r.refund, 'refund')}${line('집 판 돈(세금·비용 뺌)', r.houseSale, 'houseSale')}
   ${total('들어옴', 'inflow', IN)}
-  ${line('퇴직소득세', r.taxRetire, 'taxRetire')}${line('사적연금 세금', r.taxPrivate, 'taxPrivate')}${line('국민연금 세금', r.taxPublic, 'taxPublic')}${line('이자·배당 세금', r.taxFin, 'taxFin')}${r.health ? line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health, 'health') : `<tr${tip('health')}><td>건보료${ico('health')}</td><td class="num">0원 · ${r.wage || !('dependent' in r) ? '직장' : r.dependent ? '피부양자' : ''}</td></tr>`}${line('생활비(앱 가정)', r.living, 'living')}${line('큰돈', r.big, 'big')}${line('연금저축 넣음', r.contrib, 'contrib')}
+  ${line('퇴직소득세', r.taxRetire, 'taxRetire')}${line('사적연금 세금', r.taxPrivate, 'taxPrivate')}${line('국민연금 세금', r.taxPublic, 'taxPublic')}${line('이자·배당 세금', r.taxFin, 'taxFin')}${line('집 세금(재산세)', r.taxHouse, 'taxHouse')}${r.health ? line('건보료' + (r.healthEstimated ? '(재산분 추정 전)' : ''), r.health, 'health') : `<tr${tip('health')}><td>건보료${ico('health')}</td><td class="num">0원 · ${r.wage || !('dependent' in r) ? '직장' : r.dependent ? '피부양자' : ''}</td></tr>`}${line('생활비(앱 가정)', r.living, 'living')}${line('큰돈', r.big, 'big')}${line('연금저축 넣음', r.contrib, 'contrib')}
   ${total('나감', 'outflow', OUT)}
   ${head('연말 계좌 밖 현금', r.end, 'end', ` style="color:${r.end < 0 ? 'var(--red)' : 'inherit'}"`)}
   <tr${tip('accountBal')}><td>연말 연금계좌에 남은 돈${ico('accountBal')}</td><td class="num">${man(r.accountBal)}</td></tr>
@@ -400,7 +426,7 @@ function cmpAdd() {
 let planSel = null, planCache = { key: '', s: null, job: '' };
 const yrT = (v) => v ? `${v}년` : '없음', ageT = (v) => v ? `${v}세` : '없음';
 // 고른 계획만 빼고 셈한 처음 계획(비교의 「지금」)
-function planBase() { if (!picks.plan) return profile; const q = { ...picks }; delete q.plan; return TaxPensionScenario.apply(baseProfile, q, E, nowYear()).profile; }
+function planBase() { if (!picks.plan) return profile; const q = { ...picks }; delete q.plan; return withTries(TaxPensionScenario.apply(baseProfile, q, E, nowYear()).profile).profile; }
 // 계획 100여 개를 조금씩 나눠 셈해 화면이 멈추지 않게 함
 function planJob(p0, key) {
   if (planCache.job === key) return; planCache = { key: '', s: null, job: key }; planSel = null;
@@ -463,7 +489,7 @@ function cmpPlan() {
 }
 const modeSeg = (attr, cur, items, label) => `<div class="pk-seg" role="group" aria-label="${label}">${items.map(([v, l]) => `<button aria-pressed="${v === cur}" data-${attr}="${v}">${l}</button>`).join('')}</div>`;
 const slider = (id, label, v, min, max, step, txt) => `<div class="pk-slide"><div><span>${label}</span><b class="num" id="${id}O">${txt(v)}</b></div><div class="pk-range"><button data-sl="${id}" data-d="-1" aria-label="${label} 줄이기">−</button><input type="range" id="${id}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${v}"><button data-sl="${id}" data-d="1" aria-label="${label} 늘리기">＋</button></div></div>`;
-function bindSlider(id, txt, set) { const e = document.getElementById(id); if (!e) return; const done = (v) => { set(Math.max(Number(e.min), Math.min(Number(e.max), v))); renderWithdraw(); };
+function bindSlider(id, txt, set, after = renderWithdraw) { const e = document.getElementById(id); if (!e) return; const done = (v) => { set(Math.max(Number(e.min), Math.min(Number(e.max), v))); after(); };
   e.oninput = () => { document.getElementById(id + 'O').textContent = txt(Number(e.value)); }; e.onchange = () => done(Number(e.value));
   document.querySelectorAll(`[data-sl="${id}"]`).forEach(b => b.onclick = () => done(Number(e.value) + Number(b.dataset.d) * Number(e.step))); }
 
@@ -701,24 +727,39 @@ function stack(a) {
 }
 
 // ---------- 탭 4 세금·건보료 ----------
+let taxY = null;
 function renderTax() {
   const nowY = new Date().getFullYear();
   const r = res.rows.find(x => x.year === Math.max(nowY, res.npStartYear + 1)) || res.rows[0];   // 국민연금을 한 해 다 받는 첫해
-  const d = `${r.year}-01-01`, prop = P.propertyBaseAt(profile, r.year);
-  const dep = E.dependentCheck({ income: r.np, propertyBase: prop, date: d });
+  const d = `${r.year}-01-01`, prop = r.propBase, myProp = Math.round(r.propFull * (profile.houseShare || 1));   // 공동명의면 내 몫
+  const dep = E.dependentCheck({ income: r.np, propertyBase: myProp, date: d });
   dep.light = r.dependentLight || dep.light;
   const lim = E.pick('HI_DEP_INC', d).rows[0].hi, pct = Math.min(100, r.np / lim * 100);
   const reg = E.regionalPremium({ publicPension: r.np + r.spouseNp, privatePension: r.privatePension, propertyBase: prop, rentDeposit: P.rentDepositAt(profile, r.year), date: d });
   const lc = { green:'괜찮아요', yellow:'문턱에 가까워요', red:'배우자 건보에 못 올라요' }[dep.light];
-  const taxYear = res.rows.find(x => x.year === nowY) || res.rows[0];
-  const mo = unit === 'm', hv = (w) => `${mo ? '월' : '연'} ${won1(mo ? w : w * 12)}`;   // 건보료(w = 한 달 금액)
-  const tv = (n, v) => n === '퇴직소득세' ? `그해 ${man(v)}` : mo ? `월 ${won1(v / tm)}` : `${ty} ${won1(v)}`;
-  const ty = taxYear.part ? '남은 기간' : '연', tm = (taxYear.months && taxYear.months.all) || 12;   // 첫해는 남은 날 몫
-  const taxAll = mo ? (taxYear.tax - taxYear.taxRetire) / tm : taxYear.tax;
-  const taxParts = [['퇴직소득세', taxYear.taxRetire, '#7B4FD6'], ['사적연금 세금', taxYear.taxPrivate, '#0E8A6B'], ['국민연금 세금', taxYear.taxPublic, '#E07B16'], ['이자·배당 세금', taxYear.taxFin, '#2457D6']].filter(x => x[1] > 0);
+  const mo = unit === 'm', hv2 = (w) => `${mo ? '월' : '연'} ${won1(mo ? w : w * 12)}`;   // 건보료(w = 한 달 금액)
+  // 해 고르기: 올해 · 퇴직 첫해 · 70세
+  const by = Number(profile.birth.slice(0, 4)), ys = [['올해', Math.max(nowY, res.rows[0].year)], ['퇴직 첫해', Number(profile.retire.final.date.slice(0, 4)) + 1], ['70세', by + 70]].filter(([, y], i, l) => res.rows.some(r => r.year === y) && l.findIndex(z => z[1] === y) === i && y >= nowY);
+  if (!ys.some(([, y]) => y === taxY)) taxY = ys[0][1];
+  const tr = res.rows.find(x => x.year === taxY), tm = (tr.months && tr.months.all) || 12, ty = tr.part ? '남은 기간' : '연';
+  const seg = [['건보료', tr.health, '#B7791F'], ['집 세금', tr.taxHouse, '#2457D6'], ['연금 세금', tr.taxPrivate + tr.taxPublic, '#C2410C'], ['이자 세금', tr.taxFin, '#5B8C7E'], ...(mo ? [] : [['퇴직금 세금', tr.taxRetire, '#7B4FD6']])].filter(x => x[1] > 0);
+  const sum = seg.reduce((t, x) => t + x[1], 0), per = (v) => mo ? won1(v / tm) : won1(v), hs = tr.house, hy = res.rows.find(x => x.taxHouse > 0);
   document.getElementById('taxMain').innerHTML = `
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="card" style="padding:10px">${unitSeg()}</div>
+    <div class="chips" role="group" aria-label="어느 해를 볼까요">${ys.map(([n, y]) => `<button class="chip" aria-pressed="${y === taxY}" data-taxy="${y}">${n}</button>`).join('')}</div>
+    <div class="card">
+      <h2>${taxY}년(${tr.age}세)에 내는 돈</h2>
+      ${tr.part ? `<span class="small">${partText(tr)}예요. 그 앞에 낸 세금은 잔액에 이미 반영돼 있어요.</span>` : ''}
+      ${seg.length ? `<div class="tx-d">${donut(seg.map(x => ({ v: x[1], c: x[2] })), per(sum), `${taxY}년 세금과 건보료: ` + seg.map(x => x[0] + ' ' + per(x[1])).join(', '), mo ? '월' : tr.part ? '남은 몫' : '한 해')}<div class="tx-l">${seg.map(([n, v, c]) => `<div${n === '집 세금' ? ' class="hl"' : ''}><i style="background:${c}"></i>${n}<b class="num">${per(v)}</b></div>`).join('')}</div></div>` : '<span class="small">이 해에는 따로 낼 돈이 없어요.</span>'}
+      <span class="small">${tr.wage ? '일하는 동안 근로소득세와 직장 건보료는 세후 월급에 들어 있어요(앱 가정).' : tr.health ? '' : '건보료는 배우자 건보에 올라 있어 0원이에요.'}${mo && tr.taxRetire ? ' 퇴직금 세금은 한 번만 내서 월 숫자에서 뺐어요.' : ''}</span>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2>🏠 집 때문에 내는 세금</h2>${hs ? `<button class="chip" id="taxHouseWhy" aria-label="집 세금 계산식 보기">ⓘ</button>` : ''}</div>
+      ${hs ? `<div class="tx-m"><div class="${hs.july ? 'hl' : ''}"><span>7월</span><span>재산세 절반</span><b class="num">${hs.july ? man(hs.july) : '0원'}</b></div><div class="${hs.sept ? 'hl' : ''}"><span>9월</span><span>재산세 절반</span><b class="num">${hs.sept ? man(hs.sept) : '0원'}</b></div><div class="${hs.jong ? 'hl' : ''}"><span>12월</span><span>종부세</span><b class="num">${hs.jong ? man(hs.jong) : '0원'}</b></div></div>
+      ${tr.part && !hs.sum ? '<span class="small">올해 남은 기간에는 낼 재산세가 없어요. 7월·9월 몫은 이미 지났어요.</span>' : ''}${hs.low ? '' : '<span class="note warn">27년부터 1주택 낮은 세율이 이어지는지는 아직 확인 전이에요. 보통 세율로 셈했고, 이어지면 이보다 줄어요.</span>'}` : `<span class="small">${hy ? `이 해에는 집이 없어서 안 내요. ${hy.year > taxY ? hy.year + '년부터 내요.' : ''}` : '지금 계획에는 집이 없어서 안 내요.'}</span>`}
+      <button class="pk-opt" id="toHouse" style="background:var(--bg);min-height:52px"><span><b style="font-size:14px;color:var(--blueInk)">집을 팔거나 물려주면 어떻게 되나요?</b></span><span aria-hidden="true">›</span></button>
+    </div>
     <div class="card${profile.spouse === 'none' ? ' hidden' : ''}">
       <h2>배우자 건보에 함께 오르기 <span style="font-size:12px;color:var(--mute)">(피부양자)</span></h2>
       <div class="row">${light(dep.light, '피부양자 신호등: ' + lc)}<div style="display:flex;flex-direction:column;gap:6px;flex:1">
@@ -727,21 +768,18 @@ function renderTax() {
         <span class="small num">판정 소득 연 ${man(r.np)} / 문턱 연 ${man(lim)} · 남은 금액 연 ${man(Math.max(0, dep.incomeRoom))}</span>
       </div></div>
       ${dep.light === 'red' && r.dependentReason ? `<span class="note bad">${esc(r.dependentReason)}</span>` : ''}
-      <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). ${prop || !P.rentDepositAt(profile, r.year) ? `재산세 과세표준 ${eok(prop)}으로 셈했어요.` : '전세보증금은 이 판정에 안 들어가요.'}</span>
+      <span class="small">사적연금(연금저축·IRP)은 지금 건보료 소득에 안 들어가요(공단 정관 제43조의2①). ${prop || !P.rentDepositAt(profile, r.year) ? `재산세 과세표준 ${eok(myProp)}${myProp < r.propFull ? '(내 몫)' : ''}으로 셈했어요.` : '전세보증금은 이 판정에 안 들어가요.'}</span>
     </div>
     <div class="card">
       <h2>${profile.spouse === 'none' ? '' : '못 남으면 '}혼자 내는 건보료 <span style="font-size:12px;color:var(--mute)">(지역가입자)</span></h2>
-      <div class="row">${donut([{v:reg.incomePremium,c:'#B7791F'},{v:reg.propertyPremium || 0,c:'#8A6D3B'},{v:reg.ltc,c:'#E0B25C'}], reg.estimated ? '추정' : won1(mo ? reg.total : reg.total * 12), `지역 건보료 ${hv(reg.total)} 구성`, reg.estimated ? '' : mo ? '월' : '연')}
-      <div class="small">소득분 ${hv(reg.incomePremium)}<br>재산분 ${reg.estimated ? '재산 점수표 원문 대조 전(추정)' : hv(reg.propertyPremium)}${reg.rentBase ? '(전세보증금 ' + eok(profile.deposit) + '의 ' + Math.round(reg.rentRate * 100) + '%)' : ''}<br>장기요양 ${hv(reg.ltc)}</div></div>
-    </div>
-    <div class="card">
-      <h2>${taxYear.year}년 세금</h2>
-      ${taxYear.part ? `<span class="small">${partText(taxYear)}예요. 그 앞에 낸 세금은 잔액에 이미 반영돼 있어요.</span>` : ''}
-      <div class="row">${donut([{v:taxYear.taxRetire,c:'#7B4FD6'},{v:taxYear.taxPrivate,c:'#0E8A6B'},{v:taxYear.taxPublic,c:'#E07B16'},{v:taxYear.taxFin,c:'#2457D6'}], won1(taxAll), taxYear.year + '년 세금 종류별: ' + (taxParts.map(x => x[0] + ' ' + tv(x[0], x[1])).join(', ') || '없음'), mo ? '월' : taxYear.part ? '남은 몫' : '연')}
-      <div class="small">${taxParts.map(([n, v, c]) => `<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${c}"></i>${n} ${tv(n, v)}</span>`).join('') + (mo && taxYear.taxRetire ? '<span>퇴직소득세는 한 번만 내서 월 숫자에서 뺐어요.</span>' : '') || '올해 따로 낼 세금이 없어요.<br>'}근로소득세는 세후 월급에 들어 있어요(앱 가정)</div></div>
+      <div class="row">${donut([{v:reg.incomePremium,c:'#B7791F'},{v:reg.propertyPremium || 0,c:'#8A6D3B'},{v:reg.ltc,c:'#E0B25C'}], reg.estimated ? '추정' : won1(mo ? reg.total : reg.total * 12), `지역 건보료 ${hv2(reg.total)} 구성`, reg.estimated ? '' : mo ? '월' : '연')}
+      <div class="small">소득분 ${hv2(reg.incomePremium)}<br>재산분 ${reg.estimated ? '재산 점수표 원문 대조 전(추정)' : hv2(reg.propertyPremium)}${reg.rentBase ? '(전세보증금 ' + eok(profile.deposit) + '의 ' + Math.round(reg.rentRate * 100) + '%)' : ''}<br>장기요양 ${hv2(reg.ltc)}</div></div>
     </div>
   </div>`;
   bindUnit(document.getElementById('taxMain'));
+  document.querySelectorAll('[data-taxy]').forEach(b => b.onclick = () => { taxY = Number(b.dataset.taxy); const y = window.scrollY; renderTax(); window.scrollTo(0, y); });
+  const tw = document.getElementById('taxHouseWhy'); if (tw) tw.onclick = () => showWhy(tr.why.taxHouse, `${taxY}년 · ${tr.age}세`);
+  document.getElementById('toHouse').onclick = () => openHouse(null);
 }
 
 // ---------- 설정: 기준표 ----------
@@ -760,7 +798,8 @@ function renderSettings() {
   document.getElementById('tab-set').innerHTML = `${installEvt ? '<div class="card"><h2>홈 화면에 붙이기</h2><span class="small">아이콘을 눌러 앱처럼 열어요. 지금 연결된 내 숫자도 그대로 보여요.</span><button class="primary" id="addHome">홈 화면에 붙이기 <span aria-hidden="true">›</span></button></div><div style="height:14px"></div>' : ''}<div class="card"><h2>기준표</h2>
   <span class="small">세율·공제·요율은 축 사전 「2-1 계산값」에서 뽑았어요(${basis.rowCount}줄, ${basis.builtAt}). 법이 바뀌면 이 표만 다시 뽑아요.</span>
   ${lawList(codes, new Date().toISOString().slice(0, 10))}</div>
-  <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 뺌(연 2천만원 넘는 해는 종합과세 대상 표시만)'].map(esc).join(' · ')}</span></div>
+  <div class="card"><h2>집 세금·증여 기준</h2><span class="small">이 줄들은 축 사전 계산값에 아직 없어서 앱 안에 따로 적어 뒀어요.</span>${HP.LAW.map(l => `<div class="law"><b>${esc(l.name)}</b> · ${esc(l.law)}<br>${l.from ? '시행 ' + l.from + ' · ' : ''}${/확인 전/.test(l.status) ? `<span class="stale">${esc(l.status)}</span>` : esc(l.status)} · 확인 ${l.checked}</div>`).join('')}</div>
+  <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 한 번만 뺌(시트 수익률은 세금 뗀 뒤 값, 연 2천만원 넘는 해는 종합과세 대상 표시만)', '집은 1세대 1주택에 직접 사는 것으로 봄', '재산세는 집을 산 해부터 내고, 팔면 다음 해부터 안 냄', '집 파는 비용은 집값의 1%'].map(esc).join(' · ')}</span></div>
   ${whyCard()}
   <div class="card"><h2>숫자 출처</h2><span class="small">${esc(srcText)}</span>
   ${isSample ? (hasSrc ? '<button class="chip" id="toMine">내 숫자로 돌아가기</button>' : '') : '<button class="chip" id="toSample">견본(가짜 숫자)으로 잠깐 보기</button>'}</div>`;
@@ -792,10 +831,17 @@ function showWhy(w, sub) {
 function bindYearWhy(r) {
   document.querySelectorAll('#yearCard [data-yw]').forEach(el => el.onclick = () => showWhy(r.why[el.getAttribute('data-yw')], `${r.year}년 · ${r.age}세`));
 }
+let currentTab = '0';
+const TITLE = { 0: ['요약', '내 돈은 언제까지 버틸까요?'], 1: ['해마다', '해마다 얼마나 들어오고 나갈까요?'], 2: ['연금 꺼내기', '언제부터 얼마씩 꺼낼까요?'], 3: ['세금·건보료', '한 해에 얼마나 나갈까요?'], 4: ['집·증여·상속', '무슨 일이 생기나요? 하나만 눌러 보세요'], set: ['설정', '기준표와 숫자 출처예요'] };
+function setTitle() { const [a, b] = TITLE[currentTab]; document.getElementById('title').textContent = a; const s = document.getElementById('sub'); s.textContent = b; s.classList.toggle('hidden', currentTab === '4' && !!hv);
+  document.getElementById('srcLine').classList.toggle('hidden', !(currentTab === '0' || currentTab === 'set' || readFailed)); }
 function switchTab(t) {
-  ['0','1','2','3','set'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));
+  if (t === '4' && currentTab === '4' && hv) { hv = null; draft = null; }   // 집·상속을 다시 누르면 첫 화면으로
+  currentTab = t; setTitle();
+  ['0','1','2','3','4','set'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   if (t === '2') renderWithdraw();   // 꺼내는 계획은 이 탭을 열 때 셈함
+  if (t === '4') renderHouse();
   window.scrollTo(0, 0);
 }
 
@@ -837,7 +883,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224n')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224p')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -865,7 +911,7 @@ async function loadProfile() {
       return;
     } catch (e) { readFailed = true; srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224n')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224p')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -877,13 +923,17 @@ function applyPicked(cur, r) {
   why = baseWhy.filter(w => cur.why[w.id] !== null).map(w => cur.why[w.id] || w);
   if (cur.why.retire_final && !why.some(w => w.id === 'retire_final')) why.push(cur.why.retire_final);
 }
-function recompute() { const cur = TaxPensionScenario.apply(baseProfile, picks, E, nowYear()); applyPicked(cur, P.run(E, cur.profile)); }
-function renderAll() { renderPickBar(); renderSummary(); renderYearly(); renderWithdraw(); renderTax(); renderSettings(); }
+function recompute() {
+  const cur = TaxPensionScenario.apply(baseProfile, picks, E, nowYear()), x = withTries(cur.profile); picked0 = cur; tryItems = x.items;   // 내 상황 → 넣어 본 일 순서로 덧입힘
+  resNoTry = P.run(E, cur.profile); applyPicked({ ...cur, profile: x.profile }, x.items.some(i => i.ok) ? P.run(E, x.profile) : resNoTry);
+}
+function renderAll() { renderPickBar(); renderSummary(); renderYearly(); renderWithdraw(); renderTax(); renderSettings(); renderHouse(); }
 function savePicks() { try { if (Object.keys(picks).length) localStorage.setItem(pickKey(), JSON.stringify(picks)); else localStorage.removeItem(pickKey()); } catch (e) {} }
 function openPick(mode) {
-  PickUI.open({ mode, srcWord: isSample ? '견본' : '시트', base: baseProfile, picks, E, P, N: TaxPensionScenario, nowYear: nowYear(),
+  PickUI.open({ mode, srcWord: isSample ? '견본' : '시트', base: baseProfile, picks, E, P, nowYear: nowYear(),
+    N: { ...TaxPensionScenario, apply: (...q) => { const c = TaxPensionScenario.apply(...q); return { ...c, profile: withTries(c.profile).profile }; } },   // 넣어 본 일도 함께 셈함
     onChange: (pk) => { picks = { ...pk }; savePicks(); }, onInfo: (i) => showWhy(i),
-    onClose: (cur, r) => { try { localStorage.setItem(pickKey() + '_seen', '1'); } catch (e) {} applyPicked(cur, r); renderAll(); window.scrollTo(0, 0); } });
+    onClose: (cur, r) => { try { localStorage.setItem(pickKey() + '_seen', '1'); } catch (e) {} recompute(); renderAll(); window.scrollTo(0, 0); } });
 }
 function renderPickBar() {
   const el = document.getElementById('pickBar'), n = picked.changed.length; el.className = n ? 'on' : '';
@@ -895,17 +945,17 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224n')).json();
+  basis = await (await fetch('basis.json?v=20261224p')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
   try { picks = JSON.parse(localStorage.getItem(pickKey()) || '{}') || {}; } catch (e) { picks = {}; }
-  recompute();
+  loadTries(); recompute(); setTitle();
   document.getElementById('srcLine').textContent = `기준표 ${basis.builtAt} · ${srcText}`;
   document.getElementById('srcTag').textContent = isSample ? '견본 · 숫자는 모두 가짜' : '내 숫자';
   document.getElementById('ver').textContent = '판 ' + APP_VERSION;
   renderAll();
-  ToolEmbed.mount(document.getElementById('toolBox'), { url: 'house-tax.html?v=20261224n', cases: isSample || !toolRows ? null : ToolEmbed.casesFrom(toolRows, nowYear()), failed: readFailed });   // 다시 그려도 넣던 값이 남게 한 번만 붙임
+  houseTool = ToolEmbed.mount(document.getElementById('toolBox'), { url: 'house-tax.html?v=20261224p', cases: isSample || !toolRows ? null : ToolEmbed.casesFrom(toolRows, nowYear()), failed: readFailed });   // 다시 그려도 넣던 값이 남게 한 번만 붙임
   // 처음 한 번: 질문을 차례로(시트 값이 미리 골라져 있어 「맞아요」만 눌러도 됨)
   let seen = null; try { seen = localStorage.getItem(pickKey() + '_seen'); } catch (e) {}
   if (!seen) openPick('wizard');

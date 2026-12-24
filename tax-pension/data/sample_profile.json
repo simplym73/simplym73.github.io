@@ -74,13 +74,18 @@
   "from": 2034,
   "monthly": 1000000
  },
- "assets": 80000000,
- "livingAnnual": 54000000,
+ "assets": 200000000,
+ "livingAnnual": 48000000,
  "big": [
   {
    "year": 2029,
    "amount": 30000000,
    "name": "차"
+  },
+  {
+   "year": 2036,
+   "amount": 80000000,
+   "name": "큰돈"
   }
  ],
  "propertyBase": 320000000,
@@ -90,7 +95,16 @@
   "dropAfterRetire": 0.15,
   "dropAfter75": 0.25,
   "horizonAge": 100,
-  "warnAge": 90
+  "warnAge": 90,
+  "returnNet": true,
+  "houseTax": true,
+  "inflation": 0.02
  },
- "isa": 30000000
+ "isa": 30000000,
+ "homeNow": {
+  "price": 720000000,
+  "cost": 410000000,
+  "since": 2014,
+  "extraRate": 0.03
+ }
 }

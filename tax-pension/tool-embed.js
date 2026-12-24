@@ -1,4 +1,4 @@
-// 집·증여·상속 세금 도구(house-tax.html)를 새 창 없이 「세금·건보료」 탭 안에 펼친다.
+// 집·증여·상속 세금 도구(house-tax.html)를 새 창 없이 「집·상속」 탭 안에 펼친다.
 // 남이 열면 견본(가짜 숫자)만 보인다. 연결된 폰에서는 앱이 방금 읽은 시트 줄을 폰 안에서 끼워 넣는다.
 // 도구는 격리된 칸(iframe sandbox + 네트워크를 모두 막는 규칙)에서 돌아, 넣은 숫자를 밖으로 보내거나 저장할 수 없다.
 (function (root) {
@@ -22,6 +22,9 @@
     };
     new ResizeObserver(tell).observe(document.body);
     if (bar) new MutationObserver(tell).observe(bar, { childList: true, characterData: true, subtree: true });
+    // 바깥에서 고른 일(예: 세주기)을 도구에서 눌러 둠
+    window.addEventListener('message', (e) => { const d = e.data; if (e.source !== parent || !d || d.note !== NOTE || !/^[a-z]{2,6}$/.test(d.sit || '')) return;
+      for (let i = 0; i < 12; i++) { const b = [...document.querySelectorAll('.sit[data-s]')].find(x => (x.dataset.s === d.sit) !== (x.getAttribute('aria-pressed') === 'true')); if (!b) break; b.click(); } });   // 누를 때마다 단추를 새로 그려서 하나씩 다시 찾음
     window.addEventListener('pointerdown', (e) => { tapY = e.pageY; }, true);
     window.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
@@ -71,8 +74,9 @@
   }
 
   function mount(box, { url, cases, failed }) {
-    let done = false, busy = false, frame = null, res = 0, resH = 0;
-    box.innerHTML = `<button type="button" class="card tool-h" aria-expanded="false" aria-controls="toolBody"><span><b>집·증여·상속 세금 보기</b> <em class="tool-k${cases ? ' real' : ''}">${cases ? '내 숫자' : '견본'}</em><span class="small">누르면 바로 아래에 펼쳐져요</span></span><i aria-hidden="true"></i></button>
+    let done = false, busy = false, frame = null, res = 0, resH = 0, sit = null, ready = false;
+    const tellSit = () => { if (sit && ready && frame) frame.contentWindow.postMessage({ note: NOTE, sit }, '*'); };
+    box.innerHTML = `<button type="button" class="card tool-h" aria-expanded="false" aria-controls="toolBody"><span><b>세금만 자세히 셈해 보기</b> <em class="tool-k${cases ? ' real' : ''}">${cases ? '내 숫자' : '견본'}</em><span class="small">누르면 바로 아래에 펼쳐져요</span></span><i aria-hidden="true"></i></button>
       <div id="toolBody" class="hidden">${failed ? '<div class="note bad tool-x">시트를 못 읽어서 지금은 견본이에요. 여기 보이는 숫자는 내 숫자가 아니라 가짜예요.</div>' : ''}<div class="card tool-msg" role="status"></div><div class="tool-f"></div><button type="button" class="tool-b hidden"><span></span><b>결과 보기</b></button><button type="button" class="chip tool-c hidden">접기</button></div>`;
     const $ = (s) => box.querySelector(s), head = $('.tool-h'), body = $('#toolBody'), msg = $('.tool-msg'), bar = $('.tool-b'), end = $('.tool-c');
     const jump = (y) => window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + y - 12, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -81,7 +85,7 @@
     window.addEventListener('message', (e) => {
       if (!frame || e.source !== frame.contentWindow) return;
       const n = readNote(e.data); if (!n) return;
-      if (n.h) { const first = !frame.style.height; frame.style.height = n.h + 'px'; if (first) requestAnimationFrame(() => jump(head.getBoundingClientRect().top - frame.getBoundingClientRect().top));   // 처음 열리면 도구가 바로 보이게 카드를 위로 올림
+      if (n.h) { if (!ready) { ready = true; tellSit(); } const first = !frame.style.height; frame.style.height = n.h + 'px'; if (first) requestAnimationFrame(() => jump(head.getBoundingClientRect().top - frame.getBoundingClientRect().top));   // 처음 열리면 도구가 바로 보이게 카드를 위로 올림
         msg.classList.add('hidden'); end.classList.remove('hidden'); }
       if (n.res !== null) res = n.res; if (n.resH !== null) resH = n.resH;
       if (n.bar !== null) bar.firstChild.textContent = n.bar;
@@ -106,6 +110,8 @@
     head.onclick = () => toggle(head.getAttribute('aria-expanded') !== 'true');
     end.onclick = () => { toggle(false); head.scrollIntoView({ block: 'center' }); head.focus({ preventScroll: true }); };
     bar.onclick = () => jump(res);
+    // show('rent'): 펼치고 그 일을 골라 둠 / show(null): 그대로 둠
+    return { show(s) { sit = s; if (!s) return; if (head.getAttribute('aria-expanded') !== 'true') toggle(true); tellSit(); } };
   }
   const api = { mount, buildDoc, casesFrom, readNote, load, REASON };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ToolEmbed = api;

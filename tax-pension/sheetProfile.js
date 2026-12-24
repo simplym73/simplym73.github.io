@@ -158,12 +158,13 @@
       livingAnnual: num(lv['월']) * 12, big,
       propertyBaseByYear: houseYear ? [{ from: houseYear.year, value: num(kv['dep_property_base'] || 0), growth: num(lv['물가'] || 0) }] : [], // 26.12.23 JK: 재산 과표는 해마다 물가(생활비 줄 물가)만큼 올림
       spouseInsuredUntil: num(kv['spouse_insured_until'] || 0) || null,
-      assume: { returnRate: num(need('return_rate')), inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 0.85),
+      assume: { returnRate: num(need('return_rate')), returnNet: true, houseTax: true,   // 수익률은 세후 값(26.12.23 JK), 재산세를 해마다 넣음(26.12.24 JK)
+         inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 0.85),
         dropAfter75Factor: num(lv['75세부터'] || 0.75), horizonAge: 100, warnAge: 90 },
     };
     assumed.push('ISA는 금융자산에 합침');
     why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니라 우리집 가정',
-      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세후) — 계좌 밖 돈은 여기서 이자·배당 세금 14%와 지방소득세를 한 번 더 뺌`,
+      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 14%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건보료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
       source: '시트 「기본값」 return_rate 줄' });
     if (asOf) assumed.push(`${short(asOf)} 잔액에서 시작해 그다음 날부터 셈함(그해 월급·생활비·수익은 남은 날만큼만)`);
     return { profile, assumed, missing, src, why, notices };

@@ -65,10 +65,12 @@ const PickUI = (() => {
       b: opt('spouse', 'work', '있어요 · 직장에 다녀요', a, { sub: '은퇴 뒤 배우자 건보에 함께 오를 수 있어요' }) + opt('spouse', 'dep', '있어요 · 내 건보에 올라 있어요', a) + opt('spouse', 'regional', '있어요 · 따로 지역가입자예요', a) + opt('spouse', 'none', '없어요', a),
       i: { title: '배우자 건보에 함께 오르기(피부양자)', rule: '국민건강보험법 제5조② · 시행규칙 별표 1의2', formula: '소득이 연 2,000만원 이하이고 재산세 과세표준이 5.4억원 이하면 보험료를 따로 안 내요(5.4억~9억원이면 소득 1,000만원 이하).', source: '앱 기준표 HI_DEP_INC · HI_DEP_PROP' } }),
     home: (a, f, D) => { const H = S.base.house;
-      return { t: '집은 어떻게 되나요?', short: { own: '내 집', rent: a.deposit ? `전세 ${mw(a.deposit)}` : '전세·월세', plan: `살 계획 ${mw(a.price)}` }[a.home],
+      return { t: '집은 어떻게 되나요?', short: { own: '내 집' + (a.own === 'half' ? ' · 부부 반반' : ''), rent: a.deposit ? `전세 ${mw(a.deposit)}` : '전세·월세', plan: `살 계획 ${mw(a.price)}` + (a.own === 'half' ? ' · 부부 반반' : '') }[a.home],
         b: opt('home', 'plan', H ? `${H.year}년에 살 계획이에요` : '살 계획이에요', a, { off: H && D.home !== 'own' ? '' : '시트에 살 계획이 없어요' }) + (a.home === 'plan' && H ? `<div class="pk-in">${slide('price', '집값', a.price, ...LIM.price, 10000000, FMT.price)}</div>` : '')
           + opt('home', 'rent', '전세·월세로 살아요', a) + (a.home === 'rent' ? `<div class="pk-in">${slide('deposit', '전세보증금', a.deposit, ...LIM.deposit, 10000000, FMT.deposit)}</div>` : '') + opt('home', 'own', '이미 내 집이에요', a, { off: D.home === 'own' ? '' : '시트에는 전세로 적혀 있어요' })
-          + (a.home !== 'rent' && D.hpOn ? `<h3>주택연금</h3>` + seg('hpOn', a, [[true, '받아요'], [false, '안 받아요']]) : ''),
+          + (a.home !== 'rent' && D.hpOn ? `<h3>주택연금</h3>` + seg('hpOn', a, [[true, '받아요'], [false, '안 받아요']]) : '')
+          + (a.home !== 'rent' ? (a.spouse !== 'none' ? `<h3>집은 누구 이름인가요?</h3>` + seg('own', a, [['me', '내 이름'], ['half', '부부 반반']]) + '<p class="small">반반이면 배우자가 직장에 다니는 동안 건보료에 집의 절반만 들어가요.</p>' : '')
+            + `<h3>재산세 매기는 금액은</h3>` + seg('baseRule', a, [['sheet', (S.srcWord || '시트') + ' 값'], ['60', '공시가격의 60%']]) + '<p class="small">1주택은 26년까지 43~45%만 곱했어요. 27년부터도 그런지는 아직 확인 전이에요. 60%를 고르면 재산세와 건보료가 같이 늘어요.</p>' : ''),
         i: { title: '집과 건보료·주택연금', rule: '국민건강보험법 시행령 제42조·별표 4(재산 점수, 1억원을 빼고 셈) · 시행규칙 제45조·별표 8(전세보증금은 30%만 재산으로 봄)', formula: '집을 가지면: 재산세 과세표준으로 셈해요. 집값을 바꾸면 이 값과 주택연금 월 금액도 같은 비율로 바꿔요(앱 가정).\n전세로 살면: 보증금 × 30% − 1억원으로 셈해요. 보증금은 그대로 두는 것으로 봤어요(앱 가정).\n월세와 전세대출은 아직 안 셈해요. 배우자 건보에 오를 수 있는지는 보증금과 상관없어요.', source: '시트 「기본값」 집 구입·주택연금·전세보증금 줄 · 앱 기준표 HI_RENT_EVAL · HI_PROP_DED' } }; },
     work: (a, f) => { const R = S.N.quitYear(a, f);
       return { t: '은퇴 뒤에 일할 생각이 있나요?', short: a.work ? `월 ${mw(a.work)} · ${a.workYears}년` : '안 해요',
@@ -155,7 +157,7 @@ const PickUI = (() => {
   function open(o) {
     root = document.getElementById('pick');
     S = { ...o, picks: { ...o.picks }, step: 'stage', open: true };
-    S.D = S.N.defaults(S.base, S.E, S.nowYear); S.f = S.N.facts(S.base, S.E, S.nowYear); S.baseRes = S.P.run(S.E, S.base);
+    S.D = S.N.defaults(S.base, S.E, S.nowYear); S.f = S.N.facts(S.base, S.E, S.nowYear); S.baseRes = S.P.run(S.E, S.N.apply(S.base, {}, S.E, S.nowYear).profile);
     calc(); draw();
     root.onclick = click; root.oninput = input; root.onchange = (e) => { if (e.target.dataset.slide) draw(true); };
     root.classList.remove('hidden'); document.body.style.overflow = 'hidden';

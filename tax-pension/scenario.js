@@ -69,7 +69,7 @@
       npState: !p.np.monthlyAtStart ? 'none' : nowYear >= npStartNow ? 'now' : 'will', npShift: Math.round((defer - early) / 12),
       spouse: spouseOn ? 'work' : p.spouse || 'regional',
       home: plan && plan.year > nowYear ? 'plan' : (p.propertyBase || (p.propertyBaseByYear || []).length) ? 'own' : 'rent',
-      price: plan ? plan.price : 0, deposit: p.deposit || 0, hpOn: !!p.housing,
+      own: p.houseShare === 0.5 ? 'half' : 'me', baseRule: p.baseRule || 'sheet', price: plan ? plan.price : 0, deposit: p.deposit || 0, hpOn: !!p.housing,
       work: 0, workYears: 3,
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
       plan: null,   // 연금 꺼내는 계획 {start, years, first} — 꺼내기 탭에서 고름
@@ -214,15 +214,23 @@
     if ('home' in ch || 'price' in ch) {
       const h = p.house;
       p.big = (p.big || []).filter(b => !b.house);
-      if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null;
+      if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null; p.house = null; p.noHome = true;
         notes.push({ q: 'home', text: '집을 안 사니 주택연금을 뺐어요. 지역가입자가 되는 해에는 집 대신 전세보증금으로 재산 건보료를 셈해요. 보증금은 남는 돈에 안 넣었어요.' }); }
       else if (h && a.home === 'plan') {
         const k = h.price ? a.price / h.price : 1;
         p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse), name: '집 구입(전세금 돌려받은 뒤)', house: true });
         for (const s of p.propertyBaseByYear || []) s.value = Math.round(s.value * k);
         if (p.housing) p.housing.monthly = Math.round(p.housing.monthly * k);
+        p.house = { ...h, price: a.price };
         if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바꿨어요(앱 가정).' });
       }
+    }
+    // 공동명의·재산세 과세표준 비율(정본에 줄이 없어 화면에서 고름)
+    if (a.home !== 'rent' && a.spouse !== 'none' && a.own === 'half') { p.houseShare = 0.5; if ('own' in ch) notes.push({ q: 'home', text: '배우자가 직장에 다니는 동안은 집의 내 몫만 건보료에 넣어요. 배우자도 그만두면 다시 집 전체로 셈해요.' }); }
+    if (a.home !== 'rent' && 'baseRule' in ch && a.baseRule === '60') {
+      const H = typeof module === 'object' && module.exports ? require('./house-plan.js') : self.TaxPensionHouse, up = (v) => v ? Math.round(H.officialFrom(v) * H.NORMAL) : v;
+      p.baseRule = '60'; if (p.propertyBase) p.propertyBase = up(p.propertyBase); for (const s of p.propertyBaseByYear || []) s.value = up(s.value);
+      notes.push({ q: 'home', text: '시트의 과세표준을 1주택 낮은 비율(43~45%)로 만든 값으로 보고, 보통 비율 60%로 다시 셈했어요(앱 가정).' });
     }
     if ('deposit' in ch) p.deposit = a.deposit;
     if ('hpOn' in ch && !a.hpOn) p.housing = null;
@@ -274,7 +282,7 @@
   }
 
   const GROUP = { stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
-    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
+    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
   const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
