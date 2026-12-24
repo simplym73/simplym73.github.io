@@ -44,7 +44,8 @@
     // 구간: 아래 경계 초과 · 위 경계 이하 (첫 구간은 0 포함)
     function band(code, date, x, trace) {
       const { rows: rs } = pick(code, date);
-      const r = rs.find(r => (r.lo === null || x > r.lo || (r.seq === 1 && x >= r.lo)) && (r.hi === null || x <= r.hi));
+      // 경계값은 아래 구간에 넣음(「이하」). 아래 구간이 없는 맨 낮은 줄만 시작값도 받음. 줄 순서가 거꾸로인 표(조기노령연금)도 맞게
+      const r = rs.find(r => (r.lo === null || x > r.lo || (x === r.lo && !rs.some(q => q.hi === r.lo))) && (r.hi === null || x <= r.hi));
       if (!r) throw new Error(code + ': 구간 없음 ' + x);
       trace && trace.add(r.id);
       return r;
