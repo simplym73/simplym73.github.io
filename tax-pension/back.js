@@ -1,6 +1,6 @@
 /* 세금·연금 미리 준비 앱 — 휴대폰 뒤로 가기 (26.12.24, 판 1.1)
- * 뒤로 가기를 누르면 앱이 닫히지 않고 한 겹씩 닫힌다: 작은 창 → 질문·내 숫자 → 탭 안의 화면 → 요약.
- * 지금 몇 겹이 열려 있는지(depth)만 세고, 브라우저 기록의 칸 수를 거기에 맞춘다. 요약에서 한 번 더 누르면 앱에서 나간다.
+ * 뒤로 가기를 누르면 앱이 닫히지 않고 한 겹씩 닫힌다: 작은 창 → 질문·내 숫자 → 탭 안의 화면 → 첫 화면.
+ * 지금 몇 겹이 열려 있는지(depth)만 세고, 브라우저 기록의 칸 수를 거기에 맞춘다. 첫 화면에서 한 번 더 누르면 앱에서 나간다.
  */
 'use strict';
 const Back = (() => {
@@ -8,7 +8,7 @@ const Back = (() => {
   const seen = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   const dlg = () => { const d = document.getElementById('whyDlg'); return !!d && (d.open || d.hasAttribute('open')); };
   const depth = () => (dlg() ? 1 : 0) + (seen('intro') && introAgain ? 1 : 0) + (seen('own') ? ownDepth() : 0) + (seen('pick') ? PickUI.depth() : 0)
-    + ((currentTab === '2' && wv) || (currentTab === '4' && hv) ? 1 : 0) + (currentTab !== '0' ? 1 : 0);
+    + ((currentTab === '2' && wv) || (currentTab === '4' && hv) ? 1 : 0) + (currentTab !== '0' ? 1 : pv ? 1 : 0);
   function one() {
     if (dlg()) return closeSheet();
     if (seen('intro') && introAgain) return document.getElementById('introGo').click();
@@ -17,6 +17,7 @@ const Back = (() => {
     if (currentTab === '2' && wv) return openTake(null);
     if (currentTab === '4' && hv) return openHouse(null);
     if (currentTab !== '0') return switchTab('0');
+    if (pv) return document.getElementById('ptBack').click();
   }
   const free = () => { busy = false; clearTimeout(timer); };
   function sync() {

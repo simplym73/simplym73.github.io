@@ -35,14 +35,16 @@ const easy = (t) => String(t || '').replace(/사적연금/g, '연금통장').rep
 
 function computeFirst() { F = FirstLines.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, res, today: new Date() }); }
 
-// ---------- 처음 여는 화면: 왜 필요한지·무엇을 알게 되는지·얼마나 걸리는지. 요약의 「이 앱은 왜 쓰나요?」에서 언제든 다시 봄 ----------
-const introLi = (e, a, b) => `<div class="in-li"><span aria-hidden="true">${e}</span><div><small>${a}</small><b>${b}</b></div></div>`;
+// ---------- 처음 여는 화면: 왜 필요한지·무엇을 알게 되는지·얼마나 걸리는지. 맨 위 「안내」에서 언제든 다시 봄 ----------
+const askB = (q) => `<div class="pt-ask"><span>${q}</span></div>`;   // 고객이 묻는 말
 function openIntro(first) {
-  const el = document.getElementById('intro'); introOn = true; introAgain = !first;
-  el.innerHTML = `<div><h1>월급이 끊긴 뒤,<br><em>내 돈은 몇 살까지 갈까요?</em></h1></div>
-    <div class="in-pic" role="img" aria-label="일할 때는 월급이 생활비보다 많고, 퇴직한 뒤에는 연금이 생활비보다 적어서 모자란 만큼 내 돈으로 채우는 그림"><div class="in-w">월급</div><div class="in-g"><span>여기를 내 돈으로 채워요</span><div>연금</div></div><u></u><s>생활비</s><small>일할 때</small><small>퇴직한 뒤</small></div>
-    <div class="in-ls">${introLi('🏖️', '왜 필요한가요', '월급은 멈춰도 생활비는 안 멈춰요. 미리 알면 바꿀 시간이 있어요.')}${introLi('💡', '무엇을 알게 되나요', '돈을 몇 살까지 쓸 수 있는지, 세금 덜 내는 법, 지금 할 일 하나를 알려 줘요.')}${introLi('⏱️', '얼마나 걸리나요', hasSrc ? '내 시트에서 숫자를 읽어서 따로 넣을 것이 없어요.' : '질문 여섯 개예요. 글자는 안 쓰고 누르기만 해요. 부모님 숫자로 해도 돼요.')}</div>
-    <div>${first ? '<button class="primary" id="introGo">내 숫자로 시작하기</button><button class="ow-t" id="introSee">가짜 숫자로 먼저 구경하기</button>' : '<button class="primary" id="introGo">닫기</button>'}</div>`;
+  const el = document.getElementById('intro'), who = isOwn && whoName() || '내'; introOn = true; introAgain = !first;
+  el.innerHTML = `<div class="in-top"><img src="icon-192.png" alt="" width="36" height="36"><span><b>세금·연금 미리 준비</b><small>월급이 끊긴 뒤 내 돈, 미리 보기</small></span></div>
+    <div><h1>월급이 끊긴 뒤,<br><em>${who} 돈이 궁금하셨죠?</em></h1><p>궁금한 순서대로 하나씩 답해 드려요.</p></div>
+    <div class="in-talk">${askB('내 돈, 괜찮을까요?')}<div class="in-a"><small><em class="ez-k">예시</em> 가짜 숫자</small><b>79세까지 쓸 수 있어요</b></div>
+      ${askB('왜 모자라요?')}<div class="in-a"><b>연금이 생활비보다 적어서예요</b></div>
+      ${askB('그럼 뭘 하면 좋아요?')}<div class="in-a wide"><b>여덟 곳에서 할 일을 찾아 드려요</b><div class="in-g8">${Object.values(PART).map(([e, n]) => `<span><i aria-hidden="true">${e}</i>${n}</span>`).join('')}</div></div></div>
+    <div><p class="in-sub">${hasSrc ? '🔒 내 시트에서 숫자를 읽어서 따로 넣을 것이 없어요.' : '🔒 숫자는 이 폰에만 있어요. 부모님 숫자도 돼요.'}</p>${first ? '<button class="primary" id="introGo">내 숫자로 답 받기</button><p class="in-sub">질문 여섯 개, 글자 없이 누르기만 해요</p><button class="ow-t" id="introSee">가짜 숫자로 먼저 구경하기</button>' : '<button class="primary" id="introGo">닫기</button>'}</div>`;
   el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; el.scrollTop = 0;
   const shut = () => { introOn = introAgain = false; ls.set('tp_intro', '1'); el.classList.add('hidden'); document.body.style.overflow = ''; };
   on('introGo', () => { shut(); if (first) openNotice(); }); on('introSee', shut);
@@ -133,57 +135,9 @@ function putSheet() {
     d2.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => { closeSheet(); openTake('add', 'add', T.more[Number(b.dataset.todo)].mode); });
   });
 }
-function leverSheet() {
-  const L = F.sum.levers, l = (k) => L.find(x => x.key === k), h = tries.find(t => t.id === 'down');
-  sheet('더 오래 쓰는 법, 이렇게 셈했어요', `${asmPill()}<p>한 가지씩만 바꿔서 처음부터 다시 셈한 나이예요. 눌러도 내 돈과 시트는 그대로예요.</p>
-    ${l('living') ? `<h3>생활비 10% 줄이기</h3><p>지금 물가로 한 달 ${man(l('living').from)}을 ${man(l('living').to)}으로 줄여요. 올해부터 평생 줄이는 셈이에요.</p>` : ''}
-    ${l('down') ? `<h3>작은 집으로 옮기기</h3><p>${l('down').year}년에 그때 집값의 ${F.home.down.size}%짜리로 옮겨요. 집 파는 세금과 비용, 새 집 살 때 드는 돈을 빼고, 집을 맡기고 받는 주택연금은 안 받는 것으로 봤어요.</p>` : ''}
-    ${l('work') ? `<h3>퇴직 뒤 3년, 월 100만원 벌기</h3><p>100만원은 세금과 보험료를 떼고 손에 쥐는 돈이에요. 그래서 소득세를 따로 안 빼고, 그 3년은 직장 건강보험이라 건강보험료도 따로 안 낸다고 봤어요. 실업급여는 안 받는 것으로 셈해요.</p><p class="note warn">가게나 프리랜서처럼 직장 건강보험이 없는 일이면 세금과 건강보험료를 따로 내서 이보다 덜 늘어요.</p>` : ''}`);
-}
-function renderSummary() {
-  const s = F.sum, hz = F.hz, by = F.by, age0 = nowYear() - by, a = s.age === null ? hz : s.age, pc = (x) => Math.max(2, Math.min(100, (x - age0) / (hz - age0) * 100));
-  const best = s.levers[0], LV = { living: ['🍚', '생활비 10% 줄이기'], down: ['🏠', '작은 집으로 옮기기'], work: ['💼', picked.answers.stage === 'retired' || picked.answers.stage === 'pension' ? '앞으로 3년, 월 100만원 벌기' : '퇴직 뒤 3년, 월 100만원 벌기'] };
-  const sheetAge = picked.changed.length ? origRes().summary.depletionAge : undefined, T = yearTodo();
-  const y = nowYear(), d = `${y}-12-31`, r2 = backRate(d);
-  const todo = { put: { real: `진짜 할 일 · 12/31까지`, title: '연금통장에 돈 넣기', sub: `한 해 ${man(s.cap)}을 다 넣으면 세금을 ${manC(s.cap * r2)}까지 돌려받아요(낸 세금 안에서). 은행에서는 연금저축·IRP라고 해요.`, warn: '일찍 빼면 세금을 내요' },
-    irp60: { real: '진짜 할 일 · 받고 60일 안에', title: '퇴직금을 연금통장으로 옮기기', sub: '세금을 미루고, 이미 뗀 세금도 돌려받아요.' },
-    lever: best && { title: `${LV[best.key][1]} 해 보기`, sub: `${best.age > hz ? hz + '세까지 남아요' : best.age + '세까지 쓸 수 있어요'}. 마음에 안 들면 되돌려요.` },
-    tight: { title: '버는 돈과 쓰는 돈 다시 보기', sub: '한 달에 쓰는 돈이 버는 돈보다 많은 것으로 셈했어요. 맞게 넣었는지 봐요.' },
-    none: { title: s.age === null ? '집과 돈을 물려줄 때 보기' : '내 상황 다시 보기', sub: s.age === null ? '남는 돈이 있어서 물려줄 때 세금이 궁금해져요.' : '바꿀 수 있는 것을 하나씩 눌러 봐요.' } }[s.todo];
-  const m = profile.assets ? eokMan(profile.assets) : '없음', et = s.tight ? null : estTop(), shaky = isOwn && ownB.est.length > 0, nm = isOwn && whoName();
-  // 앱에서 켜 둔 「더 오래 쓰는 법」: 켜고 끄기
-  const D0 = TaxPensionScenario.defaults(baseProfile, E, y), onL = [picks.living !== undefined && picks.living < D0.living ? 'living' : '', picks.work > 0 ? 'work' : ''].filter(Boolean), offL = s.levers.filter(l => !onL.includes(l.key));
-  const lvRow = (k, right, bar, sw) => `<button class="ez-lever" data-lever="${k}"${sw === undefined ? '' : ` role="switch" aria-checked="${sw}"`}><span aria-hidden="true">${LV[k][0]}</span><span><span><b>${sw && k === 'living' ? `생활비 월 ${man(picks.living)}으로` : sw && k === 'work' ? `퇴직 뒤 월 ${man(picks.work)} 벌기` : LV[k][1]}</b><b class="num">${right}</b></span>${bar}</span>${sw === undefined ? '<i aria-hidden="true"></i>' : `<span class="hs-sw" aria-checked="${sw}" aria-hidden="true"><i></i></span>`}</button>`;
-  document.getElementById('tab-0').innerHTML = `<div class="ez-col">
-    ${hero(`${nm ? nm + ' ' : '내 '}돈은 몇 살까지? <button class="ez-ab" id="ezWhyApp">이 앱은 왜 쓰나요?</button>`, s.age === null ? (et ? `<em>${hz}세</em>까지 남을 것 같아요` : `<em>${hz}세</em>까지 남아요`) : `<em>${shaky ? '약 ' : ''}${s.age}세</em>까지 쓸 수 있어요`)}
-    <div class="card"><div class="ez-life" role="img" aria-label="${age0}세부터 ${hz}세 가운데 ${a}세까지"><i style="width:${pc(a)}%"></i></div>
-      <div class="ez-ax"><span>지금 ${age0}세</span>${s.age !== null && pc(a) > 30 && pc(a) < 82 ? `<b style="left:${pc(a)}%">${a}세</b>` : ''}<span>${hz}세</span></div>
-      ${s.age === null ? `<p class="ez-say">${shaky ? `앱이 어림한 숫자까지 넣으면, ${hz}세에도 돈이 남아요.` : `${hz}세가 돼도 돈이 남아 있어요.`}</p>` : s.tight ? `<p class="ez-say">버는 동안에도 쓰는 돈이 더 많아서, <em>모아 둔 돈이 ${s.age}세에 다 떨어져요.</em></p>` : `<p class="ez-say">${s.age}세 뒤 <em>${s.gapYears}년은 쓸 돈이 없어요.</em></p>`}
-      ${et && et.v !== null ? `<button class="ez-if" id="estIf"><span>${esc(et.name)}${tail(et.name) ? '이' : '가'} ${esc(et.text)}</span><i aria-hidden="true"></i></button>` : ''}
-      ${s.cashAge ? `<p class="note warn">연금통장 밖에 있는 바로 쓸 돈은 ${s.cashAge}세에 먼저 떨어져요. 그때부터 연금통장에서 더 꺼내야 해요.</p>` : ''}
-      ${sheetAge !== undefined ? `<p class="small">바꿔 보기 전에는 ${sheetAge === null ? hz + '세까지 남았어요' : sheetAge + '세까지였어요'}.</p>` : ''}</div>
-    ${et ? todoCard({ id: 'estBtn', main: true, real: '답이 가장 많이 바뀌어요', title: et.k === 'pay' && own.a.job === 'self' ? '버는 돈부터 고르기' : ESTDO[et.k][0], sub: ESTDO[et.k][1] }) : ''}
-    ${todoCard({ id: 'todoBtn', main: !et, ...todo, ...(et ? { lab: '그다음에 할 일' } : {}) })}
-    ${estCard()}
-    ${tryCard()}
-    ${offL.length || onL.length ? `<div class="card"><div class="ez-head"><h3>이렇게 하면 더 오래 써요</h3>${offL.length ? iBtn('levI', '어떻게 셈했는지 보기') : ''}</div><p class="small" style="margin-top:-8px">켜고 끄며 견줘 봐요. 진짜 돈은 안 움직여요</p>
-      ${onL.map(k => lvRow(k, '<em>넣어서 셈하는 중</em>', '', true)).join('')}${offL.map(l => lvRow(l.key, `${l.age > hz ? hz + '세까지 남아요' : l.age + '세'} <em>+${Math.min(l.age, hz) - a}년</em>`, `<span class="ez-bar"><i style="width:${pc(l.age)}%"></i><u style="width:${pc(a)}%"></u></span>`, l.key === 'down' ? undefined : false)).join('')}</div>` : ''}
-    <button class="card ez-row" id="moneyBtn"><b>지금 모아 둔 돈</b><b class="num">${m}</b><i aria-hidden="true"></i></button>
-    ${foot(`돈이 해마다 ${Math.round(profile.assume.returnRate * 1000) / 10}%씩 불어난다고 봤어요.`)}
-    ${lifeCards()}</div>`;
-  on('todoBtn', () => s.todo === 'tight' ? (isOwn ? openMine() : openPick('hub')) : s.todo === 'put' ? putSheet() : s.todo === 'irp60' ? sheet('퇴직금은 60일 안에', `<p>${esc(T.line)}</p><button class="primary" id="ezIrp"><span>나눠 받으면 얼마 아끼는지 보기</span><span aria-hidden="true">›</span></button>`, () => on('ezIrp', () => { closeSheet(); openTake('lump', 'irp'); })) : s.todo === 'lever' ? useLever(best.key) : s.age === null ? openHouse('leave') : openPick('hub'));
-  document.querySelectorAll('[data-lever]').forEach(b => b.onclick = () => useLever(b.dataset.lever));
-  for (const id of ['estBtn', 'estIf']) on(id, () => fixNum(et.k)); document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', openMine); on('ezWhyApp', () => openIntro(false));
-  on('levI', leverSheet); on('moneyBtn', () => sheet('지금 모아 둔 돈', moneyCard())); bindTryCard();
-}
+// 요약(첫 화면)과 부문 카드는 parts-ui.js
 let orig = { key: '', r: null };
 function origRes() { const key = JSON.stringify(tries); if (orig.key !== key || !orig.r) orig = { key, r: P.run(E, withTries(TaxPensionScenario.apply(baseProfile, {}, E, nowYear()).profile).profile, { quiet: true }) }; return orig.r; }
-function useLever(k) {
-  if (k === 'down') return openHouse('down');
-  const D = TaxPensionScenario.defaults(baseProfile, E, nowYear());
-  if (k === 'living' && picks.living < D.living || k === 'work' && picks.work > 0) { const n = { ...picks }; for (const x of k === 'living' ? ['living'] : ['work', 'workYears']) delete n[x]; picks = n; savePicks(); recompute(); return stay(renderAll); }
-  picks = { ...picks, ...F.sum.levers.find(l => l.key === k).picks }; savePicks(); recompute(); renderAll(); window.scrollTo(0, 0);
-}
 // 아래로 내리면: 평생 모아 보기, 인생 시간축
 function lifeCards() {
   const s = res.summary, by = F.by, nowY = nowYear(), inKeys = ['wage', 'lump', 'privatePension', 'legacy', 'np', 'housing', 'houseSale'];
