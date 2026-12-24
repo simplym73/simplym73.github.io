@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 <title>세금·연금 미리 준비</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261224k">
+<link rel="manifest" href="manifest.webmanifest?v=20261224l">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="세금·연금">
@@ -116,13 +116,13 @@ svg text{font-family:inherit}
   <button role="tab" aria-selected="false" data-tab="2">꺼내기</button>
   <button role="tab" aria-selected="false" data-tab="3">세금·건보료</button>
 </nav>
-<script src="engine.js?v=20261224k"></script>
-<script src="projection.js?v=20261224k"></script>
-<script src="sheetProfile.js?v=20261224k"></script>
-<script src="plan.js?v=20261224k"></script>
-<script src="scenario.js?v=20261224k"></script>
-<script src="pick-ui.js?v=20261224k"></script>
-<script src="calendar.js?v=20261224k"></script>
+<script src="engine.js?v=20261224l"></script>
+<script src="projection.js?v=20261224l"></script>
+<script src="sheetProfile.js?v=20261224l"></script>
+<script src="plan.js?v=20261224l"></script>
+<script src="scenario.js?v=20261224l"></script>
+<script src="pick-ui.js?v=20261224l"></script>
+<script src="calendar.js?v=20261224l"></script>
 <script>
 'use strict';
 const APP_VERSION = '0.5 (26.12.24)';
@@ -717,12 +717,11 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 window.addEventListener('appinstalled', () => { installEvt = null; if (basis && res) renderSettings(); });
 function renderSettings() {
   const codes = [...new Set(basis.rows.map(r => r.code))];
-  document.getElementById('tab-set').innerHTML = `<div class="card"><h2>기준표</h2>
+  document.getElementById('tab-set').innerHTML = `${installEvt ? '<div class="card"><h2>홈 화면에 붙이기</h2><span class="small">아이콘을 눌러 앱처럼 열어요. 지금 연결된 내 숫자도 그대로 보여요.</span><button class="primary" id="addHome">홈 화면에 붙이기 <span aria-hidden="true">›</span></button></div><div style="height:14px"></div>' : ''}<div class="card"><h2>기준표</h2>
   <span class="small">세율·공제·요율은 축 사전 「2-1 계산값」에서 뽑았어요(${basis.rowCount}줄, ${basis.builtAt}). 법이 바뀌면 이 표만 다시 뽑아요.</span>
   ${lawList(codes, new Date().toISOString().slice(0, 10))}</div>
   <div class="card"><h2>앱 가정</h2><span class="small">${[...assumed, '종합소득 기본공제 150만원', '근로소득은 세후 값 그대로', '금융자산 수익은 모두 이자·배당으로 보고 14%와 지방소득세를 뺌(연 2천만원 넘는 해는 종합과세 대상 표시만)'].map(esc).join(' · ')}</span></div>
   ${whyCard()}
-  ${installEvt ? '<div class="card"><h2>홈 화면에 붙이기</h2><span class="small">아이콘을 눌러 앱처럼 열어요. 지금 연결된 내 숫자도 그대로 보여요.</span><button class="primary" id="addHome">홈 화면에 붙이기 <span aria-hidden="true">›</span></button></div>' : ''}
   <div class="card"><h2>숫자 출처</h2><span class="small">${esc(srcText)}</span>
   ${isSample ? (hasSrc ? '<button class="chip" id="toMine">내 숫자로 돌아가기</button>' : '') : '<button class="chip" id="toSample">견본(가짜 숫자)으로 잠깐 보기</button>'}</div>`;
   bindWhy();
@@ -799,7 +798,7 @@ async function loadProfile() {
     const d = q.get('d'), c = q.get('c');
     // 카톡 등 앱 안 브라우저에서 열면 1회용 코드를 쓰지 않고 바깥 브라우저(크롬)로 넘긴다.
     // 앱 안 브라우저 저장값은 홈 화면 아이콘과 따로 놀아서, 거기서 쓰면 크롬에서는 「이미 쓴 링크」가 됨.
-    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224k')).json(); return; }
+    if (d && c && IN_APP_RE.test(navigator.userAgent)) { inAppHandoff(location.href); srcText = '견본 — 가짜 숫자 · 크롬에서 열어 주세요(설정 링크는 아직 안 썼어요)'; profile = await (await fetch('data/sample_profile.json?v=20261224l')).json(); return; }
     if (q.toString()) history.replaceState(null, '', location.pathname); // 링크 값은 주소창에서 바로 지움
     if (d && c && DATA_RE.test(d)) {
       if (await askSetup()) {
@@ -827,7 +826,7 @@ async function loadProfile() {
       return;
     } catch (e) { srcText = '정본 시트를 못 읽어 견본을 보여 줘요(' + e.message + ')'; }
   }
-  profile = await (await fetch('data/sample_profile.json?v=20261224k')).json();
+  profile = await (await fetch('data/sample_profile.json?v=20261224l')).json();
 }
 
 // ---------- 내 상황 고르기 ----------
@@ -857,7 +856,7 @@ function renderPickBar() {
 }
 
 async function boot() {
-  basis = await (await fetch('basis.json?v=20261224k')).json();
+  basis = await (await fetch('basis.json?v=20261224l')).json();
   E = TaxPensionEngine.createEngine(basis);
   await loadProfile();
   baseProfile = profile; baseWhy = why;
