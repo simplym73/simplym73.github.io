@@ -6,7 +6,7 @@
   else root.FirstLines = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const WORK = { work: 1000000, workYears: 3 };           // 「퇴직 뒤 3년, 월 100만원 벌기」(세금·4대보험을 뗀 돈)
+  const WORK = { work: 1000000, workYears: 3 };           // 「퇴직 뒤 3년, 월 100만원 벌기」(세금·보험료를 뗀 돈)
   const mw = (w) => Math.round(w / 1e4);                   // 만원 단위
   const cost = (r) => r.summary.tax + r.summary.health;
   const save = (a, b) => (mw(cost(a)) - mw(cost(b))) * 1e4; // 막대에 적힌 두 값의 차와 같게
@@ -40,8 +40,9 @@
     const days = Math.round((new Date(Y, 11, 31) - new Date(Y, o.today.getMonth(), o.today.getDate())) / 864e5);
     const cap = E.pick('PEN_CREDIT_CAP', `${Y}-12-31`).rows.find(r => r.name.includes('합산')).rate, better = levers.filter(l => l.age > dep(res, hz)).sort((x, y) => y.age - x.age);
     const cashAge = s.cashShortYear && s.cashShortYear !== s.depletionYear ? s.cashShortYear - by : null;
-    out.sum = { age: s.depletionAge, gapYears: s.depletionAge === null ? 0 : hz - s.depletionAge, cashAge, levers: better,
-      todo: a.stage === 'retired' ? 'irp60' : !retired && days <= 60 && a.contrib < cap ? 'put' : better.length ? 'lever' : 'none', days, cap };
+    const dr = s.depletionYear && res.rows.find(r => r.year === s.depletionYear), tight = !retired && !!dr && dr.wage > 0;   // 월급을 받는 동안에 돈이 떨어짐: 통장에 넣으라고 권하지 않음(판 1.1)
+    out.sum = { tight, age: s.depletionAge, gapYears: s.depletionAge === null ? 0 : hz - s.depletionAge, cashAge, levers: better,
+      todo: tight ? 'tight' : a.stage === 'retired' ? 'irp60' : !retired && days <= 60 && a.contrib < cap ? 'put' : better.length ? 'lever' : 'none', days, cap };
 
     // 해마다: 연금통장까지 합친 돈이 가장 많은 해, 그다음부터 줄어듦
     const peak = full.reduce((m, r) => (r.endTotal >= m.endTotal ? r : m), full[0]), last = full[full.length - 1], first = res.rows[0];
@@ -55,7 +56,7 @@
     const goodIrp = irp && irpSave >= 1e5 && noWorse(irp.r) ? { save: irpSave, before: cost(res), after: cost(irp.r), sameAge: dep(irp.r, hz) === dep(res, hz), age: dep(irp.r, hz), years: irp.profile.retire.irpYears || 10, way: a.sevWay } : null;
     out.take = { irp: goodIrp };
 
-    // 세금·건보: 일을 그만둔 뒤 건보료를 따로 내는 해
+    // 세금·건강보험: 일을 그만둔 뒤 건강보험료를 따로 내는 해
     const pay = res.rows.filter(r => !r.wage && r.health > 0); let k = 0; while (pay[k + 1] && pay[k + 1].year === pay[k].year + 1) k++;
     const noWage = full.filter(r => !r.wage && r.age <= 90), avg = noWage.length ? noWage.reduce((t, r) => t + r.tax, 0) / noWage.length : 0;
     const hs = (r) => r.summary.health, cut = (r) => hs(res) - hs(r) >= 1e5 && cost(r) <= cost(res) && noWorse(r);
@@ -73,5 +74,31 @@
     out.home = { has: !!home, plan: !!(home && home.plan), moved, down: down ? { age: down.age, more: down.age - dep(res, hz), year: down.year, at: down.year - by, size: down.a.size } : null };
     return out;
   }
-  return { build, WORK, save, dep };
+
+  // 국민연금을 늦게·일찍 받을 때 「돈이 떨어지는 나이」가 왜 그렇게 되는지 한두 문장(26.12.24, 판 1.1)
+  // o: {a, b: 두 안의 해마다 줄, A, B: 떨어지는 나이(null이면 안 떨어짐), base: 제때 나이, n: 몇 년 늦게(+)·일찍(-), hz}
+  function whyNp(o) {
+    const { a, b, A, B, base, n, hz } = o, s = base + n, late = n > 0, lo = Math.min(base, s), hi = Math.max(base, s) - 1, span = lo === hi ? `${lo}세` : `${lo}~${hi}세`;
+    const at = (rows, age) => rows.find(r => r.age === age), y = hi + 2, p = at(a, y), q = at(b, y), pc = p && q && p.np > 0 ? Math.round(Math.abs(q.np / p.np - 1) * 100) : null;
+    const more = !late ? '더 적게' : pc ? `해마다 ${pc}% 더` : '더 많이';
+    if (A === null && B === null) return late ? `${span}에는 국민연금이 없고 ${s}세부터 ${more} 받아요. 어느 쪽이든 ${hz}세까지 돈이 안 떨어져요.` : `${span}에 먼저 받는 대신 평생 ${more} 받아요. 어느 쪽이든 ${hz}세까지 돈이 안 떨어져요.`;
+    if (A === B) {
+      if (A <= hi) return late ? `${s}세부터 ${more} 받지만, 그 전에 돈이 다 떨어져서 나이는 안 바뀌어요.` : A < s ? `국민연금을 받기 전에 돈이 다 떨어져서 나이는 안 바뀌어요.` : `${s}세부터 받아도 쓰는 돈이 더 많아서 나이는 안 바뀌어요. 대신 평생 ${more} 받아요.`;
+      return late ? `${span}에 못 받은 돈을 ${s}세부터 ${more} 받아서 ${A}세 무렵까지 거의 채워요. 그래서 나이가 같아요.` : `${span}에 먼저 받은 돈과 그 뒤에 덜 받는 돈이 ${A}세 무렵까지 거의 같아요. 그래서 나이가 같아요.`;
+    }
+    const early = (B ?? 999) < (A ?? 999);   // 바꾼 쪽이 먼저 떨어짐
+    if (late) {
+      const draw = b.some(r => r.age >= lo && r.age <= hi && r.outflow > r.inflow), first = draw ? `${span}에는 국민연금이 없어서 모아 둔 돈을 더 꺼내 써요.` : `${span}에는 국민연금이 없어서 돈이 덜 모여요.`;
+      return early ? `${first} ${s}세부터 ${more} 받지만, ${B <= s ? '그 전에 돈이 먼저 떨어져요.' : '돈이 떨어지기 전에 그만큼을 다 못 채워요.'}` : `${first} 하지만 ${s}세부터 ${more} 받아서, 그만큼을 채우고 더 오래 써요.`;
+    }
+    return early ? `${span}에 먼저 받지만, 그 뒤로 평생 ${more} 받아서 모아 둔 돈을 더 빨리 써요.` : `${span}에 먼저 받아서 모아 둔 돈을 덜 꺼내 써요. 대신 평생 ${more} 받아요.`;
+  }
+  // 퇴직금을 한 번에 받을 때와 나눠 받을 때. save: 나눠 받아서 덜 내는 돈(더 내면 -)
+  function whyIrp(A, B, save, hz) {
+    if (A === null && B === null) return '';
+    if (A === B) return `${save >= 0 ? '덜 내는' : '더 내는'} 돈이 떨어지는 나이를 바꿀 만큼 크지는 않아요.`;
+    if ((B ?? 999) > (A ?? 999)) return '퇴직금 세금을 나중에 조금씩 내서, 그동안 돈이 더 오래 가요.';
+    return save >= 0 ? '세금은 덜 내지만, 나눠 꺼내는 동안 불어나는 돈을 조금 적게 셈해서 그래요. 1년쯤은 거의 같다고 봐도 돼요.' : '나눠 받으면 세금과 건강보험료를 더 내서 먼저 떨어져요.';
+  }
+  return { build, WORK, save, dep, whyNp, whyIrp };
 });

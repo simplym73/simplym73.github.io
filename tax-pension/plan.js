@@ -77,7 +77,7 @@
   }
   const evalPlan = (E, P, p, plan, nowYear) => ({ plan, m: measure(P.run(E, apply(E, P, p, plan, nowYear), { quiet: true })) });
 
-  // 고르기: 현금이 모자라는 해와 바닥나는 나이를 앞당기지 않으면서 평생 세금·건보료가 가장 적은 것.
+  // 고르기: 현금이 모자라는 해와 바닥나는 나이를 앞당기지 않으면서 평생 세금·건강보험료가 가장 적은 것.
   // 차이가 작으면(tol, 기본 10만원 안) 더 오래 버티는 쪽. taxOnly: 세금만 보면 더 적지만 현금이 먼저 모자라는 계획
   function choose(base, all, tol = 100000) {
     if (!all.length) return { base, best: null, taxOnly: null };

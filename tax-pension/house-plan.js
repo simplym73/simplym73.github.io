@@ -25,7 +25,7 @@
     { k: 'day', name: '6월 1일에 가진 사람이 냄', law: '지방세법 제107조 · 제114조', vr: '', status: '확인됨', checked: '2026-12-24' },
     { k: 'low', name: '1주택 낮은 세율·비율(43~45%)', law: '지방세법 제111조의2 · 시행령 제109조①2호 단서', vr: 'VR-0498', status: '26년분까지만 확인됨 · 27년분은 확인 전', checked: '2026-12-24' },
     { k: 'jong', name: '종부세 1세대 1주택 공제 14억원', law: '종합부동산세법 제7조 · 제8조① · 제9조', vr: '', from: '2027-01-01', status: '공정시장가액비율(70%)은 확인 전', checked: '2026-12-24' },
-    { k: 'share', name: '지역 건보료는 지역가입자 재산만', law: '국민건강보험법 제69조⑤ · 제72조①', vr: '', status: '확인됨', checked: '2026-12-24' },
+    { k: 'share', name: '지역 건강보험료는 지역가입자 재산만', law: '국민건강보험법 제69조⑤ · 제72조①', vr: '', status: '확인됨', checked: '2026-12-24' },
     { k: 'sell', name: '1세대 1주택 양도세(12억원까지 없음)', law: '소득세법 제89조①3호 · 제95조 · 제103조', vr: 'VR-0033', status: '확인됨', checked: '2026-12-24' },
     { k: 'gift', name: '증여재산공제·혼인출산 공제', law: '상속세 및 증여세법 제47조② · 제53조 · 제53조의2 · 제56조 · 제69조', vr: 'VR-0070 · VR-0075', status: '확인됨', checked: '2026-12-24' },
   ];
@@ -121,7 +121,7 @@
     const next = Math.round(V * (sell ? a.dep : a.size) / 100), buy = sell ? 0 : Math.round(next * h.extraRate), cash = V - st.tax - fee - next - buy;
     const f = [`${Y}년 집값 ${won(V)}` + (g ? ` (${h.year}년 ${won(h.price)}이 해마다 ${pct(g)} 오른 것으로 봄)` : ' (집값이 그대로인 것으로 봄)'), `− 양도세 ${won(st.tax)} (${st.why})`, `− 파는 비용 ${won(fee)} (집값의 ${pct(SELL_COST)})`,
       sell ? `− 새로 낼 전세금 ${won(next)}` : `− 새 집값 ${won(next)}`, ...(sell ? [] : [`− 새 집 살 때 드는 비용 ${won(buy)} (취득세·중개비 ${pct(h.extraRate)})`]), `= 손에 남는 돈 ${won(cash)}`].join('\n');
-    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', assume: [g ? `집값은 해마다 물가만큼(${pct(g)}) 올라요` : '집값은 지금 그대로예요', `파는 비용은 집값의 ${pct(SELL_COST)}예요`, '집은 한 채이고 산 뒤로 직접 살아요. 6월 1일이 지난 뒤에 팔아요', '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요'], rule: lawText('sell') + '\n판 돈은 건보료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 시트 집 구입 줄' };
+    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', assume: [g ? `집값은 해마다 물가만큼(${pct(g)}) 올라요` : '집값은 지금 그대로예요', `파는 비용은 집값의 ${pct(SELL_COST)}예요`, '집은 한 채이고 산 뒤로 직접 살아요. 6월 1일이 지난 뒤에 팔아요', '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요'], rule: lawText('sell') + '\n판 돈은 건강보험료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 시트 집 구입 줄' };
     if (cash >= 0) (p.houseSale = p.houseSale || []).push({ year: Y, amount: cash, why });
     else (p.big = p.big || []).push({ year: Y, amount: -cash, name: '집 옮기며 더 드는 돈', auto: true });
     // 과세표준: 다음 해부터 새 집 크기만큼(6월 1일이 지난 뒤 파는 것으로 봄)

@@ -152,7 +152,7 @@
       src: 'sheet', birth, startYear, asOf, livingBaseYear: num(lv['기준해'] || 0) || Number((asOfOf('living') || '').slice(0, 4)) || startYear, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
       house: houseYear ? { year: houseYear.year, price: houseYear.amount, extraRate: num(hb['부대'] || 0), jeonse: num(kv['jeonse'] || 0) } : null,
-      deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건보료 재산분에 씀
+      deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건강보험료 재산분에 씀
       extraIncome: yearMap(pairs(kv['unemployment'])).map(x => ({ ...x, name: '실업급여' })),
       assets: num(need('assets_fin')) + num(kv['isa'] || 0),
       // 첫 화면 「지금 금융자산」 카드용(계산에는 안 씀)
@@ -168,7 +168,7 @@
     };
     assumed.push('ISA는 금융자산에 합침');
     why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니에요.', assume: [`해마다 ${(profile.assume.returnRate * 100).toFixed(1)}%씩 불어나요. 해마다 똑같이 불어난다고 봤지만 실제로는 오르내려요`],
-      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 14%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건보료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
+      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 14%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건강보험료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
       source: '시트 「기본값」 return_rate 줄' });
     if (asOf) assumed.push(`${short(asOf)} 잔액에서 시작해 그다음 날부터 셈함(그해 월급·생활비·수익은 남은 날만큼만)`);
     return { profile, assumed, missing, src, why, notices };

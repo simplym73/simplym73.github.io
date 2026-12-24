@@ -92,7 +92,7 @@
     return '';
   }
   function quitYear(a, f) { return a.stage === 'retired' || a.stage === 'pension' ? Math.min(f.nowYear, f.retireYear) : a.quit; }
-  // 그만두기 전 1년의 월급(건보 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
+  // 그만두기 전 1년의 월급(건강보험 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
   function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear), R = quitYear(a, f); return Math.round(f.avg * payGrow(p, R) * rateAt(f, R)); }
   // 월급이 물가만큼 오른다고 본 입력(시트 없는 폰)에서만 1이 아님
   function payGrow(p, y) { return p.wageIndexed ? Math.pow(1 + ((p.assume && p.assume.inflation) || 0), Math.max(0, y - p.wageIndexed)) : 1; }
@@ -226,8 +226,9 @@
       p.spouse = a.spouse;
       if (a.spouse === 'work') p.spouseInsured = true;
       else { p.spouseInsured = false; p.spouseInsuredUntil = null;
-        p.spouseReason = a.spouse === 'none' ? '배우자가 없다고 골랐어요' : a.spouse === 'dep' ? '배우자가 내 건보에 올라 있던 사이라, 그만두면 함께 지역가입자가 돼요' : '배우자가 지역가입자예요'; }
+        p.spouseReason = a.spouse === 'none' ? '배우자가 없다고 골랐어요' : a.spouse === 'dep' ? '배우자가 내 건강보험에 올라 있던 사이라, 그만두면 함께 지역가입자가 돼요' : '배우자가 지역가입자예요'; }
       if (a.spouse === 'none') p.spouseNp = null;
+      if (a.spouse !== 'work') delete p.spouseWage;
     }
 
     // ⑦ 집
@@ -235,18 +236,18 @@
       const h = p.house;
       p.big = (p.big || []).filter(b => !b.house);
       if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null; p.house = null; p.noHome = true;
-        notes.push({ q: 'home', text: '집을 안 사니 주택연금을 뺐어요. 지역가입자가 되는 해에는 집 대신 전세보증금으로 재산 건보료를 셈해요. 보증금은 남는 돈에 안 넣었어요.' }); }
+        notes.push({ q: 'home', text: '집을 안 사니 주택연금을 뺐어요. 지역가입자가 되는 해에는 집 대신 전세보증금으로 재산 건강보험료를 셈해요. 보증금은 남는 돈에 안 넣었어요.' }); }
       else if (h && a.home === 'plan') {
         const k = h.price ? a.price / h.price : 1;
         p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse), name: '집 구입(전세금 돌려받은 뒤)', house: true });
         for (const s of p.propertyBaseByYear || []) s.value = Math.round(s.value * k);
         if (p.housing) p.housing.monthly = Math.round(p.housing.monthly * k);
         p.house = { ...h, price: a.price };
-        if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바뀐다고 가정했어요.' });
+        if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건강보험료 기준과 주택연금 월 금액도 같은 비율로 바뀐다고 가정했어요.' });
       }
     }
     // 공동명의·재산세 과세표준 비율(정본에 줄이 없어 화면에서 고름)
-    if (a.home !== 'rent' && a.spouse !== 'none' && a.own === 'half') { p.houseShare = 0.5; if ('own' in ch) notes.push({ q: 'home', text: '배우자가 직장에 다니는 동안은 집의 내 몫만 건보료에 넣어요. 배우자도 그만두면 다시 집 전체로 셈해요.' }); }
+    if (a.home !== 'rent' && a.spouse !== 'none' && a.own === 'half') { p.houseShare = 0.5; if ('own' in ch) notes.push({ q: 'home', text: '배우자가 직장에 다니는 동안은 집의 내 몫만 건강보험료에 넣어요. 배우자도 그만두면 다시 집 전체로 셈해요.' }); }
     if (a.home !== 'rent' && 'baseRule' in ch && a.baseRule === '60') {
       const H = typeof module === 'object' && module.exports ? require('./house-plan.js') : self.TaxPensionHouse, up = (v) => v ? Math.round(H.officialFrom(v) * H.NORMAL) : v;
       p.baseRule = '60'; if (p.propertyBase) p.propertyBase = up(p.propertyBase); for (const s of p.propertyBaseByYear || []) s.value = up(s.value);

@@ -6,7 +6,7 @@ const HP = TaxPensionHouse;
 let tries = [], tryItems = [], picked0 = null, resNoTry = null, hv = null, draft = null, houseTool = null, toolShown = null;
 const tryKey = () => isSample ? 'tp_try_sample' : isOwn ? 'tp_try_own' : 'tp_try';
 const TRY = { down: ['📦', '집 줄이기'], sell: ['📦', '집 팔고 전세'], gift: ['🎁', '자녀에게 주기'] };
-const ageWord = (r) => r.summary.depletionAge === null ? `${profile.assume.horizonAge}세 넘게` : `${r.summary.depletionAge}세까지`;
+const ageWord = (r) => r.summary.depletionAge === null ? `${profile.assume.horizonAge}세까지` : `${r.summary.depletionAge}세까지`;
 const ageNum = (r) => r.summary.depletionAge === null ? profile.assume.horizonAge : r.summary.depletionAge;
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + eokMan(Math.abs(v));
 
@@ -27,7 +27,7 @@ function tryCard() {
   const say = (t) => { const i = tryItems.find(x => x.id === t.id); return !t.on ? ['빼 둔 상태예요', ''] : !i ? ['', ''] : !i.ok ? [i.reason, 'var(--red)'] : ['지금 셈에 들어 있어요', 'var(--okInk)']; };
   return `<div class="card hs-top"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="small">${on.length ? '넣어 본 일까지 더하면' : '원래 계획이에요'}</span><span class="hs-tag">넣어 본 일 ${on.length}개</span></div>
     ${on.length ? lifeRow('넣어 본 계획', res, 'var(--blue)') : ''}${lifeRow('원래 계획', resNoTry, '#9AA3AF')}<div class="pk-ax"><span>60세</span><span>${profile.assume.horizonAge}세</span></div>
-    ${on.length ? `<span class="small">${d ? `원래보다 ${Math.abs(d)}년 ${d > 0 ? '더 버텨요' : '빨리 떨어져요'}.` : '버티는 나이는 원래와 같아요.'} 바로 쓸 돈이 떨어지는 해: ${yrT(resNoTry.summary.cashShortYear)} → ${yrT(res.summary.cashShortYear)}</span>` : ''}</div>
+    ${on.length ? `<span class="small">${d ? `원래보다 ${Math.abs(d)}년 ${d > 0 ? '더 써요' : '빨리 떨어져요'}.` : '돈을 쓸 수 있는 나이는 원래와 같아요.'} 바로 쓸 돈이 떨어지는 해: ${yrT(resNoTry.summary.cashShortYear)} → ${yrT(res.summary.cashShortYear)}</span>` : ''}</div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>넣어 본 일</h2><span class="small">스위치로 넣고 빼요</span></div>
     ${tries.map(t => { const s = say(t); return `<div class="hs-item"><span aria-hidden="true">${TRY[t.id][0]}</span><button class="hs-open" data-tryopen="${t.id}"><b>${t.a.year}년 ${TRY[t.id][1]}</b><small${s[1] ? ` style="color:${s[1]};font-weight:700"` : ''}>${esc(s[0])}</small></button><button class="hs-sw" role="switch" aria-checked="${t.on}" aria-label="${t.a.year}년 ${TRY[t.id][1]} 넣고 빼기" data-tryflip="${t.id}"><i></i></button></div>`; }).join('')}
     <button class="chip" id="tryAll">모두 지우고 원래대로</button><span class="small">이 폰에서만 바뀌고 ${isSample ? '가짜 숫자' : '내 시트'}는 그대로예요.</span></div>`;
@@ -48,7 +48,7 @@ function renderHouse() {
   setTitle();
   document.getElementById('toolBox').classList.toggle('hidden', hv === 'down' || hv === 'sell' || hv === 'gift');
   if (!hv) { box.innerHTML = houseHome(h); bindHome(box); return; }
-  if (TOOL_VIEW[hv]) { box.innerHTML = toolView(h); bindBack(box); box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); const pk = box.querySelector('#hsPick'); if (pk) pk.onclick = () => openPick('hub'); const w = box.querySelector('#hsWhy'); if (w) w.onclick = () => { const r = firstHouseYear(); showWhy(r.why.taxHouse, `${r.year}년 · ${r.age}세`); };
+  if (TOOL_VIEW[hv]) { box.innerHTML = toolView(h); bindBack(box); box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); const pk = box.querySelector('#hsPick'); if (pk) pk.onclick = () => h ? openPick('one', 'home') : addHome(); const w = box.querySelector('#hsWhy'); if (w) w.onclick = () => { const r = firstHouseYear(); showWhy(r.why.taxHouse, `${r.year}년 · ${r.age}세`); };
     if (houseTool && hv !== 'buy' && toolShown !== hv) { toolShown = hv; houseTool.show(TOOL_VIEW[hv][1]); } return; }
   tryView(box, h);
 }
@@ -65,14 +65,14 @@ function houseHome(h) {
   return `<div class="ez-col">${houseTop()}
     <h3 class="ez-h">무슨 일이 생기나요? 하나만 눌러 보세요</h3><div class="ez-tiles">${tile('buy', '🏠', '집 사기', '해마다 세금')}${tile('sell', '📦', '팔고 전세로', '목돈이 생겨요', on('sell'))}${tile('rent', '🔑', '세주기', '월세 세금')}${tile('gift', '🎁', '자녀에게 주기', '미리 줄 때', on('gift'))}${tile('recv', '👵', '부모님께 받기', '받을 때 세금')}${tile('leave', '🌳', '물려주기', '떠난 뒤 세금')}</div>
     ${foot(profile.assume.inflation ? '집값은 물가만큼 오른다고 봤어요.' : '집값은 그대로라고 봤어요.')}
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>우리 집 앞으로</h3><span class="hs-tag ${it.length ? '' : 'ok'}">${it.length ? '넣어 본 일 ' + it.length + '개' : '내 계획에 있어요'}</span></div>
-    <div class="hs-line">${marks.map(m => `<span class="k${m[2]}"><i aria-hidden="true"></i><b>${m[0]}</b><small>${m[1]}</small></span>`).join('')}</div>${h ? '' : '<span class="small">지금 계획에는 집이 없어요. 위쪽 「내 상황」의 집에서 바꿀 수 있어요.</span>'}</div></div>`;
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>우리 집 앞으로</h3>${it.length ? `<span class="hs-tag">넣어 본 일 ${it.length}개</span>` : h ? '<span class="hs-tag ok">내 계획에 있어요</span>' : ''}</div>
+    <div class="hs-line">${marks.map(m => `<span class="k${m[2]}"><i aria-hidden="true"></i><b>${m[0]}</b><small>${m[1]}</small></span>`).join('')}</div>${h ? '' : `<span class="small">지금 계획에는 집이 없어요.</span><button class="chip" id="hsAdd">${isOwn ? '집 넣기' : '집 고르기'}</button>`}</div></div>`;
 }
-function bindHome(box) { box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); toolShown = null; bindHouseTop(); }
+function bindHome(box) { box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); toolShown = null; bindHouseTop(); on('hsAdd', addHome); }
 function toolView(h) {
   const k = hv, r = firstHouseYear(); let body = '';
-  if (k === 'buy') body = !h ? '<div class="card"><span class="small">지금 계획에는 집이 없어요. 「내 상황」의 집에서 고르면 여기에 나와요.</span><button class="chip" id="hsPick">내 상황 바꾸기</button></div>' : `<div class="card"><h2>집을 가지면 해마다</h2>${r ? `<div class="big num">재산세 ${man(r.taxHouse)}</div><span class="small">${r.year}년 기준이에요. 해마다 계산과 세금 합계에 들어 있어요.</span><button class="chip" id="hsWhy">어떻게 셈했나요 ⓘ</button>` : ''}
-      <span class="note">세금을 매길 때 쓰는 집값 ${eokMan(r ? r.propFull : 0)}으로 셈했어요. 혼자 내는 건보료도 같은 값을 써요.</span></div>
+  if (k === 'buy') body = !h ? `<div class="card"><span class="small">지금 계획에는 집이 없어요. 집을 넣으면 해마다 내는 세금이 여기에 나와요.</span><button class="chip" id="hsPick">${isOwn ? '집 넣기' : '집 고르기'}</button></div>` : `<div class="card"><h2>집을 가지면 해마다</h2>${r ? `<div class="big num">재산세 ${man(r.taxHouse)}</div><span class="small">${r.year}년 기준이에요. 해마다 계산과 세금 합계에 들어 있어요.</span><button class="chip" id="hsWhy">어떻게 셈했나요 ⓘ</button>` : ''}
+      <span class="note">세금을 매길 때 쓰는 집값 ${eokMan(r ? r.propFull : 0)}으로 셈했어요. 혼자 내는 건강보험료도 같은 값을 써요.</span></div>
     <div class="card"><h2>집 살 때 드는 돈</h2><span class="small">${h.plan ? `${h.year}년에 집값 ${eokMan(h.price)}과 부대비용 ${Math.round(h.extraRate * 1000) / 10}%가 나가는 것으로 이미 들어 있어요. 취득세는 이 부대비용 안에 있어서 따로 더하지 않아요.` : '이미 가진 집이라 살 때 드는 돈은 없어요.'}</span><button class="chip" id="hsPick">집값·명의·재산세 기준 바꾸기</button></div>`;
   else body = `<div class="card"><h2>${{ rent: '월세나 전세를 놓으면', recv: '부모님 재산을 받으면', leave: '집과 돈을 물려주면' }[k]}</h2><span class="small">${{
     rent: '월세에 붙는 세금을 아래에서 셈해 봐요. 집이 한 채이고 나라가 매긴 집값(공시가격)이 12억원 이하면 월세에는 세금이 없어요.',
@@ -84,13 +84,13 @@ function toolView(h) {
 // 넣기 전·후 나란히
 function sideCard(name, r, on, max) {
   const by = Number(profile.birth.slice(0, 4)), ys = [65, 70, 75, 80, 85, 90].map(a => r.rows.find(x => x.year === by + a)).filter(Boolean);
-  return `<div class="hs-side${on ? ' on' : ''}"><b>${name}</b><span class="num hs-age">${ageWord(r)}</span><small>돈이 버텨요</small>
+  return `<div class="hs-side${on ? ' on' : ''}"><b>${name}</b><span class="num hs-age">${ageWord(r)}</span><small>${r.summary.depletionAge === null ? '돈이 남아요' : '쓸 수 있어요'}</small>
     <div class="hs-bars" role="img" aria-label="${name}: ${ys.map(x => `${x.age}세 ${x.endTotal > 0 ? eok(x.endTotal) : '없음'}`).join(', ')}">${ys.map(x => `<i class="${x.endTotal > 0 ? '' : 'no'}" style="height:${x.endTotal > 0 ? Math.max(4, x.endTotal / max * 60).toFixed(0) : 3}px"></i>`).join('')}</div><div class="pk-ax"><span>${ys[0] ? ys[0].age : 65}세</span><span>${ys.length ? ys[ys.length - 1].age : 90}세</span></div>
     <small>바로 쓸 돈이 떨어지는 해 <b class="num">${yrT(r.summary.cashShortYear)}</b></small></div>`;
 }
 function tryView(box, h) {
   const isGift = hv === 'gift', p0 = picked0.profile, saved = tries.find(t => t.id === hv), y0 = nowYear();
-  if (!isGift && !h) { box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar('집 팔기·줄이기')}<div class="card"><span class="small">지금 계획에는 집이 없어서 줄이거나 팔 집이 없어요.</span></div></div>`; bindBack(box); return; }
+  if (!isGift && !h) { box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar('집 팔기·줄이기')}<div class="card"><span class="small">지금 계획에는 집이 없어서 줄이거나 팔 집이 없어요.</span><button class="chip" id="hsAdd">${isOwn ? '집 넣기' : '집 고르기'}</button></div></div>`; bindBack(box); document.getElementById('hsAdd').onclick = addHome; return; }
   const others = tries.filter(t => t.id !== hv && (isGift || t.id === 'gift')), before = P.run(E, withTries(p0, others).profile);
   // 집을 옮기면 주택연금을 빼므로, 주택연금이 없을 때 현금이 모자라기 바로 앞 해를 처음 값으로 권함
   const bare = isGift ? null : P.run(E, { ...withTries(p0, others).profile, housing: null }, { quiet: true }).summary.cashShortYear;
@@ -110,15 +110,14 @@ function tryView(box, h) {
       <h3>그때까지 집값은</h3>${seg('grow', [['cpi', '물가만큼 올라요'], ['flat', '그대로예요']])}${hv === 'down' && p0.housing ? '<h3>작은 집으로 주택연금은</h3>' + seg('hp', [[false, '안 받아요'], [true, '받아요']]) : ''}`;
   function seg0() { return `<div class="pk-seg" role="group" aria-label="어떻게 할까요"><button aria-pressed="${hv === 'down'}" data-kind="down">줄여서 이사</button><button aria-pressed="${hv === 'sell'}" data-kind="sell">팔고 전세로</button></div>`; }
   let out = '';
-  if (!it.ok) out = `<div class="card"><span class="note">${esc(it.reason)}</span></div>`;
-  else {
+  if (it.ok) {
     const chg = (e, t, s, v, c) => `<div class="hs-chg"><span aria-hidden="true">${e}</span><div><b>${t}</b><small>${s}</small></div><b class="num" style="color:${c || 'var(--sub)'}">${v}</b></div>`, good = 'var(--okInk)', bad = 'var(--red)';
     const cy = Math.min(it.year + 2, after.rows[after.rows.length - 1].year), ra = after.rows.find(r => r.year === cy), rb = before.rows.find(r => r.year === cy), dt = (ra.taxHouse + ra.health) - (rb.taxHouse + rb.health);
     const list = isGift ? [chg('🎁', '나가는 돈', it.old ? `${it.old.year}년 큰돈 ${eokMan(it.old.amount)} 대신이에요` : '큰돈에 새로 더했어요', '−' + eokMan(it.amount + it.extra), bad),
         chg('🧾', '증여세', it.tax ? (it.payer === 'me' ? '내가 대신 내서 내 돈에서 나가요' : '자녀가 내서 내 돈은 안 줄어요') : '공제 안쪽이라 없어요', it.tax ? man(it.tax) : '0원')]
       : [chg('📦', it.cash >= 0 ? '한 번 들어오는 돈' : '한 번 더 드는 돈', `세금·비용·${it.id === 'sell' ? '전세금' : '새 집값'}을 뺀 돈`, signed(it.cash), it.cash >= 0 ? good : bad),
         chg('🧾', '집 파는 세금', it.taxWhy, it.tax ? man(it.tax) : '0원', it.tax ? bad : ''),
-        chg('🏠', '해마다 재산세·건보료', rb.dependent && ra.dependent === false ? `이자가 늘어 ${cy}년엔 배우자 건보에서 빠져요` : `${cy}년에 견준 값이에요`, dt ? (dt > 0 ? '+' : '−') + man(Math.abs(dt)) : '같아요', dt < 0 ? good : dt > 0 ? bad : ''),
+        chg('🏠', '해마다 재산세·건강보험료', rb.dependent && ra.dependent === false ? `이자가 늘어 ${cy}년엔 배우자 건강보험에서 빠져요` : `${cy}년에 견준 값이에요`, dt ? (dt > 0 ? '+' : '−') + man(Math.abs(dt)) : '같아요', dt < 0 ? good : dt > 0 ? bad : ''),
         ...(it.hp ? [chg('🏦', '주택연금', it.hp.off ? '집 한 채를 두 번 안 써요' : `${it.hp.from}년부터 작은 집만큼`, it.hp.off ? '저절로 뺌' : '월 ' + man(it.hp.monthly))] : [])];
     const mx = Math.max(1, ...[before, after].flatMap(r => r.rows.filter(z => z.age >= 65 && z.age <= 90).map(z => z.endTotal)));
     out = on ? `<div class="note ok" role="status"><b>노후 계획에 넣어 봤어요.</b> ${isSample ? '가짜 숫자' : '내 시트'}는 안 바뀌어요.</div>
@@ -128,7 +127,7 @@ function tryView(box, h) {
       : `<div class="card"><div>${list.slice(0, 2).join('')}</div><button class="chip" id="tryWhy">어떻게 셈했나요 ⓘ</button></div>`;
   }
   const keep = window.scrollY;
-  box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar(isGift ? '자녀에게 주기' : '집 팔기·줄이기')}<div class="pk-in hs-ctl">${ctl}</div>${on && it.ok ? '' : `<button class="primary" id="tryGo" ${it.ok ? '' : 'disabled style="opacity:.45"'}><span>내 노후 계획에 넣어 보기</span><span aria-hidden="true">›</span></button>`}${out}</div>`;
+  box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar(isGift ? '자녀에게 주기' : '집 팔기·줄이기')}<div class="pk-in hs-ctl">${ctl}</div>${it.ok ? '' : `<p class="note warn" style="margin:0">${esc(it.reason)}</p>`}${on && it.ok ? '' : `<button class="primary try" id="tryGo" ${it.ok ? '' : 'disabled style="opacity:.45"'}><span>내 노후 계획에 넣어 보기</span><span aria-hidden="true">›</span></button>`}${out}</div>`;
   bindBack(box);
   const change = (k, v) => { draft = { ...draft, [k]: v }; if (on) setTry({ id: hv, on: true, a: draft }); else renderHouse(); window.scrollTo(0, window.scrollY || keep); };
   box.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { const k = b.dataset.tk, v = JSON.parse(b.dataset.tv), l = k === 'from' && lines.find(x => x.year === v); if (l && a.from !== v) draft = { ...draft, amount: l.amount, year: Math.max(lo, l.year) }; change(k, v); });   // 큰돈 줄을 고르면 그 금액·해에서 시작

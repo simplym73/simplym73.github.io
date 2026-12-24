@@ -11,9 +11,11 @@
   const RULE = { infl: 0.02, ret: 0.03, less: 0.15, less75: 0.25, quit: 60, from: 28, gross: 1.2, official: 0.69, highLine: 55000000, psYears: 15 };
   // 답의 칸과 받아 주는 범위. 옮긴 파일을 읽을 때도 이 칸만, 이 범위만 받는다
   const F = { by: ['n', 1936, 2010], job: ['s', ['work', 'self', 'done']], pay: ['n', 0, 1e8], high: ['s', [true, false, null]], assets: ['n', 0, 1e11], living: ['n', 1e5, 1e8], np: ['n?', 0, 1e7], ps: ['n', 0, 1e10],
-    quit: ['n?', 40, 80], sev: ['n?', 0, 1e10], spouse: ['s', ['none', 'work', 'dep', 'regional', null]], spouseUntil: ['n?', 2026, 2100], home: ['n?', 0, 1e11] };
+    quit: ['n?', 40, 80], sev: ['n?', 0, 1e10], spouse: ['s', ['none', 'work', 'dep', 'regional', null]], spouseUntil: ['n?', 2026, 2100], home: ['n?', 0, 1e11],
+    who: ['s', ['me', 'mom', 'dad', 'try']], spousePay: ['n?', 0, 1e8], endPay: ['n?', 0, 1e8], endUntil: ['n?', 2026, 2100] };
+  const SOFT = ['pay', 'assets', 'living', 'ps'];   // 앱이 먼저 골라 둔 값. 손대지 않으면 「어림」으로 셈(26.12.24, 판 1.1)
   const NEED = ['by', 'job', 'pay', 'assets', 'living', 'ps'];
-  const START = { by: null, job: 'work', pay: 3000000, high: null, assets: 30000000, living: 2000000, np: null, ps: 0, quit: null, sev: null, spouse: null, spouseUntil: null, home: null };
+  const START = { by: null, job: 'work', pay: 3000000, high: null, assets: 30000000, living: 2000000, np: null, ps: 0, quit: null, sev: null, spouse: null, spouseUntil: null, home: null, who: 'me', spousePay: null, endPay: null, endUntil: null };
 
   function clean(o) {
     if (!o || typeof o !== 'object') return null;
@@ -24,6 +26,7 @@
       else if (v === null) { if (t !== 'n?') return null; r[k] = null; }
       else { if (typeof v !== 'number' || !Number.isFinite(v) || v < a || v > b) return null; r[k] = Math.round(v); }
     }
+    r.soft = Array.isArray(o.soft) ? SOFT.filter(k => o.soft.includes(k)) : [];   // 옛 판에서 넣은 답에는 없음 → 모두 내가 넣은 것으로 둠
     return NEED.some(k => r[k] === null) ? null : r;
   }
   const dateOk = (d) => typeof d === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d);
@@ -48,7 +51,7 @@
     const g = guess(a, E, at), { Y, R } = g, by = a.by, done = a.job === 'done', w = {};
     if (!done) for (let y = Y; y <= R; y++) w[y] = Math.round(a.pay * 12 * Math.pow(1 + RULE.infl, y - Y));
     const sev = a.sev ?? g.sev, np = a.np ?? g.np, npAge = E.npStartAge(by, `${Math.max(by + 60, 2026)}-01-01`).age;
-    const official = a.home ? a.home * RULE.official : 0, until = a.spouse === 'work' ? (a.spouseUntil ?? by + 65) : null;
+    const official = a.home ? a.home * RULE.official : 0, until = a.spouse === 'work' ? (a.spouseUntil ?? by + 65) : null, soft = (k) => a.soft.includes(k);
     const profile = {
       src: 'own', birth: `${by}-07-01`, startYear: Y, asOf: at, livingBaseYear: Y, wageNet: w, wageIndexed: Y,
       retire: { mid: null, final: { date: `${R}-12-31`, start: `${g.join}-01-01`, amount: sev, toIRP: false, ...(a.sev === null ? { indexed: true } : {}) }, irpYears: 10, serviceStart: `${g.join}-01-01`, avgMonthly: Math.round(g.gross), peakRates: [] },
@@ -59,18 +62,24 @@
       spouseInsured: a.spouse === 'work', spouseInsuredUntil: until, spouse: a.spouse || 'none', deposit: 0,
       assume: { returnRate: RULE.ret, returnNet: true, houseTax: true, dropAfterRetire: RULE.less, dropAfter75: RULE.less75, horizonAge: 100, warnAge: 90, inflation: RULE.infl },
       ...(a.home ? { homeNow: { price: a.home, cost: a.home, since: Y - 10, extraRate: 0.03 } } : {}),
+      ...(until && a.spousePay ? { spouseWage: { monthly: a.spousePay, until, baseYear: Y } } : {}), ...(a.endPay && a.endUntil ? { ending: { monthly: a.endPay, until: a.endUntil } } : {}),
     };
     if (a.sev === null && a.job !== 'work') profile.retire.final.amount = 0;
-    const est = [];   // 안 넣어서 어림한 칸
+    const est = [], guessTxt = '아직 안 골라서 앱이 먼저 골라 둔 금액으로 셈했어요', payName = a.job === 'self' ? '버는 돈' : '월급';   // 안 넣어서 어림한 칸
+    if (!done && soft('pay')) est.push({ k: 'pay', icon: '💵', name: payName, val: `월 ${mw(a.pay)}`, how: guessTxt });
+    if (soft('assets')) est.push({ k: 'assets', icon: '🐖', name: '모아 둔 돈', val: eokMan(a.assets), how: guessTxt });
+    if (soft('living')) est.push({ k: 'living', icon: '🍚', name: '생활비', val: `월 ${mw(a.living)}`, how: guessTxt });
+    if (soft('ps')) est.push({ k: 'ps', icon: '🏦', name: '연금통장', val: a.ps ? eokMan(a.ps) : '없음', how: guessTxt });
     if (a.job === 'work' && a.sev === null) est.push({ k: 'sev', icon: '💼', name: '퇴직금', val: eokMan(g.sev), how: `세금 떼기 전 월급을 손에 쥐는 월급의 ${RULE.gross}배로 보고, ${g.join}년부터 ${R}년까지 ${g.sevYears}년을 다닌 것으로 셈했어요` });
     if (!done && a.quit === null) est.push({ k: 'quit', icon: '🗓️', name: '그만두는 때', val: `${g.quit}세`, how: '회사 정년은 법으로 60세부터라서 60세로 봤어요' });
     if (a.np === null) est.push({ k: 'np', icon: '🪙', name: '국민연금', val: `월 ${mw(g.np)}`, how: `${g.npFrom}년부터 ${Math.round(g.months / 12)}년 동안 ${done ? '가입자 평균 월급으로' : '지금 월급으로'} 보험료를 낸 것으로 셈했어요. 지금 돈 기준이에요` });
-    if (a.spouse === null) est.push({ k: 'spouse', icon: '💑', name: '배우자', val: '없음', how: '배우자가 직장에 다니면 건보료가 줄 수 있어요' });
-    if (a.home === null) est.push({ k: 'home', icon: '🏠', name: '집', val: '안 넣음', how: '집이 있으면 집 세금과 건보료가 더해져요' });
-    const mine = [['by', '태어난 해', `${by}년`], ...(done ? [] : [['pay', a.job === 'self' ? '버는 돈' : '월급', `월 ${mw(a.pay)}`]]), ['assets', '모아 둔 돈', eokMan(a.assets)], ['living', '생활비', `월 ${mw(a.living)}`], ['ps', '연금통장', a.ps ? eokMan(a.ps) : '없음'],
+    if (a.spouse === null) est.push({ k: 'spouse', icon: '💑', name: '배우자', val: '없음', how: '배우자가 직장에 다니면 건강보험료가 줄 수 있어요' });
+    if (a.home === null) est.push({ k: 'home', icon: '🏠', name: '집', val: '안 넣음', how: '집이 있으면 집 세금과 건강보험료가 더해져요' });
+    const mine = [['by', '태어난 해', `${by}년`], ...(done || soft('pay') ? [] : [['pay', payName, `월 ${mw(a.pay)}`]]), ...(soft('assets') ? [] : [['assets', '모아 둔 돈', eokMan(a.assets)]]), ...(soft('living') ? [] : [['living', '생활비', `월 ${mw(a.living)}`]]),
+      ...(a.endPay && a.endUntil ? [['living', '언젠가 끝나는 돈', `월 ${mw(a.endPay)} · ${a.endUntil}년까지`]] : []), ...(soft('ps') ? [] : [['ps', '연금통장', a.ps ? eokMan(a.ps) : '없음']]),
       ...(a.quit !== null && !done ? [['quit', '그만두는 때', `${g.quit}세`]] : []), ...(a.sev !== null && a.job === 'work' ? [['sev', '퇴직금', a.sev ? eokMan(a.sev) : '없음']] : []), ...(a.np !== null ? [['np', '국민연금', a.np ? `월 ${mw(a.np)}` : '없음']] : []),
-      ...(a.spouse !== null ? [['spouse', '배우자', { none: '없음', work: '직장에 다님', dep: '내 건보에 있음', regional: '건보료 따로 냄' }[a.spouse]]] : []), ...(a.home !== null ? [['home', '집', a.home ? eokMan(a.home) : '없음']] : [])].map(([k, name, val]) => ({ k, name, val }));
-    const assumed = ['연금저축은 그만둔 다음 해부터(55세 뒤) 15년에 나눠 꺼내요', '퇴직금은 한 번에 받아요. 나눠 받는 방법은 「꺼내기」에서 볼 수 있어요', ...(a.home ? [`세금을 매기는 집값은 시세의 ${Math.round(RULE.official * 100)}%예요`, '집은 10년 전에 샀고, 산 값은 지금 값과 같아요'] : []), ...(a.job === 'self' ? ['가게나 프리랜서의 세금과 건보료는 따로 안 셈해요. 다 내고 남는 돈을 넣은 것으로 봐요'] : [])];
+      ...(a.spouse !== null ? [['spouse', '배우자', { none: '없음', work: a.spousePay ? `직장에 다님 · 월 ${mw(a.spousePay)}` : '직장에 다님', dep: '내 건강보험에 있음', regional: '건강보험료 따로 냄' }[a.spouse]]] : []), ...(a.home !== null ? [['home', '집', a.home ? eokMan(a.home) : '없음']] : [])].map(([k, name, val]) => ({ k, name, val }));
+    const assumed = [...(a.ps ? ['연금저축은 그만둔 다음 해부터(55세 뒤) 15년에 나눠 꺼내요'] : []), '퇴직금은 한 번에 받아요. 나눠 받는 방법은 「연금」에서 볼 수 있어요', ...(a.home ? [`세금을 매기는 집값은 시세의 ${Math.round(RULE.official * 100)}%예요`, '집은 10년 전에 샀고, 산 값은 지금 값과 같아요'] : []), ...(a.job === 'self' ? ['가게나 프리랜서의 세금과 건강보험료는 따로 안 셈해요. 다 내고 남는 돈을 넣은 것으로 봐요'] : [])];
     const why = a.job === 'work' ? [{ id: 'retire_final', title: '그만둘 때 퇴직금', value: sev, rule: '근로자퇴직급여 보장법 제8조① 계속근로 1년에 30일분 평균임금',
       assume: a.sev === null ? ['세금 떼기 전 월급은 손에 쥐는 월급의 1.2배예요', '월급은 해마다 물가만큼 올라요', `${RULE.from}세부터 한 회사에 계속 다녀요`] : ['넣은 금액 그대로 받아요. 물가가 올라도 안 바꿔요'],
       formula: a.sev === null ? `지금 월급 ${mw(a.pay)} × ${RULE.gross} × (1 + 물가 ${RULE.infl * 100}%)^${Math.max(0, R - Y)}년 × 다닌 햇수 ${g.sevYears}년 = ${mw(sev)}(100만원 단위로 둥글게)` : `내가 넣은 금액 ${mw(sev)}`, source: '내가 넣은 숫자' }] : [];
@@ -94,5 +103,5 @@
     const a = clean(j.own.a); if (!a || !dateOk(j.own.at)) return { error: '파일이 망가졌거나 값이 이상해서 안 가져왔어요.' };
     return { own: { a, at: j.own.at }, picks: cleanPicks(j.picks, GROUP), tries: cleanTries(j.tries, ids), savedAt: dateOk(j.savedAt) ? j.savedAt : null };
   }
-  return { RULE, START, clean, dateOk, guess, build, toFile, fromFile, cleanPicks, cleanTries };
+  return { RULE, START, SOFT, clean, dateOk, guess, build, toFile, fromFile, cleanPicks, cleanTries };
 });

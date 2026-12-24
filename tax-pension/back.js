@@ -1,0 +1,41 @@
+/* 세금·연금 미리 준비 앱 — 휴대폰 뒤로 가기 (26.12.24, 판 1.1)
+ * 뒤로 가기를 누르면 앱이 닫히지 않고 한 겹씩 닫힌다: 작은 창 → 질문·내 숫자 → 탭 안의 화면 → 요약.
+ * 지금 몇 겹이 열려 있는지(depth)만 세고, 브라우저 기록의 칸 수를 거기에 맞춘다. 요약에서 한 번 더 누르면 앱에서 나간다.
+ */
+'use strict';
+const Back = (() => {
+  let idx = 0, busy = false, timer = 0;
+  const seen = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+  const dlg = () => { const d = document.getElementById('whyDlg'); return !!d && (d.open || d.hasAttribute('open')); };
+  const depth = () => (dlg() ? 1 : 0) + (seen('intro') && introAgain ? 1 : 0) + (seen('own') ? ownDepth() : 0) + (seen('pick') ? PickUI.depth() : 0)
+    + ((currentTab === '2' && wv) || (currentTab === '4' && hv) ? 1 : 0) + (currentTab !== '0' ? 1 : 0);
+  function one() {
+    if (dlg()) return closeSheet();
+    if (seen('intro') && introAgain) return document.getElementById('introGo').click();
+    if (seen('own')) return ownBack();
+    if (seen('pick')) return PickUI.back();
+    if (currentTab === '2' && wv) return openTake(null);
+    if (currentTab === '4' && hv) return openHouse(null);
+    if (currentTab !== '0') return switchTab('0');
+  }
+  const free = () => { busy = false; clearTimeout(timer); };
+  function sync() {
+    if (busy) return; const d = depth();
+    if (d > idx) { while (idx < d) { idx++; try { history.pushState({ tpb: idx }, ''); } catch (e) {} } }
+    else if (d < idx) { const n = d - idx; idx = d; busy = true; timer = setTimeout(free, 600); history.go(n); }
+  }
+  function onPop(e) {
+    if (busy) { free(); return sync(); }
+    const to = (e.state && e.state.tpb) || 0; idx = to;
+    for (let i = 0; i < 12 && depth() > to; i++) { const b = depth(); one(); if (depth() >= b) break; }
+    sync();
+  }
+  function start() {
+    idx = (history.state && history.state.tpb) || 0;
+    window.addEventListener('popstate', onPop);
+    for (const t of ['click', 'change']) document.addEventListener(t, () => setTimeout(sync, 0));
+    document.getElementById('whyDlg').addEventListener('close', () => setTimeout(sync, 0));
+    sync();
+  }
+  return { start, sync, depth };
+})();
