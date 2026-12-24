@@ -1,4 +1,4 @@
-/* 세금·연금 미리 준비 앱 — 해마다 표·두 안 비교 v0.2 (26.12.22)
+/* 세금·연금 미리 준비 앱 — 해마다 표·두 안 비교 v0.3 (26.12.24: 국민연금을 해마다 물가만큼 올림, 숫자마다 「가정」을 따로 적음)
  * 입력(profile)은 사람 숫자, 세율·요율은 engine(basis.json)에서만 읽는다.
  * 「앱 가정」은 profile.assume 에 모아 두고 화면에 그대로 표시한다.
  */
@@ -20,6 +20,40 @@
   const SHEET = '정본 시트 「우리집 재무 기본값」';
   const basisSrc = (...ls) => { const ids = idsOf(...ls); return ids ? '앱 기준표(축 사전 「2-1 계산값」) ' + ids : SHEET; };
 
+  // ---------- 가정: 법이나 넣은 숫자가 아니라 앱이 앞날을 이렇게 본다고 정한 것 ----------
+  // 숫자 근거 팝업의 「가정」 칸(why.assume)과 설정의 가정 목록이 모두 이 함수 하나를 읽어 서로 어긋나지 않게 한다.
+  function assumptions(p) {
+    const A = p.assume, i = pct(A.inflation || 0), ret = pct(A.returnRate), own = p.src === 'own';
+    const f1 = A.dropAfterRetireFactor ?? (1 - A.dropAfterRetire), f2 = A.dropAfter75Factor ?? (1 - A.dropAfter75), less = (f) => Math.round((1 - f) * 100) + '%';
+    const o = {
+      infl: `물가는 해마다 ${i}씩 올라요`,
+      ret: `모아 둔 돈과 연금통장은 해마다 ${ret}씩 불어나요${A.returnNet ? '(세금 뗀 뒤)' : ''}`,
+      law: '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요',
+      living: `생활비는 물가만큼 오르고, 퇴직한 뒤에는 ${less(f1)}, 75세부터는 ${less(f2)} 덜 써요`,
+      wage: p.wageIndexed ? '월급은 해마다 물가만큼 올라요' : '월급은 적어 둔 금액 그대로예요. 해마다 오르는 몫은 안 넣었어요',
+      wageNet: '월급은 세금과 4대보험을 뗀 뒤 금액이라 세금을 다시 안 빼요',
+      np: p.np && p.np.baseYear ? `국민연금 월액은 ${p.np.baseYear}년 돈으로 본 값이라, 그해부터 해마다 물가만큼 올려요` : '국민연금 월액은 처음 받는 해의 금액으로 보고, 다음 해부터 해마다 물가만큼 올려요. 적힌 금액이 지금 돈 기준이면 실제로는 더 많아요',
+      npNet: '국민연금 월액은 세금을 뗀 뒤 금액이라 세금을 다시 안 빼요',
+      npShare: `받는 국민연금 가운데 세금을 매기는 몫은 ${pct((p.np && p.np.taxableShare) ?? 1)}예요`,
+      person: '세금을 셈할 때 나 한 사람 몫(150만원)만 빼 줘요. 가족 몫은 안 넣었어요',
+      fin: '모아 둔 돈이 불어난 몫은 모두 이자·배당이에요. 한 해 2천만원을 넘을 때 더 내는 세금은 표시만 해요',
+      spread: '연금통장은 해마다 비슷하게 나눠 꺼내요',
+      credit: '돌려받을 만큼 세금을 이미 냈다고 봐요. 낸 세금보다 많이 돌려받을 수는 없어요',
+      contrib: '연금통장에는 계획대로 해마다 넣어요',
+      sev: '퇴직금은 적힌 금액이나 지금 월급으로 어림한 값이고, 실제로는 그만둘 때 월급으로 정해져요',
+      big: '큰돈은 적어 둔 해에 적어 둔 금액 그대로 나가요. 물가만큼 올리지 않아요',
+      housing: '주택연금은 처음 정한 월 금액이 평생 그대로예요. 세금은 없어요',
+      legacy: '옛 개인연금은 계약대로 받고 세금이 없어요',
+      extra: '실업급여 같은 돈은 세금이 없어요',
+      prop: `집에 매기는 세금의 기준값은 해마다 ${(p.propertyBaseByYear || []).some(x => x.growth > 0) ? '물가만큼 올라요' : '그대로예요'}`,
+      house: '집은 한 채이고 직접 살아요. 2027년부터 1주택 낮은 재산세율이 이어지는지는 확인 전이라 보통 세율로 봤어요',
+      spouse: p.spouseInsuredUntil ? `배우자가 ${p.spouseInsuredUntil}년까지 직장 건강보험에 들어 있어요` : p.spouseInsured ? '배우자가 계속 직장 건강보험에 들어 있어요' : '배우자 직장 건강보험에 함께 못 올라요',
+      work: '일하는 동안 건강보험료는 월급에서 이미 빠졌어요',
+      horizon: `${A.horizonAge || 100}세까지 산다고 보고 셈해요`,
+    };
+    return o;
+  }
+
   // 잔액 기준일이 든 첫해는 기준일 다음 날부터 12월 31일까지만 셈한다(그 앞의 소득·지출은 잔액에 이미 들어 있음).
   // 기준일이 12월 31일이면 다음 해 1월 1일부터 한 해를 다 셈한다.
   function partOf(p) {
@@ -38,6 +72,7 @@
   function runAll(E, profileIn) {
     const p = clone(profileIn);
     const A = p.assume;                       // 앱 가정
+    const infl = A.inflation || 0, AS = quiet ? {} : assumptions(p), asm = (...ks) => quiet ? [] : [...new Set(ks.filter(Boolean))].map(k => AS[k]);
     const birthYear = yearOf(p.birth);
     const base = partOf(p), startYear = base ? base.startYear : p.startYear || 2026;
     const livingBase = p.livingBaseYear || startYear;   // 생활비 금액이 어느 해 물가인지(시작 해가 바뀌어도 그대로)
@@ -46,15 +81,20 @@
     const notes = [];
 
     // 국민연금 시작 해와 금액 (제61조·제62조·제63조)
-    const npAge = E.npStartAge(birthYear, `${birthYear + 60}-01-01`).age;
+    const npAge = E.npStartAge(birthYear, `${Math.max(birthYear + 60, 2008)}-01-01`).age;
     const early = p.np.earlyMonths || 0, defer = p.np.deferMonths || 0;
     const npBaseYear = birthYear + npAge;
     const npStartYear = p.np.forceStart || npBaseYear + Math.round((defer - early) / 12);
     const npFirstMonths = 12 - ((p.np.startMonth || 1) - 1);     // 시작 해에 받는 달 수
     const npRatio = E.npTimingRatio({ monthsEarly: early, monthsDeferred: defer, date: `${npStartYear}-01-01` }).ratio;
-    const npMonthly = Math.round(p.np.monthlyAtStart * npRatio);
-    const npAnnual = npMonthly * 12;
-    const npUsed = [E.npStartAge(birthYear, `${birthYear + 60}-01-01`).used,
+    // 해마다 1월에 전년도 물가만큼 조정(제51조②③, 공포·시행 2019.1.15). 받기를 미룬 동안에도 물가만큼 조정(제62조②)
+    // 월액이 어느 해 돈인지: 적혀 있으면 그해(np.baseYear), 없으면 제때 받기 시작하는 해의 금액으로 봄(앱 가정)
+    const npRef = p.np.baseYear || p.np.forceStart || npBaseYear;
+    const npMonthAt = (y) => Math.round(p.np.monthlyAtStart * npRatio * Math.pow(1 + infl, y - npRef));
+    const npMonthly = npMonthAt(npStartYear), npAnnual = npMonthly * 12;
+    const spouseNpAt = (y) => Math.round(p.spouseNp.monthly * Math.pow(1 + infl, y - (p.spouseNp.baseYear || p.spouseNp.startYear)));
+    const NP_CPI = '국민연금법 제51조②③(해마다 1월에 전년도 전국소비자물가변동률만큼 조정, 공포·시행 19.01.15)' + (defer ? ' · 제62조②(미룬 동안에도 조정)' : '');
+    const npUsed = [E.npStartAge(birthYear, `${Math.max(birthYear + 60, 2008)}-01-01`).used,
       E.npTimingRatio({ monthsEarly: early, monthsDeferred: defer, date: `${npStartYear}-01-01` }).used];
 
     // 한도 셈 햇수(연금수령연차): 처음 꺼낼 수 있게 된 해가 1년차, 2013.3.1 전 가입 계좌는 6년차(시행령 제40조의2④)
@@ -97,7 +137,7 @@
       }
       return { refund, creditedUsed, parts, used };
     };
-    const refundWhy = (r) => ({ title: '세액공제 돌려받음', rule: lawsOf(r.used), formula: r.parts.join('\n') + `\n다음 해에 ${won(r.refund)} 돌려받아요`, source: basisSrc(r.used) });
+    const refundWhy = (r) => ({ title: '세액공제 돌려받음', rule: lawsOf(r.used), assume: asm('contrib', 'credit', 'law'), formula: r.parts.join('\n') + `\n다음 해에 ${won(r.refund)} 돌려받아요`, source: basisSrc(r.used) });
     let refundNext = 0, refundWhyNext = null;
     // 잔액이 2월 전 값이면 지난해 넣은 돈의 환급은 아직 안 들어온 것으로 봄
     if (p.asOf && p.asOf < `${startYear}-03-01`) { const r = refundOf(startYear - 1); if (r.refund) { refundNext = r.refund; refundWhyNext = refundWhy(r); } }
@@ -123,7 +163,7 @@
       if (pw) row.wage = pw.monthly * 12;
       const working = row.wage > 0, wageYear = row.wage;
       row.wage = cut(row.wage);
-      if (row.wage) why.wage = { title: '근로소득(세후)', rule: '앱 가정: 월급은 세금·4대보험을 뗀 뒤 금액으로 받아 세금을 다시 셈하지 않아요.',
+      if (row.wage) why.wage = { title: '근로소득(세후)', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: pw ? ['퇴직한 뒤에도 직장에 다니며 세금과 4대보험을 뗀 월급을 받아요'] : asm('wageNet', 'wage', p.wageIndexed && 'infl'),
         formula: pw ? `은퇴 뒤 일해서 월 ${won(pw.monthly)}(세후) × 12개월${pt} = ${won(row.wage)}` : part ? (p.wageWhy && p.wageWhy[year] ? p.wageWhy[year] + '\n' : '') + `한 해 근로소득(세후) ${won(wageYear)}${pt} = ${won(row.wage)}\n${part.month}월 ${part.day}일 전에 받은 월급은 금융자산 잔액에 이미 들어 있어요.` : (p.wageWhy && p.wageWhy[year]) || `${year}년 근로소득(세후) = ${won(row.wage)}`, source: pw ? '「내 상황」에서 고른 값' : SHEET + ' 근로소득 줄' };
 
       // 퇴직금: 일시금 또는 IRP(60일 안에 옮기면 세금을 미룸, 제146조②2호)
@@ -138,14 +178,14 @@
           row.notes.push((re.key === 'mid' ? '중간정산금' : '퇴직금') + '을 60일 안에 IRP로 옮겨 세금을 미뤄요');
         } else { row.lump += re.ev.amount; row.taxRetire += re.t.total; }
         const t = re.t, nm = re.key === 'mid' ? '중간정산금' : '퇴직금';
-        const tx = { title: nm + ' 퇴직소득세', rule: lawsOf(t.used),
+        const tx = { title: nm + ' 퇴직소득세', rule: lawsOf(t.used), assume: asm('sev', 'law'),
           formula: `근속 ${t.years}년 → 근속연수공제 ${won(t.svcDed)}\n(${nm} ${won(re.ev.amount)} − 근속연수공제) ÷ ${t.years}년 × ${E.pick('RT_CONV_MULT', date).rows[0].rate} = 환산급여 ${won(t.conv)}\n환산급여 − 환산급여공제 ${won(t.convDed)} = 과세표준 ${won(t.base)}\n과세표준 × 기본세율 ÷ 12 × ${t.years}년 = 소득세 ${won(t.tax)}\n지방소득세 ${won(t.localTax)} → 합계 ${won(t.total)}` +
             (re.ev.toIRP ? '\nIRP로 옮겨 이 세금은 지금 안 내고, 연금으로 꺼낼 때 깎아서 내요.' : ''),
           source: basisSrc(t.used) + ' · 금액은 ' + SHEET + ' 퇴직금 줄' };
         // 중간정산과 퇴직이 같은 해면 두 근거를 이어 붙임
         const join = (k, w) => { why[k] = why[k] ? { ...w, title: why[k].title + ' · ' + w.title, formula: why[k].formula + '\n\n' + w.formula } : w; };
         if (re.ev.toIRP) join('taxRetireDeferred', tx);
-        else { join('taxRetire', tx); join('lump', { title: nm + ' 일시금', rule: '근로자퇴직급여 보장법 제8조(퇴직금 = 30일분 평균임금 × 근속연수)',
+        else { join('taxRetire', tx); join('lump', { title: nm + ' 일시금', rule: '근로자퇴직급여 보장법 제8조(퇴직금 = 30일분 평균임금 × 근속연수)', assume: asm('sev'),
           formula: `${nm} ${won(re.ev.amount)}을 한꺼번에 받아요`, source: SHEET + ' 퇴직금 줄' }); }
       }
 
@@ -167,7 +207,7 @@
           refundParts.push(`ISA에서 옮긴 ${won(p.transfer.amount)} 중 ${won(tr.more)} × ${pct(tr.rate)} × (1 + 지방소득세 ${pct(tr.loc)})`); refundUsed = refundUsed.concat(tr.used); }
       }
       if (contribParts.length) {
-        why.contrib = { title: '연금계좌에 넣음', rule: '소득세법 제59조의3(연금계좌 세액공제)', formula: contribParts.join('\n') + `\n합계 ${won(row.contrib)}`, source: SHEET + ' 연금계좌 넣기 줄' };
+        why.contrib = { title: '연금계좌에 넣음', rule: '소득세법 제59조의3(연금계좌 세액공제)', assume: asm('contrib'), formula: contribParts.join('\n') + `\n합계 ${won(row.contrib)}`, source: SHEET + ' 연금계좌 넣기 줄' };
       }
       if (refundNext > 0) refundWhyNext = refundWhy({ refund: refundNext, parts: refundParts, used: refundUsed });
 
@@ -223,7 +263,7 @@
           deferredRetTax: a.deferredRetTax, deferredRetIncome: a.deferredRetIncome, nth: a.paidYears + (paid ? 0 : 1), open, limitYear: ly,
           limitLeft: !open ? 0 : paid ? a.atPay.limitLeft : E.pensionLimit(a.balance, ly, `${year}-01-01`).limit };
       }
-      if (row.privatePension) why.privatePension = { title: '연금계좌에서 꺼냄', rule: lawsOf(payUsed) + ' (연금수령한도)',
+      if (row.privatePension) why.privatePension = { title: '연금계좌에서 꺼냄', rule: lawsOf(payUsed) + ' (연금수령한도)', assume: asm('spread', 'ret', 'law'),
         formula: payParts.join('\n') + `\n합계 ${won(row.privatePension)}`, source: basisSrc(payUsed) + ' · 잔액은 ' + SHEET + ' 연금계좌 줄' };
       // 아직 꺼내기 전인 계좌도 해마다 불어남
       for (const a of accounts) if (!pays.some(x => x.id === a.id) && a.balance > 0) {
@@ -235,32 +275,34 @@
         for (const s of p.legacy.segments || []) if (year >= s.from && year <= s.to)
           row.legacy += part ? Math.round(s.annual * share(year === s.from ? s.fromMonth : 1)) : year === s.from && s.fromMonth > 1 ? Math.round(s.annual * (13 - s.fromMonth) / 12) : s.annual;
         for (const x of p.legacy.extras || []) if (x.year === year) row.legacy += x.amount;
-        if (row.legacy) why.legacy = { title: '옛 개인연금', rule: '앱 가정: 세금 없는 옛 개인연금으로 봐요(계약 조건은 보험사 안내 기준).',
+        if (row.legacy) why.legacy = { title: '옛 개인연금', rule: '옛 조세특례제한법 제86조②(연금으로 받으면 소득세 없음)', assume: asm('legacy'),
           formula: `${year}년 받을 금액 ${won(row.legacy)}` + ((p.legacy.segments || []).some(s => s.from === year && s.fromMonth > 1) ? ' (첫해는 받는 달 수만큼만)' : '') + (part ? ` (남은 ${part.days}일치만)` : ''), source: SHEET + ' 개인연금 줄' };
       }
       // 국민연금(본인), 배우자 국민연금
       if (year === npStartYear) row.np = npMonthly * (defer || early ? 12 : npFirstMonths);
-      else if (year > npStartYear) row.np = npAnnual;
+      else if (year > npStartYear) row.np = npMonthAt(year) * 12;
       const npYear = row.np;                                   // 건보·세금 문턱은 한 해 금액으로 봄
-      if (part && row.np) row.np = Math.round(npAnnual * share(year === npStartYear && !(defer || early) ? p.np.startMonth || 1 : 1));
-      if (row.np) why.np = { title: '국민연금', rule: lawsOf(npUsed, p.np.cut ? p.np.cut.used : []) || '국민연금법 제61조(노령연금)',
-        formula: (p.np.cut ? p.np.cut.formula + '\n' : '') + (npRatio !== 1 ? `시작 월액 ${won(p.np.monthlyAtStart)} × ${npRatio}(${early ? '일찍' : '늦게'} 받기) = ` : '') + (part ? `연 ${won(npYear)} 가운데 남은 ${part.days}일치 = ${won(row.np)}` : `월 ${won(npMonthly)} × ${Math.round(row.np / npMonthly)}개월 = ${won(row.np)}`),
+      if (part && row.np) row.np = Math.round(npMonthAt(year) * 12 * share(year === npStartYear && !(defer || early) ? p.np.startMonth || 1 : 1));
+      if (row.np) why.np = { title: '국민연금', rule: (lawsOf(npUsed, p.np.cut ? p.np.cut.used : []) || '국민연금법 제61조(노령연금)') + '\n' + NP_CPI, assume: asm('np', 'infl', npRatio !== 1 && 'law'),
+        formula: (p.np.cut ? p.np.cut.formula + '\n' : '') + (npRatio !== 1 || year !== npRef ? `${npRef}년 월액 ${won(p.np.monthlyAtStart)}` + (npRatio !== 1 ? ` × ${npRatio}(${early ? '일찍' : '늦게'} 받기)` : '') + (year !== npRef ? ` × (1 + 물가 ${pct(infl)})^${year - npRef}년` : '') + ` = 월 ${won(npMonthAt(year))}\n` : '')
+          + (part ? `연 ${won(npYear)} 가운데 남은 ${part.days}일치 = ${won(row.np)}` : `월 ${won(npMonthAt(year))} × ${Math.round(row.np / npMonthAt(year))}개월 = ${won(row.np)}`),
         source: basisSrc(npUsed, p.np.cut ? p.np.cut.used : []) + ' · 월액은 ' + SHEET + ' 국민연금 줄' };
       if (p.spouseNp && year >= p.spouseNp.startYear)
-        row.spouseNp = part ? Math.round(p.spouseNp.monthly * 12 * share(year === p.spouseNp.startYear ? p.spouseNp.startMonth : 1)) : p.spouseNp.monthly * (year === p.spouseNp.startYear ? 12 - ((p.spouseNp.startMonth || 1) - 1) : 12);
+        row.spouseNp = part ? Math.round(spouseNpAt(year) * 12 * share(year === p.spouseNp.startYear ? p.spouseNp.startMonth : 1)) : spouseNpAt(year) * (year === p.spouseNp.startYear ? 12 - ((p.spouseNp.startMonth || 1) - 1) : 12);
       // 주택연금(앱 가정: 정본 계획값)
       if (p.housing && year >= p.housing.from) row.housing = cut(p.housing.monthly * 12);
-      if (row.spouseNp) why.spouseNp = { title: '배우자 국민연금', rule: '국민연금법 제61조(노령연금)', formula: `월 ${won(p.spouseNp.monthly)} × ${part ? '받는 기간(남은 ' + part.days + '일 안)' : Math.round(row.spouseNp / p.spouseNp.monthly) + '개월'} = ${won(row.spouseNp)}`, source: SHEET + ' 배우자 국민연금 줄' };
-      if (row.housing) why.housing = { title: '주택연금', rule: '앱 가정: 시트 계획값으로 받아요.', formula: `월 ${won(p.housing.monthly)} × 12개월${pt} = ${won(row.housing)}`, source: SHEET + ' 주택연금 줄' };
+      if (row.spouseNp) why.spouseNp = { title: '배우자 국민연금', rule: '국민연금법 제61조(노령연금)\n국민연금법 제51조②③(해마다 1월에 물가만큼 조정, 공포·시행 19.01.15)', assume: quiet ? [] : ['배우자 국민연금 월액은 처음 받는 해의 금액으로 보고, 다음 해부터 해마다 물가만큼 올려요', AS.infl],
+        formula: (year > p.spouseNp.startYear ? `처음 월액 ${won(p.spouseNp.monthly)} × (1 + 물가 ${pct(infl)})^${year - p.spouseNp.startYear}년 = 월 ${won(spouseNpAt(year))}\n` : '') + `월 ${won(spouseNpAt(year))} × ${part ? '받는 기간(남은 ' + part.days + '일 안)' : Math.round(row.spouseNp / spouseNpAt(year)) + '개월'} = ${won(row.spouseNp)}`, source: SHEET + ' 배우자 국민연금 줄' };
+      if (row.housing) why.housing = { title: '주택연금', rule: '법으로 셈하지 않고 적어 둔 계획 금액을 그대로 써요.', assume: asm('housing'), formula: `월 ${won(p.housing.monthly)} × 12개월${pt} = ${won(row.housing)}`, source: SHEET + ' 주택연금 줄' };
       // 세금 없는 소득(실업급여 등)
       row.extra = (p.extraIncome || []).filter(x => x.year === year).reduce((s, x) => s + x.amount, 0);
-      if (row.extra) why.extra = { title: '실업급여 등', rule: '앱 가정: 세금 없는 소득으로 봐요.', formula: `${year}년 ${won(row.extra)}`, source: SHEET + ' 그 밖의 소득 줄' };
+      if (row.extra) why.extra = { title: '실업급여 등', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: asm('extra'), formula: `${year}년 ${won(row.extra)}`, source: SHEET + ' 그 밖의 소득 줄' };
 
       // 세금: 국민연금 → 사적연금(1,500만원 판정, 분리·종합 비교)
       const npGross = p.np.isNet ? 0 : npYear;           // 정본 값이 세후면 국민연금 세금은 다시 안 셈(앱 가정)
       const publicTaxable = row.publicTaxable = Math.floor(npGross * (p.np.taxableShare ?? 1));
       if (npGross > 0) { const pt = E.publicPensionTax({ annualPension: npGross, taxableShare: p.np.taxableShare ?? 1, date }); row.taxPublic = cut(pt.total);
-        why.taxPublic = { title: '국민연금 세금', rule: lawsOf(pt.used), formula: `과세 대상 연금 ${won(pt.taxable)} − 연금소득공제 ${won(pt.pensionDeduction)} − 기본공제 = 과세표준 ${won(pt.base)}\n× 기본세율 = 소득세 ${won(pt.tax)} + 지방소득세 ${won(pt.localTax)} = ${won(pt.total)}` + (part ? ` × 남은 ${part.days}일 ÷ ${part.total}일 = ${won(row.taxPublic)}` : ''), source: basisSrc(pt.used) }; }
+        why.taxPublic = { title: '국민연금 세금', rule: lawsOf(pt.used), assume: asm('npShare', 'person', 'np', 'infl', 'law'), formula: `과세 대상 연금 ${won(pt.taxable)} − 연금소득공제 ${won(pt.pensionDeduction)} − 기본공제 = 과세표준 ${won(pt.base)}\n× 기본세율 = 소득세 ${won(pt.tax)} + 지방소득세 ${won(pt.localTax)} = ${won(pt.total)}` + (part ? ` × 남은 ${part.days}일 ÷ ${part.total}일 = ${won(row.taxPublic)}` : ''), source: basisSrc(pt.used) }; }
       if (creditedSum > 0) {
         // 첫해는 남은 날만큼 꺼내므로 한 해 금액으로 늘려 문턱·세율을 보고, 세금은 다시 남은 날만큼만
         const r = E.privatePensionTax({ age, date, credited: part ? Math.round(creditedSum / f0) : creditedSum, publicTaxable });
@@ -273,7 +315,7 @@
         defUsed = defUsed.concat(r.used);
       }
       row.taxPrivate += deferredTax + (row.taxLump || 0);
-      if (row.taxPrivate) why.taxPrivate = { title: '사적연금 세금', rule: lawsOf(defUsed) + (row.taxLump ? ' · 소득세법 시행령 제40조의2③⑤(한도를 넘기면 연금이 아님) · 제202조의2②(그때 퇴직소득세는 깎이지 않음)' : ''), formula: defParts.join('\n') + `\n합계 ${won(row.taxPrivate)}`, source: basisSrc(defUsed) };
+      if (row.taxPrivate) why.taxPrivate = { title: '사적연금 세금', assume: asm('spread', 'ret', 'law', 'person'), rule: lawsOf(defUsed) + (row.taxLump ? ' · 소득세법 시행령 제40조의2③⑤(한도를 넘기면 연금이 아님) · 제202조의2②(그때 퇴직소득세는 깎이지 않음)' : ''), formula: defParts.join('\n') + `\n합계 ${won(row.taxPrivate)}`, source: basisSrc(defUsed) };
 
       // 건보료: 일하는 동안은 직장(세후 월급에 들어 있음, 앱 가정), 그 뒤 배우자 피부양자 → 못 남으면 지역
       const propFull = propertyBaseAt(p, year);
@@ -286,7 +328,7 @@
         const H = houseLib(), since = p.house ? p.house.year : p.homeNow ? p.homeNow.since : startYear;
         const h = H.yearTax({ base: propFull, year, age, hold: year - since, normal: p.baseRule === '60', startMonth: part ? part.month : 1 });
         row.taxHouse = h.sum; row.house = h;
-        why.taxHouse = quiet ? null : { title: '집 세금(재산세)', rule: H.lawText('day', 'base', 'rate', 'city', 'jong') + (year >= 2027 ? '\n27년부터 1주택 낮은 세율이 이어지는지는 아직 확인 전이라 보통 세율로 셈했어요.' : ''),
+        why.taxHouse = quiet ? null : { title: '집 세금(재산세)', assume: asm('prop', 'infl', 'house', 'law'), rule: H.lawText('day', 'base', 'rate', 'city', 'jong') + (year >= 2027 ? '\n27년부터 1주택 낮은 세율이 이어지는지는 아직 확인 전이라 보통 세율로 셈했어요.' : ''),
           formula: `재산세 과세표준 ${won(h.base)}${p.baseRule === '60' ? ' (공시가격의 60%로 다시 본 값)' : ''}\n재산세 ${won(h.tax)}${h.low ? ' (26년분 1주택 낮은 세율)' : ''} + 지방교육세 20% ${won(h.edu)} + 도시지역분 0.14% ${won(h.city)} = 한 해 ${won(h.year)}\n7월과 9월에 절반씩 내요` + (part ? `. 올해는 ${part.month}월부터 셈해서 ${won(h.july + h.sept)}만 넣었어요` : '') +
             `\n종부세 ${won(h.jong)}` + (h.jong ? ' (농어촌특별세 포함)' : ` (공시가격이 ${won(h.jongLine)} 이하면 안 내요. 과세표준으로 거꾸로 셈한 공시가격은 약 ${won(h.official)})`) + (shareOf < 1 ? '\n공동명의여도 집 전체 재산세는 같아서 부부 몫을 합쳐 넣었어요.' : ''),
           source: SHEET + ' 재산 과세표준 줄(해마다 물가만큼 올림) · 세율은 앱 안 「집 세금」 표' };
@@ -298,17 +340,17 @@
       const fin = E.financialIncomeTax({ income: Math.max(0, gainYear), date: `${year}-12-31` });   // 문턱은 한 해 수익으로 봄
       if (part) { fin.tax = cut(fin.tax); fin.total = cut(fin.total); fin.local = fin.total - fin.tax; }
       row.taxFin = fin.total; row.finOverComp = fin.overComp; row.finHealth = fin.healthCounted;
-      if (row.taxFin) why.taxFin = { title: '이자·배당 세금', rule: lawsOf(fin.used) + ' (앱 가정: 계좌 밖 금융자산 수익을 모두 이자·배당으로 봄)',
+      if (row.taxFin) why.taxFin = { title: '이자·배당 세금', rule: lawsOf(fin.used), assume: asm('ret', 'fin', 'law'),
         formula: (A.returnNet ? `시트 수익률 ${pct(A.returnRate)}는 세금 뗀 뒤 값이에요. 세금 떼기 전으로 바꾸면 ${pct(rateG)}예요. 이렇게 세금을 한 번만 빼서, 손에 남는 수익은 ${pct(A.returnRate)} 그대로예요.\n` : '') + `${part ? '기준일' : '연초'} 계좌 밖 금융자산 ${won(assets)} × 수익률 ${pct(rateG)}${pt} = 수익 ${won(row.gain)}\n× ${pct(E.pick('FIN_WH_RATE', date).rows[0].rate)} = 소득세 ${won(fin.tax)} + 지방소득세 ${won(fin.local)} = ${won(fin.total)}` +
           (fin.overComp ? '\n연 2천만원을 넘어 종합과세 대상이에요(앱은 표시만)' : ''), source: basisSrc(fin.used) + ' · 수익률은 ' + SHEET + ' 수익률 줄' };
-      if (working) why.health = { title: '건보료 0원(직장)', rule: '앱 가정: 일하는 동안 직장 건보료는 세후 월급에서 이미 빠져 있어요.', formula: `세후 근로소득 ${won(row.wage)}에 들어 있어 따로 셈하지 않아요 → 0원`, source: SHEET + ' 근로소득 줄' };
+      if (working) why.health = { title: '건보료 0원(직장)', rule: '국민건강보험법 제69조④(직장가입자는 월급으로 보험료를 매김)', assume: asm('work'), formula: `세후 근로소득 ${won(row.wage)}에 들어 있어 따로 셈하지 않아요 → 0원`, source: SHEET + ' 근로소득 줄' };
       if (!working) {
         const spouseOk = p.spouseInsuredUntil ? year <= p.spouseInsuredUntil : !!p.spouseInsured;
         const dep = E.dependentCheck({ income: npYear + row.finHealth, propertyBase: myBase, date: `${year}-01-01` });
         row.dependent = dep.ok && spouseOk;
         row.dependentLight = spouseOk ? dep.light : 'red';
         row.dependentReason = spouseOk ? dep.reason : p.spouseReason || '배우자가 직장 건보가 아니에요';
-        if (row.dependent) why.health = { title: '건보료 0원(피부양자)', rule: '배우자 직장 건강보험의 피부양자로 남아 따로 내지 않아요.\n' + lawsOf(dep.used),
+        if (row.dependent) why.health = { title: '건보료 0원(피부양자)', rule: '배우자 직장 건강보험의 피부양자로 남아 따로 내지 않아요.\n' + lawsOf(dep.used), assume: asm('spouse', 'np', 'infl', 'ret', 'law'),
           formula: `피부양자 판정 소득: 공적연금 ${won(npYear)} + 금융소득(1천만원 넘을 때만) ${won(row.finHealth)} = ${won(npYear + row.finHealth)}\n소득 기준까지 남은 여유 ${won(dep.incomeRoom)}\n재산 과세표준 ${won(myBase)}${shareOf < 1 ? ' (공동명의 내 몫)' : ''}\n→ 피부양자 기준 안이라 0원`,
           source: basisSrc(dep.used) + ' · 배우자 직장 기간은 ' + SHEET + ' 배우자 건보 줄' };
         if (!row.dependent) {
@@ -317,7 +359,7 @@
             propertyBase: propBase, rentDeposit: rentDepositAt(p, year), date: `${year}-01-01` });
           if (prem.estimated) { row.healthEstimated = true; row.health = (prem.incomePremium + prem.ltc) * 12; } // 재산분은 추정이라 빼고 「추정」 표시
           else row.health = prem.total * 12;
-          why.health = { title: '건보료(지역가입자)', rule: '피부양자가 못 되는 까닭: ' + row.dependentReason + '\n' + lawsOf(dep.used, prem.used),
+          why.health = { title: '건보료(지역가입자)', rule: '피부양자가 못 되는 까닭: ' + row.dependentReason + '\n' + lawsOf(dep.used, prem.used), assume: asm('spouse', 'np', 'infl', 'ret', propBase > 0 && 'prop', 'law'),
             formula: `소득: 공적연금 ${won(npYear + spYear)} × ${pct(prem.r50)} + 금융소득 ${won(row.finHealth)} + 사적연금 ${won(ppYear)} × ${pct(prem.priv)} = ${won(prem.yearIncome)}\n소득분: ÷ 12 × ${pct(prem.rate)} = 월 ${won(prem.incomePremium)}\n` +
               (prem.propNet > 0 ? `재산분: ${prem.rentBase ? rentTxt(p, prem, year) : `재산 과세표준 ${won(propBase)}${row.propShared ? ' (공동명의 내 몫만)' : ''}`} − 공제 ${won(prem.propDed)} = ${won(prem.propNet)} → ${prem.propGrade}등급 ${prem.propPoints}점 × ${prem.ptWon}원 = 월 ${won(prem.propertyPremium)}\n` : `재산분: ${prem.rentBase ? rentTxt(p, prem, year) + `, 공제 ${won(prem.propDed)} 뒤 ` : '공제 뒤 '}0원\n`) +
               `장기요양: (소득분 + 재산분) × ${pct(prem.ltcRate)} = 월 ${won(prem.ltc)}\n월 합계 × 12 = ${won(row.health)}`,
@@ -327,9 +369,9 @@
           if (km > 0) {
             const k = E.keepPremium({ monthlyPay: p.keepHealth.monthlyPay, publicPension: npYear, otherIncome: row.finHealth, date: `${year}-01-01` });
             row.keepMonths = km; row.health = k.total * km + Math.round(row.health / 12 * (12 - km));
-            why.health = { title: '건보료(임의계속가입)', rule: lawsOf(k.used) + '\n장기요양은 깎기 전 보험료로 셈했어요(앱 가정).',
+            why.health = { title: '건보료(임의계속가입)', rule: lawsOf(k.used), assume: ['장기요양은 깎기 전 보험료로 셈했어요', '그만두기 전 월급은 퇴직금 셈에 쓴 월평균임금으로 봤어요', ...asm('law')],
               formula: `그만두기 전 월급 ${won(p.keepHealth.monthlyPay)} × ${pct(k.rate)} = ${won(k.full)} → ${pct(k.cut)} 깎아 월 ${won(k.pay)}` + (k.extra ? `\n다른 소득이 연 ${won(k.line)}을 넘은 몫 ${won(k.over)} → 월 ${won(k.extra)}` : '') +
-                `\n장기요양 월 ${won(k.ltc)}\n합계 월 ${won(k.total)} × ${km}개월` + (km < 12 ? ' + 나머지 달은 지역 건보료' : '') + ` = ${won(row.health)}`, source: basisSrc(k.used) + ' · 월급은 퇴직금 셈의 월평균임금 × 마지막 해 지급률(앱 가정)' };
+                `\n장기요양 월 ${won(k.ltc)}\n합계 월 ${won(k.total)} × ${km}개월` + (km < 12 ? ' + 나머지 달은 지역 건보료' : '') + ` = ${won(row.health)}`, source: basisSrc(k.used) + ' · 월급은 퇴직금 셈의 월평균임금 × 마지막 해 지급률' };
           }
         }
       }
@@ -340,9 +382,9 @@
       row.living = Math.round(p.livingAnnual * Math.pow(1 + (A.inflation || 0), year - livingBase) * f * f0);
       row.big = (p.big || []).filter(b => b.year === year).reduce((s, b) => s + b.amount, 0);
       const fTxt = age >= 75 ? '75세부터 줄인 비율' : year > retireYear ? '은퇴 뒤 줄인 비율' : '줄이지 않음';
-      why.living = { title: '생활비', rule: '앱 가정: 해마다 물가만큼 오르고, 은퇴 뒤·75세부터 줄여요.',
+      why.living = { title: '생활비', rule: '법이 정한 값이 아니에요. 넣은 생활비에 가정을 곱해서 셈해요.', assume: asm('living', 'infl'),
         formula: `${livingBase}년 물가 생활비 ${won(p.livingAnnual)} × (1 + 물가 ${pct(A.inflation || 0)})^${year - livingBase}년 × ${Math.round(f * 100) / 100}(${fTxt})${pt} = ${won(row.living)}`, source: SHEET + ' 생활비 줄' };
-      if (row.big) why.big = { title: '큰돈', rule: '앱 가정: 시트에 적은 해에 나가요.', formula: (p.big || []).filter(b => b.year === year).map(b => `${b.name || '큰돈'} ${won(b.amount)}`).join('\n') + `\n합계 ${won(row.big)}`, source: SHEET + ' 큰돈 줄' };
+      if (row.big) why.big = { title: '큰돈', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: asm('big'), formula: (p.big || []).filter(b => b.year === year).map(b => `${b.name || '큰돈'} ${won(b.amount)}`).join('\n') + `\n합계 ${won(row.big)}`, source: SHEET + ' 큰돈 줄' };
 
       // 집 팔거나 줄여 남은 돈(세금·비용·새 집값을 뺀 한 줄, 「집·상속」에서 넣어 본 때만)
       for (const x of p.houseSale || []) if (x.year === year) { row.houseSale += x.amount; why.houseSale = x.why; }
@@ -355,12 +397,14 @@
       row.endTotal = assets + row.accountBal;
       const nm = { wage: '근로소득', lump: '퇴직금', privatePension: '연금계좌', legacy: '옛 개인연금', np: '국민연금', spouseNp: '배우자 국민연금', housing: '주택연금', extra: '실업급여', refund: '세액공제', houseSale: '집 판 돈', taxHouse: '집 세금',
         taxRetire: '퇴직소득세', taxPrivate: '사적연금 세금', taxPublic: '국민연금 세금', taxFin: '이자·배당 세금', health: '건보료', living: '생활비', big: '큰돈', contrib: '연금저축' };
+      // 더한 줄의 가정은 그 줄들의 가정을 모은 것
+      const from = (ks) => quiet ? [] : [...new Set(ks.filter(k => row[k] && why[k]).flatMap(k => why[k].assume || []))], INS = ['wage','lump','privatePension','legacy','np','spouseNp','housing','extra','refund','houseSale'], OUTS = ['taxRetire','taxPrivate','taxPublic','taxFin','taxHouse','health','living','big','contrib'];
       const parts = (ks) => ks.filter(k => row[k]).map(k => `${nm[k]} ${won(row[k])}`).join(' + ');
-      why.inflow = { title: '들어옴', rule: '앱 계산: 그해 들어오는 돈을 모두 더해요.', formula: parts(['wage','lump','privatePension','legacy','np','spouseNp','housing','extra','refund','houseSale']) + ` = ${won(row.inflow)}`, source: '위 줄들' };
-      why.outflow = { title: '나감', rule: '앱 계산: 세금·건보료·생활비·큰돈·연금저축 넣기를 더해요.', formula: parts(['taxRetire','taxPrivate','taxPublic','taxFin','taxHouse','health','living','big','contrib']) + ` = ${won(row.outflow)}`, source: '위 줄들' };
-      why.end = { title: '연말 계좌 밖 현금', rule: '앱 계산: 연초 돈에 수익과 들어온 돈을 더하고 나간 돈을 빼요.',
+      why.inflow = { title: '들어옴', rule: '앱 계산: 그해 들어오는 돈을 모두 더해요.', assume: from(INS), formula: parts(INS) + ` = ${won(row.inflow)}`, source: '위 줄들' };
+      why.outflow = { title: '나감', rule: '앱 계산: 세금·건보료·생활비·큰돈·연금저축 넣기를 더해요.', assume: from(OUTS), formula: parts(OUTS) + ` = ${won(row.outflow)}`, source: '위 줄들' };
+      why.end = { title: '연말 계좌 밖 현금', rule: '앱 계산: 연초 돈에 수익과 들어온 돈을 더하고 나간 돈을 빼요.', assume: quiet ? [] : [...new Set([AS.ret, AS.infl, ...from(INS), ...from(OUTS)])],
         formula: (part ? `${p.asOf} 잔액에서 시작해 ${part.month}월 ${part.day}일부터 남은 ${part.days}일만 셈해요.\n` : '') + `${part ? '기준일 잔액' : '연초'} ${won(row.start)} + 금융자산 수익 ${won(row.gain)}(수익률 ${pct(rateG)}${pt}${A.returnNet ? ', 세금 떼기 전' : ''}) + 들어옴 ${won(row.inflow)} − 나감 ${won(row.outflow)} = ${won(row.end)}`, source: SHEET + ' 금융자산·수익률 줄' };
-      why.accountBal = { title: '연금계좌에 남은 돈', rule: '앱 계산: 꺼내고 남은 돈이 수익률만큼 불어나요.',
+      why.accountBal = { title: '연금계좌에 남은 돈', rule: '앱 계산: 꺼내고 남은 돈이 수익률만큼 불어나요.', assume: asm('ret', 'spread', 'contrib', 'law'),
         formula: accounts.filter(a => a.balance > 0).map(a => `${a.name || a.id} ${won(a.balance)}`).join('\n') + `\n합계 ${won(row.accountBal)}`, source: SHEET + ' 연금계좌 줄' };
       row.gap = !working && row.np === 0 && year > retireYear; // 소득 빈 기간
       // 화면에서 월로 볼 때 나누는 달 수와 한 번만 받는 돈(계산에는 쓰지 않음)
@@ -421,5 +465,5 @@
     return { a, b, diff: { tax: b.tax - a.tax, health: b.health - a.health, endAssets: b.endAssets - a.endAssets, refund: b.refund - a.refund } };
   }
 
-  return { run, compare, partOf, propertyBaseAt, rentDepositAt, keepMonthsIn };
+  return { run, compare, assumptions, partOf, propertyBaseAt, rentDepositAt, keepMonthsIn };
 });

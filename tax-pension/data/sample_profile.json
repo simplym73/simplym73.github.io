@@ -1,5 +1,6 @@
 {
  "_note": "가짜 사람 숫자(시험·견본용). 실제 사람 숫자 아님 — 날짜·금액 모두 지어낸 값",
+ "src": "sample",
  "birth": "1970-08-15",
  "startYear": 2026,
  "asOf": "2026-11-20",
@@ -88,7 +89,13 @@
    "name": "큰돈"
   }
  ],
- "propertyBase": 320000000,
+ "propertyBaseByYear": [
+  {
+   "from": 2026,
+   "value": 320000000,
+   "growth": 0.02
+  }
+ ],
  "spouseInsured": true,
  "assume": {
   "returnRate": 0.03,

@@ -4,7 +4,7 @@
 'use strict';
 const HP = TaxPensionHouse;
 let tries = [], tryItems = [], picked0 = null, resNoTry = null, hv = null, draft = null, houseTool = null, toolShown = null;
-const tryKey = () => isSample ? 'tp_try_sample' : 'tp_try';
+const tryKey = () => isSample ? 'tp_try_sample' : isOwn ? 'tp_try_own' : 'tp_try';
 const TRY = { down: ['📦', '집 줄이기'], sell: ['📦', '집 팔고 전세'], gift: ['🎁', '자녀에게 주기'] };
 const ageWord = (r) => r.summary.depletionAge === null ? `${profile.assume.horizonAge}세 넘게` : `${r.summary.depletionAge}세까지`;
 const ageNum = (r) => r.summary.depletionAge === null ? profile.assume.horizonAge : r.summary.depletionAge;
@@ -53,7 +53,7 @@ function renderHouse() {
   tryView(box, h);
 }
 const firstHouseYear = () => res.rows.find(r => r.taxHouse > 0 && !r.part) || null;
-const backBar = (t) => `<div class="hs-back"><button class="pk-x" id="hsBack" aria-label="뒤로">‹</button><h2>${esc(t)}</h2></div>`;
+const backBar = (t) => `<div class="hs-back"><button class="pk-x" id="hsBack" aria-label="뒤로">‹</button><h2>${esc(t)}</h2></div>${asmPill()}`;
 function bindBack(box) { box.querySelector('#hsBack').onclick = () => openHouse(null); }
 function houseHome(h) {
   const it = tryItems.filter(i => i.ok), mv = it.find(i => i.id !== 'gift'), marks = [];
@@ -77,7 +77,7 @@ function toolView(h) {
   else body = `<div class="card"><h2>${{ rent: '월세나 전세를 놓으면', recv: '부모님 재산을 받으면', leave: '집과 돈을 물려주면' }[k]}</h2><span class="small">${{
     rent: '월세에 붙는 세금을 아래에서 셈해 봐요. 집이 한 채이고 나라가 매긴 집값(공시가격)이 12억원 이하면 월세에는 세금이 없어요.',
     recv: '부모님이 떠나신 뒤 받을 때 내는 세금을 아래에서 셈해 봐요. 살아 계실 때 받는 세금은 아래에서 「가족에게 주거나 받아요」를 눌러요.',
-    leave: '남은 재산에 붙는 세금(상속세)을 아래에서 셈해 봐요. 남은 연금통장도 상속재산이에요.' }[k]}</span><span class="note">여기서 셈한 값은 아직 노후 계획에 들어가지 않아요. 받는 금액과 때를 정하는 화면이 다음 판에 들어가요.</span></div>`;
+    leave: '남은 재산에 붙는 세금(상속세)을 아래에서 셈해 봐요. 남은 연금통장도 상속재산이에요.' }[k]}</span><span class="note">아래 셈은 넣은 값과 지금 법으로 해요. 앞으로도 법과 재산 값이 그대로라는 가정이에요. 여기서 셈한 값은 아직 노후 계획에 들어가지 않아요. 받는 금액과 때를 정하는 화면이 다음 판에 들어가요.</span></div>`;
   return `<div style="display:flex;flex-direction:column;gap:14px">${backBar(TOOL_VIEW[k][0])}${body}</div>`;
 }
 

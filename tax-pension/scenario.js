@@ -18,6 +18,8 @@
   // 연금 꺼내는 계획(plan.js)은 해마다 표를 함께 써야 해서 쓸 때 찾는다
   const planLib = () => typeof module === 'object' && module.exports ? { L: require('./plan.js'), P: require('./projection.js') } : { L: self.TaxPensionPlan, P: self.TaxPensionProjection };
 
+  const P0 = () => planLib().P;
+
   // 근속 달 수: 한 달이 안 되는 끝수는 한 달로(회사 예상퇴직금 조회와 같은 셈)
   function svcMonths(start, end) {
     const s = new Date(start + 'T00:00:00Z'), e = new Date(end + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 1);
@@ -36,7 +38,7 @@
     const avg = r.avgMonthly || (mid ? mid.amount / (svcMonths(mid.start, mid.date) / 12) : fin.amount ? fin.amount / (svcMonths(fin.start, fin.date) / 12) : 0);
     const aRow = E.pick('NP_A_VALUE', `${nowYear}-12-31`).rows[0];
     return { by, age: nowYear - by, nowYear, retireYear: yearOf(fin.date), mid, midYear, rates, peakStart, svcStart, avg,
-      npBase: by + E.npStartAge(by, `${by + 60}-01-01`).age, aValue: aRow.rate, workCut: aRow.rate + E.pick('NP_WORK_CUT', `${nowYear}-12-31`).rows[0].base };
+      npBase: by + E.npStartAge(by, `${Math.max(by + 60, 2008)}-01-01`).age, aValue: aRow.rate, workCut: aRow.rate + E.pick('NP_WORK_CUT', `${nowYear}-12-31`).rows[0].base };
   }
   function rateAt(f, y) {
     if (!f.rates.length || y < f.rates[0].year) return 1;
@@ -72,6 +74,8 @@
       own: p.houseShare === 0.5 ? 'half' : 'me', baseRule: p.baseRule || 'sheet', price: plan ? plan.price : 0, deposit: p.deposit || 0, hpOn: !!p.housing,
       work: 0, workYears: 3,
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
+      infl: Math.round(((p.assume && p.assume.inflation) || 0) * 1000),   // 물가(0.1%를 1로). 생활비·국민연금·집 기준값·간병비가 함께 움직임
+      npMoney: p.np.baseYear ? 'now' : 'start',   // 국민연금 월액이 지금 돈인지(now), 처음 받는 해의 금액인지(start)
       plan: null,   // 연금 꺼내는 계획 {start, years, first} — 꺼내기 탭에서 고름
     };
   }
@@ -89,7 +93,19 @@
   }
   function quitYear(a, f) { return a.stage === 'retired' || a.stage === 'pension' ? Math.min(f.nowYear, f.retireYear) : a.quit; }
   // 그만두기 전 1년의 월급(건보 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
-  function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear); return Math.round(f.avg * rateAt(f, quitYear(a, f))); }
+  function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear), R = quitYear(a, f); return Math.round(f.avg * payGrow(p, R) * rateAt(f, R)); }
+  // 월급이 물가만큼 오른다고 본 입력(시트 없는 폰)에서만 1이 아님
+  function payGrow(p, y) { return p.wageIndexed ? Math.pow(1 + ((p.assume && p.assume.inflation) || 0), Math.max(0, y - p.wageIndexed)) : 1; }
+  // 물가 하나를 바꾸면 물가에 묶인 것이 모두 함께 움직임. 생활비·국민연금·간병비는 셈할 때 assume.inflation을 읽고, 여기서는 미리 올려 둔 값만 다시 맞춤
+  function setInflation(p, to) {
+    const from = (p.assume && p.assume.inflation) || 0, k = (n) => Math.pow((1 + to) / (1 + from), n);
+    for (const s of p.propertyBaseByYear || []) if (s.growth) s.growth = to; else if (s.growth === 0 && s.cpi) s.growth = to;
+    if (p.wageIndexed) {
+      for (const y of Object.keys(p.wageNet)) p.wageNet[y] = Math.round(p.wageNet[y] * k(Number(y) - p.wageIndexed));
+      if (p.retire.final && p.retire.final.indexed) p.retire.final.amount = Math.round(p.retire.final.amount * k(yearOf(p.retire.final.date) - p.wageIndexed));
+    }
+    p.assume = { ...p.assume, inflation: to };
+  }
   function incomeAt(p, f, a, y) {
     const R = quitYear(a, f);
     if (y <= R) return (p.wageNet && p.wageNet[y]) || 0;
@@ -127,6 +143,8 @@
     if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} };
     if ('deposit' in ch && (ch.home || D.home) !== 'rent') { delete ch.deposit; if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} }; }
     let p = clone(p0); const a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
+    if ('infl' in ch) setInflation(p, a.infl / 1000);
+    if ('npMoney' in ch) { if (a.npMoney === 'now') p.np.baseYear = p.np.quoteYear || nowYear; else delete p.np.baseYear; }
     const R = quitYear(a, f), quitMoved = R !== f.retireYear;
 
     // ①② 언제 그만둘지
@@ -138,7 +156,7 @@
         if (ac.startYear === f.retireYear + 1) ac.startYear = Math.max(R + 1, eligibleYear(ac, f.by));
         if (ac.contrib) ac.contrib.to = Math.min(ac.contrib.to, R);
       }
-      if ((p.extraIncome || []).length) { p.extraIncome = []; notes.push({ q: 'quit', text: '스스로 일찍 그만두면 실업급여는 못 받는 것으로 셈했어요(앱 가정).' }); }
+      if ((p.extraIncome || []).length) { p.extraIncome = []; notes.push({ q: 'quit', text: '스스로 일찍 그만두면 실업급여는 못 받는다고 가정했어요.' }); }
       const cut = a.npState === 'will' ? npCut(p0, f, a, R, E) : null;
       if (cut) { p.np.cut = cut; p.np.monthlyAtStart = cut.after; notes.push({ q: 'quit', text: cut.note }); }
       if (f.rates.length && R < f.rates[0].year) why.wagepeak = null;
@@ -157,17 +175,19 @@
         let sum = 0; const s0 = yearOf(start);
         for (let y = s0; y <= R; y++) {
           const m = svcMonths(y === s0 ? start : `${y}-01-01`, `${y}-12-31`);
-          sum += f.avg * rateAt(f, y) * m / 12;
+          sum += f.avg * payGrow(p, y) * rateAt(f, y) * m / 12;
         }
         fin.amount = Math.round(sum);
         formula = `해마다 (월평균임금 ${won(f.avg)} × 그해 지급률)씩 쌓은 합계 = ${won(fin.amount)}`;
       } else {
-        fin.amount = Math.round(f.avg * rate * months / 12);
-        formula = `월평균임금 ${won(f.avg)} × 마지막 해 지급률 ${Math.round(rate * 100)}% × ${midOn ? '중간정산 뒤 ' : ''}근속 ${Math.floor(months / 12)}년 ${months % 12}개월 = ${won(fin.amount)}`;
+        const avgR = Math.round(f.avg * payGrow(p, R));
+        fin.amount = Math.round(avgR * rate * months / 12);
+        formula = `월평균임금 ${won(avgR)} × 마지막 해 지급률 ${Math.round(rate * 100)}% × ${midOn ? '중간정산 뒤 ' : ''}근속 ${Math.floor(months / 12)}년 ${months % 12}개월 = ${won(fin.amount)}`;
       }
       why.retire_final = fin.amount ? { id: 'retire_final', title: '그만둘 때 퇴직금', value: fin.amount,
-        rule: a.sevType === 'dc' ? '근로자퇴직급여 보장법 제20조①(확정기여형: 회사가 해마다 임금의 12분의 1 이상을 넣음) · 넣은 돈의 수익은 0으로 봄(앱 가정)'
+        rule: a.sevType === 'dc' ? '근로자퇴직급여 보장법 제20조①(확정기여형: 회사가 해마다 임금의 12분의 1 이상을 넣음)'
           : '근로자퇴직급여 보장법 제8조① 계속근로 1년에 30일분 평균임금 · ② 중간정산 뒤 근속은 정산 시점부터 새로 셈',
+        assume: [a.sevType === 'dc' ? '회사가 넣은 돈이 불어나는 몫은 0으로 봤어요' : '퇴직하기 전 석 달의 평균 월급을 지금 아는 월평균임금으로 봤어요', P0().assumptions(p).wage],
         formula, source: '시트 「기본값」 퇴직금 줄의 월평균임금 · 「내 상황」에서 고른 값' } : null;
       if ('mid' in ch && !a.mid && f.rates.length && a.sevType === 'db' && R >= f.rates[0].year)
         notes.push({ q: 'sev', text: `중간정산을 안 하면 퇴직금 전체가 임금피크 뒤 월급(${Math.round(rate * 100)}%)으로 계산돼서 크게 줄어요.` });
@@ -222,7 +242,7 @@
         for (const s of p.propertyBaseByYear || []) s.value = Math.round(s.value * k);
         if (p.housing) p.housing.monthly = Math.round(p.housing.monthly * k);
         p.house = { ...h, price: a.price };
-        if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바꿨어요(앱 가정).' });
+        if (k !== 1) notes.push({ q: 'home', text: '집값에 맞춰 재산 건보료 기준과 주택연금 월 금액도 같은 비율로 바뀐다고 가정했어요.' });
       }
     }
     // 공동명의·재산세 과세표준 비율(정본에 줄이 없어 화면에서 고름)
@@ -230,7 +250,7 @@
     if (a.home !== 'rent' && 'baseRule' in ch && a.baseRule === '60') {
       const H = typeof module === 'object' && module.exports ? require('./house-plan.js') : self.TaxPensionHouse, up = (v) => v ? Math.round(H.officialFrom(v) * H.NORMAL) : v;
       p.baseRule = '60'; if (p.propertyBase) p.propertyBase = up(p.propertyBase); for (const s of p.propertyBaseByYear || []) s.value = up(s.value);
-      notes.push({ q: 'home', text: '시트의 과세표준을 1주택 낮은 비율(43~45%)로 만든 값으로 보고, 보통 비율 60%로 다시 셈했어요(앱 가정).' });
+      notes.push({ q: 'home', text: '시트의 과세표준을 1주택 낮은 비율(43~45%)로 만든 값으로 보고, 보통 비율 60%로 다시 셈했어요. 그렇다고 가정한 값이에요.' });
     }
     if ('deposit' in ch) p.deposit = a.deposit;
     if ('hpOn' in ch && !a.hpOn) p.housing = null;
@@ -240,7 +260,7 @@
       p.postWork = { monthly: a.work, from: R + 1, to: R + a.workYears };
       if ((p.extraIncome || []).length) {
         const left = p.extraIncome.filter(x => x.year < p.postWork.from || x.year > p.postWork.to);
-        if (left.length !== p.extraIncome.length) { p.extraIncome = left; notes.push({ q: 'work', text: '바로 다시 일하면 실업급여는 안 받는 것으로 셈했어요(앱 가정).' }); }
+        if (left.length !== p.extraIncome.length) { p.extraIncome = left; notes.push({ q: 'work', text: '바로 다시 일하면 실업급여는 안 받는다고 가정했어요.' }); }
       }
     }
 
@@ -281,10 +301,10 @@
     }
   }
 
-  const GROUP = { stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
+  const GROUP = { infl: 'infl', npMoney: 'np', stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
     npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
-  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'plan'];
+  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'infl', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
-  return { apply, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };
+  return { apply, setInflation, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };
 });

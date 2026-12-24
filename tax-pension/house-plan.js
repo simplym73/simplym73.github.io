@@ -119,9 +119,9 @@
     const Y = Math.max(minYear(p, nowYear), a.year), g = a.grow === 'flat' ? 0 : infl(p), V = Math.round(valueAt(h, Y, g)), hold = Y - h.since;
     const st = sellTax({ price: V, cost: h.cost, exp: h.exp, hold, live: hold, year: Y }), fee = Math.round(V * SELL_COST), sell = t.id === 'sell';
     const next = Math.round(V * (sell ? a.dep : a.size) / 100), buy = sell ? 0 : Math.round(next * h.extraRate), cash = V - st.tax - fee - next - buy;
-    const f = [`${Y}년 집값 ${won(V)}` + (g ? ` (${h.year}년 ${won(h.price)}이 해마다 ${pct(g)} 오른 것으로 봄)` : ' (집값이 그대로인 것으로 봄)'), `− 양도세 ${won(st.tax)} (${st.why})`, `− 파는 비용 ${won(fee)} (집값의 ${pct(SELL_COST)}, 앱 가정)`,
+    const f = [`${Y}년 집값 ${won(V)}` + (g ? ` (${h.year}년 ${won(h.price)}이 해마다 ${pct(g)} 오른 것으로 봄)` : ' (집값이 그대로인 것으로 봄)'), `− 양도세 ${won(st.tax)} (${st.why})`, `− 파는 비용 ${won(fee)} (집값의 ${pct(SELL_COST)})`,
       sell ? `− 새로 낼 전세금 ${won(next)}` : `− 새 집값 ${won(next)}`, ...(sell ? [] : [`− 새 집 살 때 드는 비용 ${won(buy)} (취득세·중개비 ${pct(h.extraRate)})`]), `= 손에 남는 돈 ${won(cash)}`].join('\n');
-    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', rule: lawText('sell') + '\n판 돈은 건보료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 시트 집 구입 줄' };
+    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', assume: [g ? `집값은 해마다 물가만큼(${pct(g)}) 올라요` : '집값은 지금 그대로예요', `파는 비용은 집값의 ${pct(SELL_COST)}예요`, '집은 한 채이고 산 뒤로 직접 살아요. 6월 1일이 지난 뒤에 팔아요', '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요'], rule: lawText('sell') + '\n판 돈은 건보료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 시트 집 구입 줄' };
     if (cash >= 0) (p.houseSale = p.houseSale || []).push({ year: Y, amount: cash, why });
     else (p.big = p.big || []).push({ year: Y, amount: -cash, name: '집 옮기며 더 드는 돈', auto: true });
     // 과세표준: 다음 해부터 새 집 크기만큼(6월 1일이 지난 뒤 파는 것으로 봄)
@@ -144,7 +144,7 @@
     if (a.from !== 'new') { const i = (p.big || []).findIndex(b => b.year === a.from && bigLines({ big: [b] }).length); if (i < 0) { out.push({ id: 'gift', ok: false, reason: '바꿀 큰돈 줄이 시트에서 바뀌었어요. 다시 골라 주세요.' }); return p; } old = p.big[i]; p.big.splice(i, 1); }
     p.big = p.big || []; p.big.push({ year: Y, amount: a.amount, name: '자녀에게 줌', auto: true });
     if (x.extra) p.big.push({ year: Y, amount: x.extra, name: '증여세 대신 냄', auto: true });
-    const why = { title: '자녀에게 줄 때 증여세', rule: lawText('gift') + '\n세금은 받은 사람이 내요. 대신 내 주면 그 돈도 준 것으로 봐요.', formula: `주는 돈 ${won(a.amount)}` + (x.extra ? ` + 대신 내는 세금 ${won(x.extra)}` : '') + (a.prior ? ` + 앞 10년에 준 돈 ${won(a.prior)}` : '') + `\n− 공제 ${won(x.ded)} (10년 5천만원${a.marry ? ' + 혼인·출산 1억원' : ''})\n= 세금 매기는 돈 ${won(x.base)}\n증여세 ${won(x.tax)} (기한 안에 신고해 3% 깎은 값${a.prior ? ', 앞에 낸 세금은 뺌' : ''})`, source: '「집·상속」에서 고른 값' };
+    const why = { title: '자녀에게 줄 때 증여세', assume: ['세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요', '기한 안에 신고해요', '줄 돈은 적은 금액 그대로예요. 물가가 올라도 안 바꿔요'], rule: lawText('gift') + '\n세금은 받은 사람이 내요. 대신 내 주면 그 돈도 준 것으로 봐요.', formula: `주는 돈 ${won(a.amount)}` + (x.extra ? ` + 대신 내는 세금 ${won(x.extra)}` : '') + (a.prior ? ` + 앞 10년에 준 돈 ${won(a.prior)}` : '') + `\n− 공제 ${won(x.ded)} (10년 5천만원${a.marry ? ' + 혼인·출산 1억원' : ''})\n= 세금 매기는 돈 ${won(x.base)}\n증여세 ${won(x.tax)} (기한 안에 신고해 3% 깎은 값${a.prior ? ', 앞에 낸 세금은 뺌' : ''})`, source: '「집·상속」에서 고른 값' };
     out.push({ id: 'gift', ok: true, year: Y, amount: a.amount, tax: x.tax, extra: x.extra, payer: a.payer, old: old ? { year: old.year, amount: old.amount } : null, why });
     return p;
   }

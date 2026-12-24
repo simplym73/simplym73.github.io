@@ -79,15 +79,18 @@
     if (retire.mid) why.push({ id: 'retire_mid', title: '중간정산 퇴직금', value: retire.mid.amount,
       rule: '근로자퇴직급여 보장법 제8조① 계속근로기간 1년에 30일분 이상 평균임금, ② 주택구입 등 사유로 퇴직 전에 미리 정산', 
       formula: `회사 예상퇴직금 조회값(${retire.mid.date} 기준, 세전) 그대로 · ${retire.mid.payYear}년에 받아 ${retire.mid.toIRP ? 'IRP로 옮김' : '바로 받음'}`,
+      assume: ['회사에서 조회한 예상 금액 그대로 받아요. 실제 금액은 그때 월급으로 정해져요'],
       source: '시트 「기본값」 retire_plan 줄(회사 예상퇴직금 조회 줄에서 옮김)' });
     if (finalCalc) why.push({ id: 'retire_final', title: '정년 때 남은 퇴직금', value: finalAmount,
       rule: '근로자퇴직급여 보장법 제8조① 계속근로 1년에 30일분 평균임금 · ② 중간정산 뒤 계속근로기간은 정산 시점부터 새로 셈',
       formula: `월평균임금 ${finalCalc.avg.toLocaleString('ko-KR')}원 × 마지막 해 임금피크 지급률 ${Math.round(finalCalc.lastRate * 100)}% × 중간정산 뒤 근속 ${finalCalc.years}년 = ${finalAmount.toLocaleString('ko-KR')}원`,
-      source: '시트 「기본값」 retire_plan·wagepeak_by_year 줄 · 임금피크 중 평균임금이 지급률만큼 준다고 본 앱 추정' });
+      assume: ['임금피크 동안 평균 월급이 지급률만큼 줄어요', '월평균임금은 지금 조회한 값이 퇴직 때까지 그대로예요'],
+      source: '시트 「기본값」 retire_plan·wagepeak_by_year 줄' });
     if (wpy.length) why.push({ id: 'wagepeak', title: '임금피크 기간 근로소득', value: wpy.map(r => wageNet[r.year]).reduce((a, b) => a + b, 0),
       rule: '회사 임금피크 규정 [별표10] 기본연봉 지급률(1·2·3년차)',
       formula: wpy.map(r => `${r.year}년 ${Math.round(wageNet[wpy[0].year - 1] / 10000).toLocaleString('ko-KR')}만원 × ${Math.round(r.amount * 100)}% = ${Math.round(wageNet[r.year] / 10000).toLocaleString('ko-KR')}만원`).join(' · '),
-      source: '시트 「기본값」 wage_net(임금피크 전 마지막 소득)·wagepeak_by_year 줄 · 지급률은 원래 세전 기본연봉에 걸려 세후에 곱하면 근사치' });
+      assume: ['지급률은 세금 떼기 전 기본연봉에 걸리는 비율인데, 세금 뗀 월급에 그대로 곱했어요', '임금피크 전까지 월급은 적어 둔 금액 그대로예요'],
+      source: '시트 「기본값」 wage_net(임금피크 전 마지막 소득)·wagepeak_by_year 줄' });
 
     assumed.push('IRP는 정년 다음 해부터 10년에 나눠 꺼냄', '정년 퇴직금도 IRP로 옮김');
 
@@ -126,8 +129,9 @@
 
     // 국민연금
     const np = pairs(need('np_self')), npStart = String(np['개시'] || '');
-    const npObj = { monthlyAtStart: num(np['월']), startMonth: Number(npStart.slice(5, 7)) || 1, isNet: np['세후'] === '1', taxableShare: 1 };
-    if (npObj.isNet) assumed.push('국민연금 예상액이 세후 값이라 국민연금 세금은 다시 셈하지 않음');
+    const npObj = { monthlyAtStart: num(np['월']), startMonth: Number(npStart.slice(5, 7)) || 1, isNet: np['세후'] === '1', taxableShare: 1,
+      quoteYear: Number((asOfOf('np_self') || '').slice(0, 4)) || startYear };   // 월액을 조회한 해
+    if (num(np['기준해'] || 0)) npObj.baseYear = num(np['기준해']);   // 월액이 그해 돈 기준이면 앱 값에 「기준해:2026」처럼 적음
     const sn = pairs(kv['np_spouse']);
     const spouseNp = sn['개시'] ? { startYear: Number(sn['개시'].slice(0, 4)), startMonth: Number(sn['개시'].slice(5, 7)) || 1, monthly: num(sn['월']) } : null;
 
@@ -145,7 +149,7 @@
     const lv = pairs(need('living'));
 
     const profile = {
-      birth, startYear, asOf, livingBaseYear: num(lv['기준해'] || 0) || Number((asOfOf('living') || '').slice(0, 4)) || startYear, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
+      src: 'sheet', birth, startYear, asOf, livingBaseYear: num(lv['기준해'] || 0) || Number((asOfOf('living') || '').slice(0, 4)) || startYear, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
       house: houseYear ? { year: houseYear.year, price: houseYear.amount, extraRate: num(hb['부대'] || 0), jeonse: num(kv['jeonse'] || 0) } : null,
       deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건보료 재산분에 씀
@@ -163,7 +167,7 @@
         dropAfter75Factor: num(lv['75세부터'] || 0.75), horizonAge: 100, warnAge: 90 },
     };
     assumed.push('ISA는 금융자산에 합침');
-    why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니라 우리집 가정',
+    why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니에요.', assume: [`해마다 ${(profile.assume.returnRate * 100).toFixed(1)}%씩 불어나요. 해마다 똑같이 불어난다고 봤지만 실제로는 오르내려요`],
       formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 14%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건보료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
       source: '시트 「기본값」 return_rate 줄' });
     if (asOf) assumed.push(`${short(asOf)} 잔액에서 시작해 그다음 날부터 셈함(그해 월급·생활비·수익은 남은 날만큼만)`);
