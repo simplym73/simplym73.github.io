@@ -11,14 +11,19 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const yearOf = (d) => Number(String(d).slice(0, 4));
   // 해마다 표 「숫자 근거」 팝업용 글(그해 숫자로 만든다. 사람 숫자는 코드에 적지 않음)
-  const won = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString('ko-KR') + '원' : '없음';
+  let quiet = false;                      // 꺼내는 계획을 수백 번 셈할 때는 근거 글을 만들지 않음(숫자는 같음)
+  const won = (n) => quiet ? '' : Number.isFinite(n) ? Math.round(n).toLocaleString('ko-KR') + '원' : '없음';
   const pct = (r) => (Math.round(r * 10000) / 100) + '%';
-  const lawsOf = (...ls) => [...new Set(ls.flat(Infinity).filter(Boolean).map(u => u.law).filter(Boolean))].join(' · ');
-  const idsOf = (...ls) => [...new Set(ls.flat(Infinity).filter(Boolean).map(u => u.id))].join(', ');
+  const lawsOf = (...ls) => quiet ? '' : [...new Set(ls.flat(Infinity).filter(Boolean).map(u => u.law).filter(Boolean))].join(' · ');
+  const idsOf = (...ls) => quiet ? '' : [...new Set(ls.flat(Infinity).filter(Boolean).map(u => u.id))].join(', ');
   const SHEET = '정본 시트 「우리집 재무 기본값」';
   const basisSrc = (...ls) => { const ids = idsOf(...ls); return ids ? '앱 기준표(축 사전 「2-1 계산값」) ' + ids : SHEET; };
 
-  function run(E, profileIn) {
+  function run(E, profileIn, opt) {
+    quiet = !!(opt && opt.quiet);
+    try { return runAll(E, profileIn); } finally { quiet = false; }
+  }
+  function runAll(E, profileIn) {
     const p = clone(profileIn);
     const A = p.assume;                       // 앱 가정
     const birthYear = yearOf(p.birth);
@@ -121,6 +126,13 @@
         refundParts.push(`${year}년 넣은 ${won(amt)} 중 공제 한도 ${won(cap)}까지 × ${pct(rate)} × (1 + 지방소득세 ${pct(loc)})`);
         refundUsed = refundUsed.concat(E.pick('PEN_CREDIT_CAP', date).rows, E.pick('PEN_CREDIT_RATE', date).rows);
       }
+      // ISA 만기 돈 옮기기(꺼내기 탭 비교에서만 켜짐): 공제받는 몫은 세액공제 받은 돈, 나머지는 세액공제 안 받은 원금으로 쌓임
+      if (p.transfer && p.transfer.year === year) {
+        const a = accounts.find(x => x.id === p.transfer.id) || accounts[0], tr = E.transferCredit({ used: creditedUsed, amount: p.transfer.amount, prior: p.transfer.prior || 0, date, lowIncome: p.lowIncome });
+        if (a) { a.balance += p.transfer.amount; a.credited += tr.more; a.nonCredited += tr.non; row.contrib += p.transfer.amount; refundNext += tr.refund; row.transfer = tr;
+          contribParts.push(`ISA에서 ${a.name || a.id}로 옮김 ${won(p.transfer.amount)}`);
+          refundParts.push(`ISA에서 옮긴 ${won(p.transfer.amount)} 중 ${won(tr.more)} × ${pct(tr.rate)} × (1 + 지방소득세 ${pct(tr.loc)})`); refundUsed = refundUsed.concat(tr.used); }
+      }
       if (contribParts.length) {
         why.contrib = { title: '연금계좌에 넣음', rule: '소득세법 제59조의3(연금계좌 세액공제)', formula: contribParts.join('\n') + `\n합계 ${won(row.contrib)}`, source: SHEET + ' 연금계좌 넣기 줄' };
         refundWhyNext = { title: '세액공제 돌려받음', rule: lawsOf(refundUsed), formula: refundParts.join('\n') + `\n다음 해에 ${won(refundNext)} 돌려받아요`, source: basisSrc(refundUsed) };
@@ -163,12 +175,21 @@
         creditedSum += fromCred;
         a.nonCredited -= fromNon + over.non; a.deferred -= fromDef + over.def; a.credited -= fromCred + over.cred;
         a.balance -= pay;
+        a.atPay = { balance: a.balance, credited: a.credited, limitLeft: Math.max(0, lim - pay) };   // 불어나기 전 남은 상태
         const gain = Math.round(a.balance * A.returnRate);
         if (a.balance > 0) { a.credited += gain; a.balance += gain; } // 불어난 돈은 세액공제 받은 돈과 수익 쪽
         pays.push({ id: a.id, name: a.name, pay, fromNon, fromDef, fromCred, balance: a.balance, limitYear, limit: lim === Infinity ? null : lim, nth: a.paidYears });
         row.privatePension += pay;
       }
       row.accounts = pays;
+      // 계획대로 꺼낸 뒤 계좌마다 남은 상태(정해진 사정으로 목돈 꺼내기 비교에 씀)
+      row.left = {};
+      for (const a of accounts) {
+        const paid = pays.some(x => x.id === a.id), open = year >= (a.id === 'irp' || !a.openDate ? y55 : Math.max(y55, yearOf(a.openDate) + 5)), ly = Math.max(1, limitYearOf(a, year));
+        row.left[a.id] = { id: a.id, name: a.name || a.id, balance: paid ? a.atPay.balance : a.balance, nonCredited: a.nonCredited, deferred: a.deferred, credited: paid ? a.atPay.credited : a.credited,
+          deferredRetTax: a.deferredRetTax, deferredRetIncome: a.deferredRetIncome, nth: a.paidYears + (paid ? 0 : 1), open, limitYear: ly,
+          limitLeft: !open ? 0 : paid ? a.atPay.limitLeft : E.pensionLimit(a.balance, ly, `${year}-01-01`).limit };
+      }
       if (row.privatePension) why.privatePension = { title: '연금계좌에서 꺼냄', rule: lawsOf(payUsed) + ' (연금수령한도)',
         formula: payParts.join('\n') + `\n합계 ${won(row.privatePension)}`, source: basisSrc(payUsed) + ' · 잔액은 ' + SHEET + ' 연금계좌 줄' };
       // 아직 꺼내기 전인 계좌도 해마다 불어남
@@ -202,7 +223,7 @@
 
       // 세금: 국민연금 → 사적연금(1,500만원 판정, 분리·종합 비교)
       const npGross = p.np.isNet ? 0 : row.np;           // 정본 값이 세후면 국민연금 세금은 다시 안 셈(앱 가정)
-      const publicTaxable = Math.floor(npGross * (p.np.taxableShare ?? 1));
+      const publicTaxable = row.publicTaxable = Math.floor(npGross * (p.np.taxableShare ?? 1));
       if (npGross > 0) { const pt = E.publicPensionTax({ annualPension: npGross, taxableShare: p.np.taxableShare ?? 1, date }); row.taxPublic = pt.total;
         why.taxPublic = { title: '국민연금 세금', rule: lawsOf(pt.used), formula: `과세 대상 연금 ${won(pt.taxable)} − 연금소득공제 ${won(pt.pensionDeduction)} − 기본공제 = 과세표준 ${won(pt.base)}\n× 기본세율 = 소득세 ${won(pt.tax)} + 지방소득세 ${won(pt.localTax)} = ${won(pt.total)}`, source: basisSrc(pt.used) }; }
       if (creditedSum > 0) {

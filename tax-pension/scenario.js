@@ -15,6 +15,8 @@
   const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
   const man = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만원';
   const isPs = (a) => a.id !== 'irp';
+  // 연금 꺼내는 계획(plan.js)은 해마다 표를 함께 써야 해서 쓸 때 찾는다
+  const planLib = () => typeof module === 'object' && module.exports ? { L: require('./plan.js'), P: require('./projection.js') } : { L: self.TaxPensionPlan, P: self.TaxPensionProjection };
 
   // 근속 달 수: 한 달이 안 되는 끝수는 한 달로(회사 예상퇴직금 조회와 같은 셈)
   function svcMonths(start, end) {
@@ -70,6 +72,7 @@
       price: plan ? plan.price : 0, deposit: p.deposit || 0, hpOn: !!p.housing,
       work: 0, workYears: 3,
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
+      plan: null,   // 연금 꺼내는 계획 {start, years, first} — 꺼내기 탭에서 고름
     };
   }
 
@@ -123,7 +126,7 @@
     for (const k of Object.keys(picks || {})) if (k in D && picks[k] !== D[k]) ch[k] = picks[k];
     if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} };
     if ('deposit' in ch && (ch.home || D.home) !== 'rent') { delete ch.deposit; if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} }; }
-    const p = clone(p0), a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
+    let p = clone(p0); const a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
     const R = quitYear(a, f), quitMoved = R !== f.retireYear;
 
     // ①② 언제 그만둘지
@@ -240,6 +243,8 @@
       const inf = (p.assume && p.assume.inflation) || 0, y0 = p.startYear || nowYear;
       for (let i = 0; i < a.careYears; i++) { const y = f.by + a.careAge + i; p.big.push({ year: y, amount: Math.round(a.careCost * Math.pow(1 + inf, y - y0)), name: '부양·간병' }); }
     }
+    // 연금 꺼내는 계획은 다른 답이 모두 들어간 뒤 마지막에
+    if (a.plan) { const { L, P } = planLib(); if (L.accountsOf(p).length) p = L.apply(E, P, p, a.plan, nowYear); }
     return { profile: p, answers: a, changed: groupsOf(ch), notes, why };
   }
 
@@ -263,8 +268,8 @@
   }
 
   const GROUP = { stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
-    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living' };
-  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living'];
+    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
+  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
   return { apply, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };

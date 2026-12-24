@@ -8,11 +8,11 @@ const PickUI = (() => {
   let S = null;      // {base, E, P, nowYear, picks, D, f, baseRes, cur, mode, step, onChange, onClose}
   let root = null;
 
-  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living'];
-  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚' };
-  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금 계좌', np: '국민연금', spouse: '배우자', home: '집', work: '은퇴 뒤 일', living: '생활비' };
+  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'plan'];
+  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', plan: '📤' };
+  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금 계좌', np: '국민연금', spouse: '배우자', home: '집', work: '은퇴 뒤 일', living: '생활비', plan: '연금 꺼내기' };
   const retired = (a) => a.stage === 'retired' || a.stage === 'pension';
-  const visible = (a) => ORDER.filter(q => q !== 'quit' || !retired(a));
+  const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q !== 'plan' || !!a.plan);
 
   // ----- 조각들 -----
   const opt = (key, val, label, a, { sub = '', off = '' } = {}) =>
@@ -26,6 +26,8 @@ const PickUI = (() => {
   const FMT = { living: v => '월 ' + mw(v) + '원', price: v => mw(v) + '원', deposit: v => mw(v) + '원', psBal: v => mw(v) + '원', irpBal: v => mw(v) + '원', work: v => '월 ' + mw(v) + '원', careCost: v => '한 해 ' + mw(v) + '원' };
   const LIM = { living: [1500000, 10000000], price: [100000000, 1500000000], deposit: [0, 1500000000], psBal: [0, 500000000], irpBal: [0, 500000000], work: [500000, 5000000], careCost: [5000000, 60000000] };
   const seg = (key, a, items) => `<div class="pk-seg" role="group">${items.map(([v, l]) => `<button aria-pressed="${a[key] === v}" data-set="${key}" data-val='${JSON.stringify(v)}'>${h(l)}</button>`).join('')}</div>`;
+
+  const planText = (p) => `${p.start}년부터 ${p.years}년` + (p.first === 'both' ? '' : p.first === 'irp' ? ' · 퇴직금 먼저' : ' · 연금저축 먼저');
 
   // ----- 질문 9장(질문 8개 + 생활비) -----
   const QS = {
@@ -74,6 +76,9 @@ const PickUI = (() => {
           + (a.work ? `<div class="pk-in">${slide('work', '손에 쥐는 월급', a.work, ...LIM.work, 100000, FMT.work)}${step('workYears', '기간', `${a.workYears}년 (${R + a.workYears}년까지)`, a.workYears, 1, 10)}</div>
             <p class="note ok">국민연금을 받으면서 일해도 월 ${mw(f.workCut)}원까지는 연금이 안 깎여요.</p>` : ''),
         i: { title: '일하면서 연금 받기', rule: '국민연금법 제63조의2(소득이 A값보다 200만원 이상 많을 때부터 줄어듦) · 제61조②(일찍 받기는 A값 넘게 벌면 안 됨)', formula: `줄기 시작하는 선: A값 ${mw(f.aValue)}원 + 200만원 = 월 ${mw(f.workCut)}원\n일하는 동안 건보료는 월급에서 이미 뺀 것으로 봐요(앱 가정).`, source: '앱 기준표 NP_A_VALUE(2026년 값) · NP_WORK_CUT' } }; },
+    // 꺼내기 탭에서 고른 계획(고른 때만 보임)
+    plan: (a) => ({ t: '연금을 어떻게 꺼낼까요?', short: a.plan ? planText(a.plan) : '처음 계획대로',
+      b: (a.plan ? `<button class="pk-opt" aria-pressed="true" disabled style="opacity:1"><span><b>${h(planText(a.plan))}</b><small>꺼내기 탭에서 고른 계획이에요</small></span></button>` : '') + opt('plan', null, '처음 계획대로', a) + '<p class="small">시작하는 해·기간·순서는 꺼내기 탭 「꺼내는 계획」에서 바꿔요.</p>' }),
     living: (a, f) => ({ t: '마지막으로, 한 달 생활비는요?', short: '월 ' + mw(a.living) + (a.care ? ' + 간병' : ''),
       b: `<div class="pk-in">${slide('living', '지금 돈으로', a.living, ...LIM.living, 100000, FMT.living)}</div>` + `<h3>부모님 부양이나 간병비</h3>` + seg('care', a, [[false, '안 넣어요'], [true, '넣어요']])
         + (a.care ? `<div class="pk-in">${step('careAge', '내 나이', `${a.careAge}세부터`, a.careAge, Math.max(f.age, 50), 95)}${step('careYears', '기간', `${a.careYears}년`, a.careYears, 1, 15)}${slide('careCost', '지금 돈으로', a.careCost, ...LIM.careCost, 1000000, FMT.careCost)}</div>` : ''),
@@ -158,5 +163,5 @@ const PickUI = (() => {
     window.addEventListener('popstate', onPop);
   }
   const label = (q, base, E, N, nowYear, cur) => { S = S || {}; const keep = { ...S }; S = { ...S, base, N }; const t = QS[q](cur.answers, N.facts(base, E, nowYear), N.defaults(base, E, nowYear)).short; S = keep; return `${TILE[q]} ${t}`; };
-  return { open, label, ORDER };
+  return { open, label, planText, ORDER };
 })();

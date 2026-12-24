@@ -17,7 +17,15 @@
   function createEngine(basis) {
     const rows = basis.rows;
 
+    const memo = new Map();                // 같은 값·같은 날짜는 다시 찾지 않음(꺼내는 계획을 수백 번 셈하므로)
     function pick(code, date, trace) {
+      const key = code + '|' + date;
+      let r = memo.get(key);
+      if (!r) { r = find(code, date); memo.set(key, r); }
+      if (trace) r.rows.forEach(x => trace.add(x.id, r.assumed));
+      return r;
+    }
+    function find(code, date) {
       const all = rows.filter(r => r.code === code);
       if (!all.length) throw new Error('기준표에 없는 값 코드: ' + code);
       let hit = all.filter(r => (!r.from || r.from <= date) && (!r.to || date <= r.to));
@@ -30,7 +38,6 @@
         assumed = true;
       }
       hit.sort((a, b) => (a.seq || 0) - (b.seq || 0));
-      if (trace) hit.forEach(r => trace.add(r.id, assumed));
       return { rows: hit, assumed };
     }
 
@@ -177,6 +184,61 @@
       return { deferredTax, otherRate, otherTax, tax, localTax: local, total: tax + local, used: t.list() };
     }
 
+    // 정해진 사정으로 꺼낼 때 연금으로 쳐 주는 금액 한도(시행령 제20조의2①②, 시행규칙 제11조의2①)
+    //  reason: care(3개월 이상 요양·재난 15일 이상 입원) = 병원비·간병비 + 쉬는 달 × 150만원 + 200만원, med(본인 의료비) = 낸 의료비까지, 그 밖(파산·개인회생·천재지변)은 한도 없음
+    function hardshipCap({ reason, cost = 0, leaveMonths = 0, date }) {
+      const t = newTrace(); one('PEN_HARD_DOC', date, t);
+      if (reason === 'med') return { cap: cost, used: t.list() };
+      if (reason !== 'care') return { cap: Infinity, used: t.list() };
+      const base = one('PEN_HARD_BASE', date, t).base, leave = one('PEN_HARD_LEAVE', date, t).base;
+      return { cap: cost + leaveMonths * leave + base, base, leave, used: t.list() };
+    }
+
+    // 같은 목돈을 그냥 꺼낼 때와 정해진 사정으로 꺼낼 때의 세금. acc: 그해 계획대로 꺼낸 뒤 계좌에 남은 상태(projection의 row.left)
+    //  그냥: 남은 한도 안은 연금(그해 이미 꺼낸 credited 위에 얹은 만큼의 세금), 넘는 몫은 연금외수령
+    //  정해진 사정: 한도와 상관없이 연금 세율, 1,500만원 셈에서도 빠짐(제14조③9호나목, 시행령 제40조의2③). 인정 한도(cap)를 넘는 몫은 그냥 꺼낸 것과 같음
+    function takeTax({ acc, amount, cap = Infinity, age, date, credited = 0, publicTaxable = 0 }) {
+      const t = newTrace(), box = { non: acc.nonCredited, def: acc.deferred, cred: acc.credited };
+      const split = (amt) => { const non = Math.min(amt, box.non), def = Math.min(amt - non, box.def), cred = Math.min(amt - non - def, box.cred); box.non -= non; box.def -= def; box.cred -= cred; return { non, def, cred }; };
+      const part = (o) => { const r = privatePensionTax({ age, date, deferredRetTax: acc.deferredRetTax, deferredRetIncome: acc.deferredRetIncome, actualYear: acc.nth, publicTaxable, ...o }); r.used.forEach(u => t.add(u.id, u.assumed)); return r; };
+      const pay = Math.min(amount, box.non + box.def + box.cred), hardAmt = Math.min(pay, Math.max(0, cap));
+      let tax = 0; const out = { pay, hard: hardAmt };
+      if (hardAmt > 0) {
+        const s = split(hardAmt), ratio = s.def > 0 ? deferredRatio(acc.nth, date, t) : 0, rate = s.cred > 0 ? pensionWithholdingRate(age, date, t) : 0;
+        const dt = Math.floor(s.def * acc.deferredRetTax / acc.deferredRetIncome * ratio), ct = Math.floor(s.cred * rate), x = dt + ct + localTax(dt + ct, date, t);
+        Object.assign(out, { hardSplit: s, hardRatio: ratio, hardRate: rate, hardDef: dt, hardCred: ct, hardTax: x }); tax += x;
+      }
+      const rest = pay - hardAmt;
+      if (rest > 0) {
+        const inAmt = acc.open ? Math.min(rest, acc.limitLeft) : 0, a = split(inAmt), b = split(rest - inAmt);
+        const inDef = a.def > 0 ? part({ deferred: a.def }).total : 0;
+        const inCred = a.cred > 0 ? part({ credited: credited + a.cred }).total - (credited > 0 ? part({ credited }).total : 0) : 0;
+        const over = lumpTax({ deferred: b.def, deferredRetTax: acc.deferredRetTax, deferredRetIncome: acc.deferredRetIncome, credited: b.cred, date });
+        over.used.forEach(u => t.add(u.id, u.assumed));
+        Object.assign(out, { inAmt, inSplit: a, inDef, inCred, overAmt: rest - inAmt, overSplit: b, over }); tax += inDef + inCred + over.total;
+      }
+      return { ...out, total: tax, used: t.list() };
+    }
+
+    // ISA 만기 돈을 연금계좌로 옮길 때(소득세법 제59조의3③④): 옮긴 돈의 10%와 300만원 중 적은 금액만큼 공제 한도가 커짐
+    //  used: 그해 이미 공제 한도에 들어간 납입액, prior: 앞서 옮겨 이미 쓴 추가 한도(2026년까지는 직전 1년, 2027년부터 직전 2년 합계)
+    function transferCredit({ used = 0, amount, prior = 0, date, lowIncome = false }) {
+      const t = newTrace(), r = one('ISA_TRANSFER', date, t), caps = pick('PEN_CREDIT_CAP', date, t).rows, capAll = caps.find(x => x.name.includes('합산')).rate;
+      const rate = pick('PEN_CREDIT_RATE', date).rows.find(x => x.seq === (lowIncome ? 1 : 2)); t.add(rate.id);
+      const extra = Math.max(0, Math.min(Math.floor(amount * r.rate), r.hi - prior));
+      const more = Math.max(0, Math.min(used + amount, capAll + extra) - used), loc = one('LOCAL_TAX', date, t).rate;
+      return { extra, extraRate: r.rate, extraCap: r.hi, capAll, rate: rate.rate, loc, more, non: amount - more, refund: Math.floor(more * rate.rate * (1 + loc)), used: t.list() };
+    }
+
+    // 지난해까지 공제 못 받은 납입액을 올해 낸 것으로 바꾸기(시행령 제118조의3): 올해 남은 공제 자리와 올해 납입 한도 안에서만
+    function carryCredit({ ps = 0, irp = 0, amount, inPs = true, date, lowIncome = false }) {
+      const t = newTrace(), caps = pick('PEN_CREDIT_CAP', date, t).rows, capAll = caps.find(x => x.name.includes('합산')).rate, capPs = caps.find(x => x.name.includes('연금저축')).rate;
+      const payCap = one('PEN_PAY_CAP', date, t).rate, rate = pick('PEN_CREDIT_RATE', date).rows.find(x => x.seq === (lowIncome ? 1 : 2)); t.add(rate.id);
+      const usedPs = Math.min(ps, capPs), usedAll = Math.min(usedPs + irp, capAll);
+      const room = Math.max(0, Math.min(inPs ? capPs - usedPs : Infinity, capAll - usedAll, payCap - ps - irp)), moved = Math.min(amount, room), loc = one('LOCAL_TAX', date, t).rate;
+      return { capPs, capAll, payCap, usedAll, room, moved, left: amount - moved, years: room > 0 ? Math.ceil(amount / room) : null, rate: rate.rate, loc, refund: Math.floor(moved * rate.rate * (1 + loc)), used: t.list() };
+    }
+
     // ④ 건보료 — 피부양자 판정 (시행규칙 별표 1의2)
     //  income: 피부양자 판정 소득(공적연금 총액 + 근로·사업 등, 사적연금 제외), propertyBase: 재산세 과세표준 합
     function dependentCheck({ income, propertyBase, date }) {
@@ -290,7 +352,7 @@
     }
 
     return { pick, incomeTax, serviceYears, retirementTax, pensionLimit, deferredRatio, pensionWithholdingRate,
-      comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax, lumpTax,
+      comprehensiveTax: (o) => comprehensiveTax(o, newTrace()), publicPensionTax, privatePensionTax, lumpTax, hardshipCap, takeTax, transferCredit, carryCredit,
       dependentCheck, regionalPremium, keepPremium, financialIncomeTax, npStartAge, npTimingRatio, npShortfall, npWorkCutLine, annuityPayment, APP_ASSUMPTIONS };
   }
 

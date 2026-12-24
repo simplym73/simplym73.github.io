@@ -121,6 +121,7 @@
       deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건보료 재산분에 씀
       extraIncome: yearMap(pairs(kv['unemployment'])).map(x => ({ ...x, name: '실업급여' })),
       assets: num(need('assets_fin')) + num(kv['isa'] || 0),
+      isa: num(kv['isa'] || 0),          // 금융자산에 합쳐져 있는 ISA 몫 — 만기 돈 옮기기 비교에만 씀
       livingAnnual: num(lv['월']) * 12, big,
       propertyBaseByYear: houseYear ? [{ from: houseYear.year, value: num(kv['dep_property_base'] || 0), growth: num(lv['물가'] || 0) }] : [], // 26.12.23 JK: 재산 과표는 해마다 물가(생활비 줄 물가)만큼 올림
       spouseInsuredUntil: num(kv['spouse_insured_until'] || 0) || null,

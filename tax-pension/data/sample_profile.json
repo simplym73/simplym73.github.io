@@ -89,5 +89,6 @@
   "dropAfter75": 0.25,
   "horizonAge": 100,
   "warnAge": 90
- }
+ },
+ "isa": 30000000
 }
