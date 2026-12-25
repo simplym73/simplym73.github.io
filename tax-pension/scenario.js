@@ -76,6 +76,7 @@
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
       infl: Math.round(((p.assume && p.assume.inflation) || 0) * 1000),   // 물가(0.1%를 1로). 생활비·국민연금·집 기준값·간병비가 함께 움직임
       npMoney: p.np.baseYear ? 'now' : 'start',   // 국민연금 월액이 지금 돈인지(now), 처음 받는 해의 금액인지(start)
+      wage: p.future ? p.future.wage || 'avg' : 'sheet', spend: 'base', ret: 'base', scene: 'mid',   // 앞날 가정(future.js). scene은 화면에서 셋을 견줄 때만 씀
       plan: null,   // 연금 꺼내는 계획 {start, years, first} — 꺼내기 탭에서 고름
     };
   }
@@ -95,8 +96,9 @@
   // 그만두기 전 1년의 월급(건강보험 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
   function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear), R = quitYear(a, f); return Math.round(f.avg * payGrow(p, R) * rateAt(f, R)); }
   // 월급이 물가만큼 오른다고 본 입력(시트 없는 폰)에서만 1이 아님
-  function payGrow(p, y) { return p.wageIndexed ? Math.pow(1 + ((p.assume && p.assume.inflation) || 0), Math.max(0, y - p.wageIndexed)) : 1; }
+  function payGrow(p, y) { return p.wageIndexed ? Math.pow(1 + ((p.assume && p.assume.inflation) || 0), Math.max(0, y - p.wageIndexed)) * ((p.wageReal && p.wageReal[y]) || 1) : 1; }
   // 물가 하나를 바꾸면 물가에 묶인 것이 모두 함께 움직임. 생활비·국민연금·간병비는 셈할 때 assume.inflation을 읽고, 여기서는 미리 올려 둔 값만 다시 맞춤
+  const futLib = () => typeof module === 'object' && module.exports ? require('./future.js') : self.TaxPensionFuture;
   function setInflation(p, to) {
     const from = (p.assume && p.assume.inflation) || 0, k = (n) => Math.pow((1 + to) / (1 + from), n);
     for (const s of p.propertyBaseByYear || []) if (s.growth) s.growth = to; else if (s.growth === 0 && s.cpi) s.growth = to;
@@ -144,6 +146,8 @@
     if ('deposit' in ch && (ch.home || D.home) !== 'rent') { delete ch.deposit; if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} }; }
     let p = clone(p0); const a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
     if ('infl' in ch) setInflation(p, a.infl / 1000);
+    if ('wage' in ch || 'scene' in ch) futLib().setWage(p, a.wage, futLib().sceneWage(a));
+    if ('ret' in ch || 'spend' in ch || 'scene' in ch) futLib().setRest(p, a);
     if ('npMoney' in ch) { if (a.npMoney === 'now') p.np.baseYear = p.np.quoteYear || nowYear; else delete p.np.baseYear; }
     const R = quitYear(a, f), quitMoved = R !== f.retireYear;
 
@@ -161,6 +165,8 @@
       if (cut) { p.np.cut = cut; p.np.monthlyAtStart = cut.after; notes.push({ q: 'quit', text: cut.note }); }
       if (f.rates.length && R < f.rates[0].year) why.wagepeak = null;
     }
+
+    futLib().cutPeak(p, R);
 
     // ③ 퇴직금: 회사 퇴직금·DB형은 월평균임금 × 마지막 해 지급률 × 근속, DC형은 해마다 쌓은 돈
     const midOn = a.mid && a.sevType === 'db' && f.mid && R >= f.midYear;
@@ -302,9 +308,9 @@
     }
   }
 
-  const GROUP = { infl: 'infl', npMoney: 'np', stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
+  const GROUP = { infl: 'infl', wage: 'wage', spend: 'spend', ret: 'ret', npMoney: 'np', stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
     npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
-  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'infl', 'plan'];
+  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
   return { apply, setInflation, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };

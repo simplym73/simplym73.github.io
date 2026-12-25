@@ -44,7 +44,7 @@ function openIntro(first) {
     <div class="in-talk">${askB('내 돈, 괜찮을까요?')}<div class="in-a"><small><em class="ez-k">예시</em> 가짜 숫자</small><b>79세까지 쓸 수 있어요</b></div>
       ${askB('왜 모자라요?')}<div class="in-a"><b>연금이 생활비보다 적어서예요</b></div>
       ${askB('그럼 뭘 하면 좋아요?')}<div class="in-a wide"><b>여덟 곳에서 할 일을 찾아 드려요</b><div class="in-g8">${Object.values(PART).map(([e, n]) => `<span><i aria-hidden="true">${e}</i>${n}</span>`).join('')}</div></div></div>
-    <div><p class="in-sub">${hasSrc ? '🔒 내 시트에서 숫자를 읽어서 따로 넣을 것이 없어요.' : '🔒 숫자는 이 폰에만 있어요. 부모님 숫자도 돼요.'}</p>${first ? '<button class="primary" id="introGo">내 숫자로 답 받기</button><p class="in-sub">질문 여섯 개, 글자 없이 누르기만 해요</p><button class="ow-t" id="introSee">가짜 숫자로 먼저 구경하기</button>' : '<button class="primary" id="introGo">닫기</button>'}</div>`;
+    <div><p class="in-sub">${hasSrc ? '🔒 내 시트에서 숫자를 읽어서 따로 넣을 것이 없어요.' : '🔒 숫자는 이 폰에만 있어요. 부모님 숫자도 돼요.'}</p>${first ? '<button class="primary" id="introGo">내 숫자로 답 받기</button><p class="in-sub">문장의 빈칸만 눌러서 채워요. 몰라도 어림해 드려요</p><button class="ow-t" id="introSee">가짜 숫자로 먼저 구경하기</button>' : '<button class="primary" id="introGo">닫기</button>'}</div>`;
   el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; el.scrollTop = 0;
   const shut = () => { introOn = introAgain = false; ls.set('tp_intro', '1'); el.classList.add('hidden'); document.body.style.overflow = ''; };
   on('introGo', () => { shut(); if (first) openNotice(); }); on('introSee', shut);
@@ -59,7 +59,7 @@ function renderTop() {
 }
 function srcSheet() {
   if (isOwn) return openMine();
-  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 질문 여섯 개로 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. 앱에서 바꿔 봐도 시트는 그대로예요.'}</p>
+  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. 앱에서 바꿔 봐도 시트는 그대로예요.'}</p>
     ${more('숫자를 어디서 읽었나요', esc(srcText), true)}${more('법과 세율은 언제 것인가요', `${esc(basis.builtAt)}에 뽑은 표예요. 줄마다 공포일과 확인한 날이 설정에 있어요.`, true)}${isSample && !hasSrc ? '<button class="primary ow-c" id="ezOwn">내 숫자 넣기</button>' : ''}<button class="chip" id="ezToSet">설정에서 모두 보기</button>`, () => { on('ezToSet', () => { closeSheet(); switchTab('set'); }); on('ezOwn', () => { closeSheet(); openNotice(); }); });
 }
 
@@ -85,7 +85,7 @@ function assumeSheet() {
     ${row('모아 둔 돈이 불어나는 비율', '해마다 ' + p10(r), p10(Math.max(0, r - .01)), ageIf(p => { p.assume.returnRate = Math.max(0, r - .01); }), p10(r + .01), ageIf(p => { p.assume.returnRate = r + .01; }))}
     <h3>가정 모두 보기</h3><ul>${assumeList().map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${isOwn && ownB.est.length ? `<h3>「어림」은 달라요</h3><p>안 넣은 칸을 앱이 채운 값이에요. 진짜 값을 넣으면 없어져요. 지금은 ${ownB.est.map(e => e.name).join(', ')}이에요.</p>` : ''}
-    <button class="chip" id="ezToSet">숫자마다 근거와 법 보기</button>`, () => { on('ezToSet', () => { closeSheet(); if (typeof closeFull === 'function') closeFull(); switchTab('set'); }); on('ezInfl', inflSheet); });
+    <button class="chip" id="ezFut">앞날을 내 생각대로 바꾸기</button><button class="chip" id="ezToSet">숫자마다 근거와 법 보기</button>`, () => { on('ezFut', FutureUI.open); on('ezToSet', () => { closeSheet(); if (typeof closeFull === 'function') closeFull(); switchTab('set'); }); on('ezInfl', inflSheet); });
 }
 
 // ---------- 물가: 근거와 슬라이드. 한 번 움직이면 물가에 묶인 것이 모두 함께 움직임 ----------

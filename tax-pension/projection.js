@@ -22,6 +22,7 @@
 
   // ---------- 가정: 법이나 넣은 숫자가 아니라 앱이 앞날을 이렇게 본다고 정한 것 ----------
   // 숫자 근거 팝업의 「가정」 칸(why.assume)과 설정의 가정 목록이 모두 이 함수 하나를 읽어 서로 어긋나지 않게 한다.
+  const futLib = () => typeof module === 'object' && module.exports ? require('./future.js') : self.TaxPensionFuture;
   function assumptions(p) {
     const A = p.assume, i = pct(A.inflation || 0), ret = pct(A.returnRate), own = p.src === 'own';
     const f1 = A.dropAfterRetireFactor ?? (1 - A.dropAfterRetire), f2 = A.dropAfter75Factor ?? (1 - A.dropAfter75), less = (f) => Math.round((1 - f) * 100) + '%';
@@ -30,9 +31,9 @@
       ret: `모아 둔 돈과 연금통장은 해마다 ${ret}씩 불어나요${A.returnNet ? '(세금 뗀 뒤)' : ''}`,
       law: '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요',
       living: `생활비는 물가만큼 오르고, 퇴직한 뒤에는 ${less(f1)}, 75세부터는 ${less(f2)} 덜 써요`,
-      wage: p.wageIndexed ? '월급은 해마다 물가만큼 올라요' : '월급은 적어 둔 금액 그대로예요. 해마다 오르는 몫은 안 넣었어요',
+      wage: p.wageIndexed ? futLib().wageSay(p) : '월급은 적어 둔 금액 그대로예요. 해마다 오르는 몫은 안 넣었어요',
       wageNet: '월급은 세금과 보험료를 뗀 뒤 금액이라 세금을 다시 안 빼요',
-      np: p.np && p.np.baseYear ? `국민연금 월액은 ${p.np.baseYear}년 돈으로 본 값이라, 그해부터 해마다 물가만큼 올려요` : '국민연금 월액은 처음 받는 해의 금액으로 보고, 다음 해부터 해마다 물가만큼 올려요. 적힌 금액이 지금 돈 기준이면 실제로는 더 많아요',
+      np: p.np && p.np.baseYear ? `국민연금 월액은 ${p.np.baseYear}년 돈으로 본 값이라, ` + (p.np.realGrow ? `받기 시작할 때까지는 해마다 물가보다 ${pct(p.np.realGrow)}p 더 올리고(사람들의 평균 월급을 따라가요), 받은 뒤로는 물가만큼 올려요` : '그해부터 해마다 물가만큼 올려요') : '국민연금 월액은 처음 받는 해의 금액으로 보고, 다음 해부터 해마다 물가만큼 올려요. 적힌 금액이 지금 돈 기준이면 실제로는 더 많아요',
       npNet: '국민연금 월액은 세금을 뗀 뒤 금액이라 세금을 다시 안 빼요',
       npShare: `받는 국민연금 가운데 세금을 매기는 몫은 ${pct((p.np && p.np.taxableShare) ?? 1)}예요`,
       person: '세금을 셈할 때 나 한 사람 몫(150만원)만 빼 줘요. 가족 몫은 안 넣었어요',
@@ -49,7 +50,7 @@
       house: '집은 한 채이고 직접 살아요. 2027년부터 1주택 낮은 재산세율이 이어지는지는 확인 전이라 보통 세율로 봤어요',
       spouse: p.spouseInsuredUntil ? `배우자가 ${p.spouseInsuredUntil}년까지 직장 건강보험에 들어 있어요` : p.spouseInsured ? '배우자가 계속 직장 건강보험에 들어 있어요' : '배우자 직장 건강보험에 함께 못 올라요',
       work: '일하는 동안 건강보험료는 월급에서 이미 빠졌어요',
-      spouseWage: p.spouseWage ? `배우자 월급은 ${p.spouseWage.until}년까지 받고 해마다 물가만큼 올라요. 세금과 보험료를 뗀 돈이에요. 배우자의 퇴직금과 국민연금은 안 넣었어요` : '',
+      spouseWage: p.spouseWage ? `배우자 월급은 ${p.spouseWage.until}년까지 받고 해마다 물가만큼 올라요${p.future && p.future.job === 'work' ? '(배우자 나이는 안 물어봐서 나이에 따라 바꾸지 않았어요)' : ''}. 세금과 보험료를 뗀 돈이에요. 배우자의 퇴직금과 국민연금은 안 넣었어요` : '',
       ending: p.ending ? `언젠가 끝나는 돈(대출 갚는 돈, 학원비)은 ${p.ending.until}년까지 다달이 같은 금액이 나가요` : '',
       horizon: `${A.horizonAge || 100}세까지 산다고 보고 셈해요`,
     };
@@ -92,7 +93,9 @@
     // 해마다 1월에 전년도 물가만큼 조정(제51조②③, 공포·시행 2019.1.15). 받기를 미룬 동안에도 물가만큼 조정(제62조②)
     // 월액이 어느 해 돈인지: 적혀 있으면 그해(np.baseYear), 없으면 제때 받기 시작하는 해의 금액으로 봄(앱 가정)
     const npRef = p.np.baseYear || p.np.forceStart || npBaseYear;
-    const npMonthAt = (y) => Math.round(p.np.monthlyAtStart * npRatio * Math.pow(1 + infl, y - npRef));
+    // 받을 나이가 될 때까지는 가입자 평균 월급을 따라 다시 셈함(제51조①) → 물가보다 더 오르는 몫. 직접 넣은 사람만(future.js), 미룬 동안에는 물가만큼
+    const npUp = p.np.baseYear && p.np.realGrow ? Math.max(0, Math.min(npBaseYear, npStartYear) - npRef) : 0, npReal = Math.pow(1 + (p.np.realGrow || 0), npUp);
+    const npMonthAt = (y) => Math.round(p.np.monthlyAtStart * npRatio * Math.pow(1 + infl, y - npRef) * npReal);
     const npMonthly = npMonthAt(npStartYear), npAnnual = npMonthly * 12;
     const spouseNpAt = (y) => Math.round(p.spouseNp.monthly * Math.pow(1 + infl, y - (p.spouseNp.baseYear || p.spouseNp.startYear)));
     const NP_CPI = '국민연금법 제51조②③(해마다 1월에 전년도 전국소비자물가변동률만큼 조정, 공포·시행 19.01.15)' + (defer ? ' · 제62조②(미룬 동안에도 조정)' : '');
@@ -286,7 +289,7 @@
       const npYear = row.np;                                   // 건강보험·세금 문턱은 한 해 금액으로 봄
       if (part && row.np) row.np = Math.round(npMonthAt(year) * 12 * share(year === npStartYear && !(defer || early) ? p.np.startMonth || 1 : 1));
       if (row.np) why.np = { title: '국민연금', rule: (lawsOf(npUsed, p.np.cut ? p.np.cut.used : []) || '국민연금법 제61조(노령연금)') + '\n' + NP_CPI, assume: asm('np', 'infl', npRatio !== 1 && 'law'),
-        formula: (p.np.cut ? p.np.cut.formula + '\n' : '') + (npRatio !== 1 || year !== npRef ? `${npRef}년 월액 ${won(p.np.monthlyAtStart)}` + (npRatio !== 1 ? ` × ${npRatio}(${early ? '일찍' : '늦게'} 받기)` : '') + (year !== npRef ? ` × (1 + 물가 ${pct(infl)})^${year - npRef}년` : '') + ` = 월 ${won(npMonthAt(year))}\n` : '')
+        formula: (p.np.cut ? p.np.cut.formula + '\n' : '') + (npRatio !== 1 || year !== npRef ? `${npRef}년 월액 ${won(p.np.monthlyAtStart)}` + (npRatio !== 1 ? ` × ${npRatio}(${early ? '일찍' : '늦게'} 받기)` : '') + (year !== npRef ? ` × (1 + 물가 ${pct(infl)})^${year - npRef}년` : '') + (npUp ? ` × (1 + ${pct(p.np.realGrow)})^받기 전 ${npUp}년` : '') + ` = 월 ${won(npMonthAt(year))}\n` : '')
           + (part ? `연 ${won(npYear)} 가운데 남은 ${part.days}일치 = ${won(row.np)}` : `월 ${won(npMonthAt(year))} × ${Math.round(row.np / npMonthAt(year))}개월 = ${won(row.np)}`),
         source: basisSrc(npUsed, p.np.cut ? p.np.cut.used : []) + ' · 월액은 ' + SHEET + ' 국민연금 줄' };
       if (p.spouseNp && year >= p.spouseNp.startYear)

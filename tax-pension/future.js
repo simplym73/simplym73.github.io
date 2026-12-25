@@ -1,0 +1,71 @@
+/* 세금·연금 미리 준비 앱 — 앞날 가정: 월급·국민연금·생활비·수익률이 물가와 얼마나 다르게 움직이나 (26.12.26, 판 1.4)
+ * - 비율은 모두 아래 RATE 한곳에만 둔다. OLD로 바꾸면 판 1.2.1과 같은 셈이 된다.
+ * - 직접 넣은 사람(own.js)에게만 월급·국민연금 비율을 쓴다. 시트를 연결한 쪽은 적어 둔 금액 그대로.
+ * - 근거: 드라이브 문서 「앞날 가정 다시 정하기」(26.12.26). 모두 가정.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TaxPensionFuture = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const NOW = {
+    work: [[50, 0.01], [55, 0], [999, -0.02]],   // 직장인 월급: 그 나이 전까지 해마다 물가보다 얼마나 더(+)·덜(−) 오르나
+    after60: 0.9,                                 // 직장인이 만 60세를 넘겨 일하면 그때 한 번 줄어드는 비율
+    self: 0,                                      // 자영업자가 버는 돈: 물가만큼
+    np: 0.01,                                     // 국민연금: 받기 전까지 해마다 물가보다 더 오르는 비율(가입자 평균 월급을 따라감)
+  };
+  const OLD = { work: [[999, 0]], after60: 1, self: 0, np: 0 };
+  const RATE = { ...NOW };
+  const PICK = { up: 0.01, flat: 0, down: -0.01, peak: [0.8, 0.7, 0.6], ret: { safe: -0.01, grow: 0.01 }, much75: 0.4 };
+  // 넉넉할 때·빠듯할 때: 「보통」에서 얼마나 움직이나. 물가가 뛰면 이자는 조금 따라 오르고 월급은 못 따라감
+  const SCENE = { good: { infl: -5, ret: 0, wage: 0.01, np: 0.01 }, bad: { infl: 10, ret: 0.005, wage: -0.01, np: -0.01 } };
+  const WAGES = { work: ['up', 'flat', 'avg', 'peak'], self: ['up', 'avg', 'down'] };
+
+  // 물가를 뺀 월급이 넣은 해의 몇 배인지. extra: 앞날에 따라 해마다 더하는 비율
+  function real(kind, f, y, extra) {
+    let k = 1;
+    for (let t = f.from + 1; t <= y; t++) {
+      const age = t - f.by, d = kind === 'avg' ? f.job === 'work' ? RATE.work.find(([to]) => age < to)[1] : RATE.self : kind === 'peak' ? 0 : PICK[kind];
+      k *= 1 + d + (extra || 0); if (kind === 'avg' && f.job === 'work' && age === 61) k *= RATE.after60;
+    }
+    return k;
+  }
+  const realMap = (kind, f, extra) => { const m = {}; for (let y = f.from; y <= f.by + 80; y++) m[y] = real(kind, f, y, extra); return m; };
+  const okWage = (f, k) => WAGES[f.job === 'work' ? 'work' : 'self'].includes(k) ? k : 'avg';
+
+  // 직접 넣은 답으로 만든 입력에 붙임: 월급과 어림한 퇴직금은 own.js가 이 배수를 이미 곱해 둔다
+  function attach(p, f) { p.future = f; if (f.job !== 'done') p.wageReal = realMap('avg', f, 0); p.np.realGrow = RATE.np; return p; }
+
+  // 고른 답 덧입히기(scenario.js의 apply가 부름). R: 그만두는 해
+  function setWage(p, kind, extra) {
+    const f = p.future; if (!f || !p.wageReal) return;
+    const old = p.wageReal, now = realMap(okWage(f, kind), f, extra);
+    for (const y of Object.keys(p.wageNet)) p.wageNet[y] = Math.round(p.wageNet[y] * now[y] / old[y]);
+    const fin = p.retire.final; if (fin && fin.indexed) { const y = fin.date.slice(0, 4); fin.amount = Math.round(fin.amount * now[y] / old[y]); }
+    p.wageReal = now; f.wage = okWage(f, kind);
+  }
+  function cutPeak(p, R) { const n = PICK.peak.length; if (p.future && p.future.wage === 'peak') PICK.peak.forEach((k, i) => { const y = R - n + 1 + i; if (y > p.future.from && p.wageNet[y]) p.wageNet[y] = Math.round(p.wageNet[y] * k); }); }
+  function setRest(p, a) {
+    const s = SCENE[a.scene], A = p.assume = { ...p.assume };
+    A.returnRate = Math.max(0, Math.round((A.returnRate + (PICK.ret[a.ret] || 0) + (s ? s.ret : 0)) * 1e4) / 1e4);
+    if (a.spend === 'none') A.dropAfterRetireFactor = A.dropAfter75Factor = 1;
+    if (a.spend === 'much') A.dropAfter75Factor = Math.min(1 - PICK.much75, A.dropAfter75Factor ?? (1 - A.dropAfter75));
+    if (s && p.np && p.np.realGrow !== undefined && RATE.np) p.np.realGrow = Math.max(0, p.np.realGrow + s.np);
+  }
+  const sceneWage = (a) => (SCENE[a.scene] ? SCENE[a.scene].wage : 0);
+  const scenePicks = (picks, D, name) => ({ ...picks, infl: Math.max(0, (picks.infl ?? D.infl) + SCENE[name].infl), scene: name });
+
+  // 화면에 그대로 보이는 가정
+  const p1 = (r) => Math.round(Math.abs(r) * 1000) / 10 + '%';
+  function wageSay(p) {
+    const f = p.future; if (!f) return '월급은 해마다 물가만큼 올라요';
+    const n = f.job === 'self' ? '버는 돈은' : '월급은', k = f.wage || 'avg';
+    if (k === 'up') return `${n} 해마다 물가보다 ${p1(PICK.up)}p 더 올라요`;
+    if (k === 'down') return `${n} 해마다 물가보다 ${p1(PICK.down)}p 덜 올라요`;
+    if (k === 'peak') return `${n} 물가만큼 오르다가 그만두기 전 ${PICK.peak.length}년 동안 ${PICK.peak.map(x => Math.round((1 - x) * 100)).join('·')}% 줄어요. 퇴직금은 줄기 전 월급으로 셈해요`;
+    if (k === 'flat' || f.job === 'self' || RATE.work.every(([, d]) => !d)) return `${n} 해마다 물가만큼 올라요`;
+    const parts = RATE.work.map(([to, d], i) => `${i ? RATE.work[i - 1][0] + '세부터' : to + '세 전에는'} ${d ? `해마다 물가보다 ${p1(d)}p ${d > 0 ? '더' : '덜'} 올라요` : '물가만큼 올라요'}`);
+    return `월급은 ${parts.map(x => x.replace(/요$/, '')).join('요. ')}요` + (RATE.after60 < 1 ? `. 60세를 넘겨 일하면 한 번 ${Math.round((1 - RATE.after60) * 100)}% 줄어요` : '');
+  }
+  return { RATE, NOW, OLD, PICK, SCENE, WAGES, real, attach, setWage, cutPeak, setRest, sceneWage, scenePicks, wageSay, okWage };
+});

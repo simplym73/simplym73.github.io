@@ -8,11 +8,11 @@ const PickUI = (() => {
   let S = null;      // {base, E, P, nowYear, picks, D, f, baseRes, cur, mode, step, onChange, onClose}
   let root = null;
 
-  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'infl', 'plan'];
-  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', infl: '📈', plan: '📤' };
-  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', spouse: '배우자', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', plan: '연금통장 꺼내기' };
+  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
+  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', infl: '📈', plan: '📤', wage: '💵', spend: '🧓', ret: '🌱' };
+  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', spouse: '배우자', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', wage: '앞으로 월급(가정)', spend: '나이 들면(가정)', ret: '굴리기(가정)', plan: '연금통장 꺼내기' };
   const retired = (a) => a.stage === 'retired' || a.stage === 'pension';
-  const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q === 'infl' ? S.mode !== 'wizard' : q !== 'plan' || !!a.plan);
+  const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q === 'wage' ? S.mode !== 'wizard' && !retired(a) && FutureUI.canWage(S.base) : ['spend', 'ret', 'infl'].includes(q) ? S.mode !== 'wizard' : q !== 'plan' || !!a.plan);
 
   // ----- 조각들 -----
   const opt = (key, val, label, a, { sub = '', off = '' } = {}) =>
@@ -87,6 +87,8 @@ const PickUI = (() => {
       b: `<div class="pk-in">${slide('living', '지금 돈으로', a.living, ...LIM.living, 100000, FMT.living)}</div>` + `<h3>부모님 부양이나 간병비</h3>` + seg('care', a, [[false, '안 넣어요'], [true, '넣어요']])
         + (a.care ? `<div class="pk-in">${step('careAge', '내 나이', `${a.careAge}세부터`, a.careAge, Math.max(f.age, 50), 95)}${step('careYears', '기간', `${a.careYears}년`, a.careYears, 1, 15)}${slide('careCost', '지금 돈으로', a.careCost, ...LIM.careCost, 1000000, FMT.careCost)}</div>` : ''),
       i: { title: '생활비', rule: '법이 정한 값이 아니에요.', assume: ['해마다 물가만큼 올라요. 부양·간병비도 같아요', '퇴직한 뒤와 75세부터는 덜 써요'], formula: '넣은 생활비 × 물가가 오른 만큼 × 줄인 비율', source: '시트 「기본값」 생활비 줄' } }),
+    // 앞날 가정(future-ui.js). 처음 묻는 차례에는 안 나옴
+    wage: (a) => FutureUI.step('wage', a, S), spend: (a) => FutureUI.step('spend', a, S), ret: (a) => FutureUI.step('ret', a, S),
     infl: (a, f, D) => ({ t: '물가는 해마다 얼마나 오를까요?', short: `해마다 ${a.infl / 10}%`,
       b: `<div class="pk-in">${slide('infl', '물가 오르는 비율', a.infl, ...LIM.infl, 1, FMT.infl)}</div><p class="small">아무도 모르는 값이라 가정이에요. 생활비와 국민연금이 함께 움직여요. 돈이 불어나는 비율은 그대로 둬요.</p>`,
       i: { sheet: 'infl' } }),
@@ -112,7 +114,7 @@ const PickUI = (() => {
       root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="close" aria-label="닫기">✕</button><b>${S.base.src === 'own' ? '숫자 고치기' : '내 상황'}</b><span></span></div>
         <div class="pk-body">${S.base.src === 'own' ? mineSeg(false) + '<p class="small">「만약에」를 눌러 보는 곳이에요. 넣은 숫자는 그대로 있어요.</p>' : ''}${lifeBar()}<div class="pk-grid">${list.map(q => { const s = QS[q](a, S.f, S.D), on = S.cur.changed.includes(q);
           return `<button class="pk-tile${on ? ' on' : ''}" data-go="${q}"><span aria-hidden="true">${ICON[q]}</span><small>${TILE[q]}${on ? ' · 바꿈' : S.est.includes(q === 'acct' ? 'ps' : q) ? ' · 어림' : ''}</small><b>${h(s.short)}</b></button>`; }).join('')}</div>
-        <p class="small">바꾼 값은 이 폰에서만 보여요. 시트는 그대로예요. 나이는 가정(물가 해마다 ${a.infl / 10}%, 돈이 불어나는 비율 ${Math.round(S.base.assume.returnRate * 1000) / 10}%)을 넣어 셈했어요.</p>
+        <p class="small">바꾼 값은 이 폰에서만 보여요. 시트는 그대로예요. 나이는 가정(물가 해마다 ${a.infl / 10}%, 돈이 불어나는 비율 ${Math.round(S.cur.profile.assume.returnRate * 1000) / 10}%)을 넣어 셈했어요.</p>
         ${S.cur.changed.length ? `<button class="chip" data-act="reset">처음 값으로 되돌리기</button>` : ''}</div>
         <div class="pk-foot"><button class="primary" data-act="close"><span>결과 보기</span><span aria-hidden="true">›</span></button></div>`;
     } else {

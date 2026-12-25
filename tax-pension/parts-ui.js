@@ -68,13 +68,12 @@ function renderSummary() {
     : [mainCard({ id: 'todoBtn', e: s.age === null ? '🎁' : '✏️', lab: '지금 계획도 좋아요', t: s.age === null ? '집과 돈을 물려줄 때 보기' : '내 상황 다시 보기', s: s.age === null ? '남는 돈이 있어서 물려줄 때 세금이 궁금해져요.' : '바꿀 수 있는 것을 하나씩 눌러 봐요.' }), goLast];
   const K = PV.combo, cnt = PV.count.filter(([, n]) => n);
   box.innerHTML = `<div class="ez-col pt-col">
-    ${askB(`${whoPre('내 ')}돈, 괜찮을까요?`)}
+    ${FutureUI.note()}${askB(`${whoPre('내 ')}돈, 괜찮을까요?`)}
     <div class="card pt-tight" data-noasm="1"><div class="pt-res"><em class="pt-mk ${mark[1]}">${mark[0]}</em><span>${s.age === null ? '모아 둔 돈이 안 떨어져요' : `${hz}세까지 ${s.gapYears}년이 모자라요`}</span></div>
       <h2 class="pt-h">${s.age === null ? `<em>${hz}세</em>까지 ${et ? '남을 것 같아요' : '남아요'}` : `<em>${shaky ? '약 ' : ''}${s.age}세</em>까지 쓸 수 있어요`}</h2>
       <div class="ez-life" role="img" aria-label="${age0}세부터 ${hz}세 가운데 ${a}세까지"><i style="width:${pc(a)}%"></i></div>
       <div class="ez-ax"><span>지금 ${age0}세</span>${s.age !== null && pc(a) > 30 && pc(a) < 82 ? `<b style="left:${pc(a)}%">${a}세</b>` : ''}<span>${hz}세</span></div>
-      ${et && et.v !== null ? `<button class="ez-if" id="estIf"><span>${esc(et.name)}${tail(et.name) ? '이' : '가'} ${esc(et.text)}</span><i aria-hidden="true"></i></button>` : ''}
-      ${sheetAge !== undefined ? `<p class="small">바꿔 보기 전에는 ${sheetAge === null ? hz + '세까지 남았어요' : sheetAge + '세까지였어요'}.</p>` : ''}${asmPill()}</div>
+      ${sheetAge !== undefined ? `<p class="small">바꿔 보기 전에는 ${sheetAge === null ? hz + '세까지 남았어요' : sheetAge + '세까지였어요'}.</p>` : ''}${FutureUI.line()}${asmPill()}</div>
     ${PV.why ? askB(PV.none ? '왜 괜찮아요?' : '왜 모자라요?') + whyMoney() : ''}
     ${askB('그럼 뭘 하면 좋아요?')}${M[0]}
     <h3 class="ez-h">${whoPre('내 ')}돈 여덟 곳</h3><div class="pt-lg">${cnt.map(([k, n]) => `<span class="${k}">${PT_LG[k]} <b>${n}</b></span>`).join('')}</div>
@@ -84,10 +83,10 @@ function renderSummary() {
     ${tryCard()}${estCard()}
     <details class="card pt-more"><summary>평생 돈의 흐름 더 보기</summary><button class="ez-link" id="moneyBtn">지금 모아 둔 돈 ${profile.assets ? eokMan(profile.assets) : '없음'} <i class="go" aria-hidden="true"></i></button>${lifeCards()}</details>
     ${foot('눌러도 진짜 돈은 안 움직여요. 큰돈을 옮기기 전에 세무사에게 확인해요.')}</div>`;
-  on('todoBtn', M[1]); if (et) on('estIf', () => fixNum(et.k));
+  on('todoBtn', M[1]);
   box.querySelectorAll('[data-part]').forEach(b => b.onclick = () => openPart(b.dataset.part, `[data-part="${b.dataset.part}"]`));
   box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', openMine);
-  on('moneyBtn', () => sheet('지금 모아 둔 돈', moneyCard())); on('ptAll', comboSheet); bindTryCard();
+  FutureUI.bind(); on('moneyBtn', () => sheet('지금 모아 둔 돈', moneyCard())); on('ptAll', comboSheet); bindTryCard();
 }
 const ptSteps = (l) => `<div class="pt-steps">${l.map(([n, a, c]) => two(n, ageB(a), (Math.min(a, PV.hz) - PV.age0) / (PV.hz - PV.age0), c, c === '#2457D6' ? 'var(--blueInk)' : 'var(--orInk)')).join('')}</div>`;
 function comboSheet() {
