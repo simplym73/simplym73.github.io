@@ -149,7 +149,7 @@
     const lv = pairs(need('living'));
 
     const profile = {
-      src: 'sheet', birth, startYear, asOf, livingBaseYear: num(lv['기준해'] || 0) || Number((asOfOf('living') || '').slice(0, 4)) || startYear, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
+      src: 'sheet', birth, ...(/^\d{4}(-\d{2}(-\d{2})?)?$/.test(String(kv['birth_spouse'] || '').trim()) ? { spouseBirth: String(kv['birth_spouse']).trim() } : {}), startYear, asOf, livingBaseYear: num(lv['기준해'] || 0) || Number((asOfOf('living') || '').slice(0, 4)) || startYear, wageNet, wageWhy, retire, accounts, legacy, np: npObj, spouseNp,
       housing: hp['개시'] ? { from: num(hp['개시']), monthly: num(hp['월']) } : null,
       house: houseYear ? { year: houseYear.year, price: houseYear.amount, extraRate: num(hb['부대'] || 0), jeonse: num(kv['jeonse'] || 0) } : null,
       deposit: num(kv['jeonse'] || 0),   // 전세보증금 — 내 집이 없는 해의 지역 건강보험료 재산분에 씀

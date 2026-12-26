@@ -10,6 +10,7 @@
   const mw = (w) => Math.round(w / 1e4);                   // 만원 단위
   const cost = (r) => r.summary.tax + r.summary.health;
   const save = (a, b) => (mw(cost(a)) - mw(cost(b))) * 1e4; // 막대에 적힌 두 값의 차와 같게
+  const basicOf = (r) => (r.summary.income && r.summary.income.basic) || 0;   // 평생 받는 기초연금
   const late = (v) => (v === null || v === undefined ? Infinity : v);
   const dep = (r, hz) => r.summary.depletionAge ?? hz + 1;
 
@@ -53,7 +54,7 @@
 
     // 꺼내기: 퇴직금 나눠 받기가 덜 내고 더 빨리 떨어지지 않으면 그것부터. 아니면 화면이 100여 가지 계획에서 고름
     const irp = a.sevType !== 'none' && a.sevWay !== 'irp' ? run({ sevWay: 'irp' }) : null, irpSave = irp ? save(res, irp.r) : 0;
-    const goodIrp = irp && irpSave >= 1e5 && noWorse(irp.r) ? { save: irpSave, before: cost(res), after: cost(irp.r), sameAge: dep(irp.r, hz) === dep(res, hz), age: dep(irp.r, hz), years: irp.profile.retire.irpYears || 10, way: a.sevWay } : null;
+    const goodIrp = irp && irpSave >= 1e5 && irpSave + basicOf(irp.r) - basicOf(res) >= 1e5 && noWorse(irp.r) ? { save: irpSave, before: cost(res), after: cost(irp.r), sameAge: dep(irp.r, hz) === dep(res, hz), age: dep(irp.r, hz), years: irp.profile.retire.irpYears || 10, basic: Math.round((basicOf(irp.r) - basicOf(res)) / 1e4) * 1e4, way: a.sevWay } : null;
     out.take = { irp: goodIrp };
 
     // 세금·건강보험: 일을 그만둔 뒤 건강보험료를 따로 내는 해
@@ -100,5 +101,5 @@
     if ((B ?? 999) > (A ?? 999)) return '퇴직금 세금을 나중에 조금씩 내서, 그동안 돈이 더 오래 가요.';
     return save >= 0 ? '세금은 덜 내지만, 나눠 꺼내는 동안 불어나는 돈을 조금 적게 셈해서 그래요. 1년쯤은 거의 같다고 봐도 돼요.' : '나눠 받으면 세금과 건강보험료를 더 내서 먼저 떨어져요.';
   }
-  return { build, WORK, save, dep, whyNp, whyIrp };
+  return { build, WORK, save, dep, basicOf, whyNp, whyIrp };
 });

@@ -14,6 +14,9 @@
     paid: { work: 0.92, self: 0.75 },                // 일한 햇수 가운데 국민연금을 낸 몫
     ahead: { work: 0.9, self: 0.6 },                 // 앞으로 일할 햇수 가운데 낼 몫
     told: { work: 0.8, self: 0.6 },                  // 지금 버는 돈에 견준 국민연금 신고 금액(평생 평균)
+    spouse: { years: 18, told: 0.8 },                // 배우자 국민연금 어림: 낸 햇수와 지금 월급에 견준 신고 금액(평생 평균)
+    // 공무원 퇴직수당이 회사 퇴직금의 몇 배인지: [다닌 햇수, 비율](인사혁신처 누리집 퇴직수당 지급비율, 26.12.26 확인)
+    govSev: [[5, 0.065], [10, 0.2275], [15, 0.2925], [20, 0.325], [999, 0.39]],
     minYears: 10,                                    // 10년을 못 채우면 다달이 받는 연금이 없음
     // 결론을 폭으로 보일 때 흔드는 크기: [적을 때, 많을 때]
     wide: { living: [-0.065, 0.065], left: { won: 130000, rate: 0.25 }, sevTen: [-0.3, 0.2], sevNow: [-0.12, 0.12], sevNone: [-0.5, 0.1], npWorked: [-0.18, 0.18], npNone: [-0.3, 0.3] },
@@ -34,6 +37,9 @@
     if (y < A.minYears) return { won: 0, years: y };
     return { won: Math.round(E.npShortfall({ months: Math.round(y * 12), fullPay: gross(o.pay) * A.told[j], date: `${o.Y}-12-31` }).loss / 1e4) * 1e4, years: y };
   }
+  // 배우자가 받을 국민연금 한 달 금액(지금 돈). 월급만 알고 햇수를 모를 때
+  const spNp = (pay, E, Y) => pay > 0 ? Math.round(E.npShortfall({ months: A.spouse.years * 12, fullPay: gross(pay) * A.spouse.told, date: `${Y}-12-31` }).loss / 1e4) * 1e4 : 0;
+  const govSev = (won, years) => Math.round(won * A.govSev.find(([to]) => years < to)[1] / 1e6) * 1e6;
   // 한 달에 쓰는 돈 = 버는 돈 − 남는 돈 − 다달이 갚는 돈
   const living = (a) => Math.round((a.pay + (a.spouse === 'work' ? a.spousePay || 0 : 0) - a.left - (a.endPay || 0)) / 1e4) * 1e4;
 
@@ -49,5 +55,5 @@
     return { mid: c, lo: Math.round(c - Math.sqrt(dn)), hi: Math.min(101, Math.round(c + Math.sqrt(up))) };
   }
   const say = (r) => r.lo > 100 ? '100세까지 남아요' : r.hi > 100 ? `${r.lo}세 넘게 써요` : r.lo === r.hi ? `${r.lo}세쯤` : `${r.lo}~${r.hi}세쯤`;
-  return { A, gross, restYears, sev, np, living, range, say };
+  return { A, gross, restYears, sev, np, spNp, govSev, living, range, say };
 });

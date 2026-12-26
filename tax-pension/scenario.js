@@ -76,6 +76,7 @@
       living: Math.round(p.livingAnnual / 12), care: false, careAge: 75, careYears: 5, careCost: 20000000,
       infl: Math.round(((p.assume && p.assume.inflation) || 0) * 1000),   // 물가(0.1%를 1로). 생활비·국민연금·집 기준값·간병비가 함께 움직임
       npMoney: p.np.baseYear ? 'now' : 'start',   // 국민연금 월액이 지금 돈인지(now), 처음 받는 해의 금액인지(start)
+      bpOut: !!p.basicOut,   // 공무원연금 같은 직역연금을 받는 집: 기초연금 없음(기초연금법 제3조③)
       wage: p.future ? p.future.wage || 'avg' : 'sheet', spend: 'base', ret: 'base', scene: 'mid',   // 앞날 가정(future.js). scene은 화면에서 셋을 견줄 때만 씀
       plan: null,   // 연금 꺼내는 계획 {start, years, first} — 꺼내기 탭에서 고름
     };
@@ -145,9 +146,11 @@
     if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} };
     if ('deposit' in ch && (ch.home || D.home) !== 'rent') { delete ch.deposit; if (!Object.keys(ch).length) return { profile: p0, answers: D, changed: [], notes: [], why: {} }; }
     let p = clone(p0); const a = { ...D, ...ch }, f = facts(p0, E, nowYear), notes = [], why = {};
+    if (p.wageRaw) { p.wageNet = p.wageRaw; delete p.wageRaw; }   // 직접 넣은 임금피크: 줄이기 전 월급으로 돌려놓고, 그만두는 때를 정한 뒤 다시 줄임(cutPeak)
     if ('infl' in ch) setInflation(p, a.infl / 1000);
     if ('wage' in ch || 'scene' in ch) futLib().setWage(p, a.wage, futLib().sceneWage(a));
     if ('ret' in ch || 'spend' in ch || 'scene' in ch) futLib().setRest(p, a);
+    if ('bpOut' in ch) p.basicOut = a.bpOut;
     if ('npMoney' in ch) { if (a.npMoney === 'now') p.np.baseYear = p.np.quoteYear || nowYear; else delete p.np.baseYear; }
     const R = quitYear(a, f), quitMoved = R !== f.retireYear;
 
@@ -233,7 +236,7 @@
       if (a.spouse === 'work') p.spouseInsured = true;
       else { p.spouseInsured = false; p.spouseInsuredUntil = null;
         p.spouseReason = a.spouse === 'none' ? '배우자가 없다고 골랐어요' : a.spouse === 'dep' ? '배우자가 내 건강보험에 올라 있던 사이라, 그만두면 함께 지역가입자가 돼요' : '배우자가 지역가입자예요'; }
-      if (a.spouse === 'none') p.spouseNp = null;
+      if (a.spouse === 'none') { p.spouseNp = null; delete p.spouseBirth; }
       if (a.spouse !== 'work') delete p.spouseWage;
     }
 
@@ -309,8 +312,8 @@
   }
 
   const GROUP = { infl: 'infl', wage: 'wage', spend: 'spend', ret: 'ret', npMoney: 'np', stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
-    npState: 'np', npShift: 'np', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
-  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
+    npState: 'np', npShift: 'np', bpOut: 'basic', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
+  const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'basic', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
   return { apply, setInflation, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, GROUP };

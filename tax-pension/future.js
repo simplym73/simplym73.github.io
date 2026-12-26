@@ -34,7 +34,8 @@
   const okWage = (f, k) => WAGES[f.job === 'work' ? 'work' : 'self'].includes(k) ? k : 'avg';
 
   // 직접 넣은 답으로 만든 입력에 붙임: 월급과 어림한 퇴직금은 own.js가 이 배수를 이미 곱해 둔다
-  function attach(p, f) { p.future = f; if (f.job !== 'done') p.wageReal = realMap('avg', f, 0); p.np.realGrow = RATE.np; return p; }
+  // f.wage가 'peak'이면 임금피크가 있다고 넣은 사람: 줄이기 전 월급을 wageRaw에 남겨 두고 줄임
+  function attach(p, f, R) { p.future = f; if (f.job !== 'done') p.wageReal = realMap(okWage(f, f.wage), f, 0); if (f.wage === 'peak') { p.wageRaw = { ...p.wageNet }; cutPeak(p, R); } p.np.realGrow = RATE.np; return p; }
 
   // 고른 답 덧입히기(scenario.js의 apply가 부름). R: 그만두는 해
   function setWage(p, kind, extra) {
@@ -45,8 +46,10 @@
     p.wageReal = now; f.wage = okWage(f, kind);
   }
   function cutPeak(p, R) { const n = PICK.peak.length; if (p.future && p.future.wage === 'peak') PICK.peak.forEach((k, i) => { const y = R - n + 1 + i; if (y > p.future.from && p.wageNet[y]) p.wageNet[y] = Math.round(p.wageNet[y] * k); }); }
+  const basicLib = () => typeof module === 'object' && module.exports ? require('./basic.js') : self.TaxPensionBasic;
   function setRest(p, a) {
     const s = SCENE[a.scene], A = p.assume = { ...p.assume };
+    if (s) p.basicGrow = Math.max(0, Math.round((basicLib().GROW.line + s.np) * 1e4) / 1e4);   // 기초연금을 받을 수 있는 기준도 평균 월급처럼 더·덜 오름
     A.returnRate = Math.max(0, Math.round((A.returnRate + (PICK.ret[a.ret] || 0) + (s ? s.ret : 0)) * 1e4) / 1e4);
     if (a.spend === 'none') A.dropAfterRetireFactor = A.dropAfter75Factor = 1;
     if (a.spend === 'much') A.dropAfter75Factor = Math.min(1 - PICK.much75, A.dropAfter75Factor ?? (1 - A.dropAfter75));

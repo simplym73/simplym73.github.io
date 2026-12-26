@@ -60,7 +60,7 @@
     const s = res.summary, m = {};
     for (const r of res.rows) for (const a of r.accounts || []) if (a.pay > 0) { const x = m[a.id] = m[a.id] || { id: a.id, name: a.name, from: r.year, years: 0, total: 0 }; x.to = r.year; x.years++; x.total += a.pay; }
     const accs = Object.values(m), sum = (k) => res.rows.reduce((t, r) => t + (r[k] || 0), 0);
-    return { cost: s.tax + s.health, tax: s.tax, health: s.health, taxPrivate: sum('taxPrivate'), taxFin: sum('taxFin'), cash: s.cashShortYear, depAge: s.depletionAge, depYear: s.depletionYear,
+    return { cost: s.tax + s.health, net: s.tax + s.health - sum('basic'), basic: sum('basic'), tax: s.tax, health: s.health, taxPrivate: sum('taxPrivate'), taxFin: sum('taxFin'), cash: s.cashShortYear, depAge: s.depletionAge, depYear: s.depletionYear,
       endAssets: s.endAssets, accs, from: Math.min(...accs.map(a => a.from)), to: Math.max(...accs.map(a => a.to)),
       overYears: res.rows.filter(r => r.creditedSum > r.sepLimit).length };
   }
@@ -81,10 +81,11 @@
   // 차이가 작으면(tol, 기본 10만원 안) 더 오래 버티는 쪽. taxOnly: 세금만 보면 더 적지만 현금이 먼저 모자라는 계획
   function choose(base, all, tol = 100000) {
     if (!all.length) return { base, best: null, taxOnly: null };
-    const pickBest = (list) => { const min = Math.min(...list.map(x => x.m.cost));
-      return list.filter(x => x.m.cost <= min + tol).sort((a, b) => later(b.m.cash, a.m.cash) || later(b.m.depAge, a.m.depAge) || a.m.cost - b.m.cost)[0]; };
+    const net = (m) => m.net ?? m.cost;   // 연금통장에서 꺼내는 돈은 기초연금을 볼 때 소득이라, 줄어드는 기초연금까지 뺀 값으로 고름
+    const pickBest = (list) => { const min = Math.min(...list.map(x => net(x.m)));
+      return list.filter(x => net(x.m) <= min + tol).sort((a, b) => later(b.m.cash, a.m.cash) || later(b.m.depAge, a.m.depAge) || net(a.m) - net(b.m))[0]; };
     const safe = all.filter(x => noWorse(x.m, base)), found = safe.length ? pickBest(safe) : null, cheap = pickBest(all);
-    const best = found && (base.cost - found.m.cost >= tol || found.m.cost <= base.cost && late(found.m.cash) > late(base.cash)) ? found : null;
+    const best = found && (net(base) - net(found.m) >= tol && found.m.cost <= base.cost || found.m.cost <= base.cost && net(found.m) <= net(base) && late(found.m.cash) > late(base.cash)) ? found : null;
     return { base, best, taxOnly: cheap.m.cost < Math.min(base.cost, best ? best.m.cost : Infinity) - tol && !noWorse(cheap.m, base) ? cheap : null };
   }
   const later = (a, b) => (late(a) === late(b) ? 0 : late(a) > late(b) ? 1 : -1);

@@ -8,11 +8,12 @@ const PickUI = (() => {
   let S = null;      // {base, E, P, nowYear, picks, D, f, baseRes, cur, mode, step, onChange, onClose}
   let root = null;
 
-  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
-  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', infl: '📈', plan: '📤', wage: '💵', spend: '🧓', ret: '🌱' };
-  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', spouse: '배우자', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', wage: '앞으로 월급(가정)', spend: '나이 들면(가정)', ret: '굴리기(가정)', plan: '연금통장 꺼내기' };
+  const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'basic', 'spouse', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
+  const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', basic: '👵', spouse: '💑', home: '🏠', work: '🧑‍🏭', living: '🍚', infl: '📈', plan: '📤', wage: '💵', spend: '🧓', ret: '🌱' };
+  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', basic: '기초연금', spouse: '배우자', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', wage: '앞으로 월급(가정)', spend: '나이 들면(가정)', ret: '굴리기(가정)', plan: '연금통장 꺼내기' };
+  const legName = () => (S.base.legacy && S.base.legacy.name) || '옛 개인연금';
   const retired = (a) => a.stage === 'retired' || a.stage === 'pension';
-  const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q === 'wage' ? S.mode !== 'wizard' && !retired(a) && FutureUI.canWage(S.base) : ['spend', 'ret', 'infl'].includes(q) ? S.mode !== 'wizard' : q !== 'plan' || !!a.plan);
+  const visible = (a) => ORDER.filter(q => q === 'quit' ? !retired(a) : q === 'wage' ? S.mode !== 'wizard' && !retired(a) && FutureUI.canWage(S.base) : q === 'np' && S.base.npName ? false : ['basic', 'spend', 'ret', 'infl'].includes(q) ? S.mode !== 'wizard' : q !== 'plan' || !!a.plan);
 
   // ----- 조각들 -----
   const opt = (key, val, label, a, { sub = '', off = '' } = {}) =>
@@ -46,11 +47,11 @@ const PickUI = (() => {
         + `<h3>회사 제도</h3>` + seg('sevType', a, [['db', '퇴직금·DB형'], ['dc', 'DC형'], ['none', '없음']]) + '<p class="small">모르면 그대로 두세요. 회사 인사 담당자가 알려 줘요.</p>'
         + (a.sevType === 'db' && f.mid && S.N.quitYear(a, f) >= f.midYear ? `<h3>${f.midYear}년에 중간정산</h3>` + seg('mid', a, [[true, '받아요'], [false, '안 받아요']]) : ''),
       i: { title: '퇴직금 받는 법', rule: '소득세법 제146조②2호(60일 안에 연금계좌로 옮기면 세금을 미룸) · 제129조①5의3(연금으로 받으면 퇴직소득세의 70·60·50%만) · 근로자퇴직급여 보장법 제8조②(중간정산)', formula: '퇴직금·DB형: 월평균임금 × 마지막 해 지급률 × 근속\nDC형: 해마다 쌓인 돈의 합(수익은 0으로 봄, 앱 가정)', source: '시트 「기본값」 퇴직금 줄' } }),
-    acct: (a, f, D) => { const n = [a.acPs && '연금저축', a.acIrp && 'IRP', a.acLegacy && '옛 개인연금'].filter(Boolean);
+    acct: (a, f, D) => { const n = [a.acPs && '연금저축', a.acIrp && 'IRP', a.acLegacy && legName()].filter(Boolean);
       return { t: '가진 연금통장을 모두 골라요', short: (n.length ? n.join('·') : '없음') + (a.contrib !== D.contrib ? ` · 해마다 ${mw(a.contrib)}` : ''),
         b: tog('acPs', '연금저축', a) + (a.acPs ? `<div class="pk-in">${slide('psBal', '지금 잔액', a.psBal, ...LIM.psBal, 1000000, FMT.psBal)}<h3>가입한 때</h3>${seg('psOld', a, [[true, '2013년 2월까지'], [false, '그 뒤']])}</div>` : '')
           + tog('acIrp', 'IRP', a, { sub: '퇴직금을 옮길 계좌는 따로 안 골라도 돼요' }) + (a.acIrp ? `<div class="pk-in">${slide('irpBal', '지금 잔액', a.irpBal, ...LIM.irpBal, 1000000, FMT.irpBal)}</div>` : '')
-          + tog('acLegacy', '옛 개인연금', a, { off: D.acLegacy ? '' : '시트에 없어요', sub: '2000년까지 가입, 연금으로 받으면 세금이 없어요' })
+          + tog('acLegacy', legName(), a, { off: D.acLegacy ? '' : '시트에 없어요', sub: S.base.src === 'own' ? '빼고 셈해 볼 수 있어요' : '2000년까지 가입, 연금으로 받으면 세금이 없어요' })
           + `<h3>일하는 동안 해마다 넣는 돈</h3>` + seg('contrib', a, [[0, '0'], [3000000, '300만'], [6000000, '600만'], [9000000, '900만']]) + '<p class="small">600만원까지는 연금저축, 넘는 300만원은 IRP에 넣어요.</p>',
         i: { title: '연금 계좌', rule: '소득세법 제59조의3①(세액공제 한도: 연금저축 600만원, IRP와 합쳐 900만원) · 시행령 제40조의2④(2013.3.1 전 가입 계좌는 한도 셈 햇수 6년차부터) · 옛 조세특례제한법 제86조②(옛 개인연금은 연금으로 받으면 소득세 없음)', formula: '꺼낼 때는 세액공제 안 받은 원금 → 퇴직금에서 온 돈 → 세액공제 받은 돈과 수익 순서로 빠져요.', source: '시트 「기본값」 연금 계좌 줄 · 연금보험은 아직 다루지 않아요' } }; },
     np: (a, f, D) => { const s = a.npShift, y = f.npBase + s, B = S.base;
@@ -87,6 +88,10 @@ const PickUI = (() => {
       b: `<div class="pk-in">${slide('living', '지금 돈으로', a.living, ...LIM.living, 100000, FMT.living)}</div>` + `<h3>부모님 부양이나 간병비</h3>` + seg('care', a, [[false, '안 넣어요'], [true, '넣어요']])
         + (a.care ? `<div class="pk-in">${step('careAge', '내 나이', `${a.careAge}세부터`, a.careAge, Math.max(f.age, 50), 95)}${step('careYears', '기간', `${a.careYears}년`, a.careYears, 1, 15)}${slide('careCost', '지금 돈으로', a.careCost, ...LIM.careCost, 1000000, FMT.careCost)}</div>` : ''),
       i: { title: '생활비', rule: '법이 정한 값이 아니에요.', assume: ['해마다 물가만큼 올라요. 부양·간병비도 같아요', '퇴직한 뒤와 75세부터는 덜 써요'], formula: '넣은 생활비 × 물가가 오른 만큼 × 줄인 비율', source: '시트 「기본값」 생활비 줄' } }),
+    // 흔치 않은 사람만: 처음 묻는 차례에는 안 나옴
+    basic: (a) => ({ t: '나나 배우자가 이런 연금을 받나요?', short: a.bpOut ? '안 받아요' : S.res && S.res.summary && S.res.summary.basicFrom ? `${S.res.summary.basicFrom}세부터` : '자동으로 셈함',
+      b: opt('bpOut', false, '아니요', a, { sub: '기초연금을 받을 수 있는지 앱이 해마다 셈해요' }) + opt('bpOut', true, '네, 받거나 받을 거예요', a, { sub: '공무원, 군인, 사학, 별정우체국 연금이에요' }) + '<p class="small">이런 연금을 받는 사람과 그 배우자는 기초연금을 못 받아요. 한 번에 몰아서 받은 사람도 같아요.</p>',
+      i: { title: '기초연금', rule: TaxPensionBasic.TEXT + ' · 법 제3조③(공무원연금 등을 받는 사람과 배우자는 제외)', formula: `${TaxPensionBasic.LAW.year}년 기준: 소득과 재산을 합쳐 혼자 월 ${mw(TaxPensionBasic.LAW.line)}원, 부부 월 ${mw(TaxPensionBasic.LAW.line * TaxPensionBasic.LAW.two)}원 이하면 받아요. 다 받으면 한 사람 월 ${TaxPensionBasic.LAW.full.toLocaleString('ko-KR')}원이에요.`, assume: [TaxPensionProjection.basicSay(S.cur ? S.cur.profile : S.base)], source: '법제처에서 26.12.26에 확인' } }),
     // 앞날 가정(future-ui.js). 처음 묻는 차례에는 안 나옴
     wage: (a) => FutureUI.step('wage', a, S), spend: (a) => FutureUI.step('spend', a, S), ret: (a) => FutureUI.step('ret', a, S),
     infl: (a, f, D) => ({ t: '물가는 해마다 얼마나 오를까요?', short: `해마다 ${a.infl / 10}%`,
@@ -111,8 +116,8 @@ const PickUI = (() => {
   function draw(keepScroll) {
     const a = S.cur.answers, sc = root.querySelector('.pk-body'), top = sc ? sc.scrollTop : 0, list = visible(a);
     if (S.mode === 'hub') {
-      root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="close" aria-label="닫기">✕</button><b>${S.base.src === 'own' ? '숫자 고치기' : '내 상황'}</b><span></span></div>
-        <div class="pk-body">${S.base.src === 'own' ? mineSeg(false) + '<p class="small">「만약에」를 눌러 보는 곳이에요. 넣은 숫자는 그대로 있어요.</p>' : ''}${lifeBar()}<div class="pk-grid">${list.map(q => { const s = QS[q](a, S.f, S.D), on = S.cur.changed.includes(q);
+      root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="close" aria-label="닫기">✕</button><b>${S.base.src === 'own' || S.sheet ? '숫자 고치기' : '내 상황'}</b><span></span></div>
+        <div class="pk-body">${S.base.src === 'own' || S.sheet ? mineSeg(false) + `<p class="small">「만약에」를 눌러 보는 곳이에요. ${S.sheet ? '시트' : '넣은 숫자'}는 그대로 있어요.</p>` : ''}${lifeBar()}<div class="pk-grid">${list.map(q => { const s = QS[q](a, S.f, S.D), on = S.cur.changed.includes(q);
           return `<button class="pk-tile${on ? ' on' : ''}" data-go="${q}"><span aria-hidden="true">${ICON[q]}</span><small>${TILE[q]}${on ? ' · 바꿈' : S.est.includes(q === 'acct' ? 'ps' : q) ? ' · 어림' : ''}</small><b>${h(s.short)}</b></button>`; }).join('')}</div>
         <p class="small">바꾼 값은 이 폰에서만 보여요. 시트는 그대로예요. 나이는 가정(물가 해마다 ${a.infl / 10}%, 돈이 불어나는 비율 ${Math.round(S.cur.profile.assume.returnRate * 1000) / 10}%)을 넣어 셈했어요.</p>
         ${S.cur.changed.length ? `<button class="chip" data-act="reset">처음 값으로 되돌리기</button>` : ''}</div>

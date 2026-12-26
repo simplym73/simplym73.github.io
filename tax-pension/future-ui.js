@@ -68,13 +68,17 @@ const FutureUI = (() => {
     return `<button class="fu-line" id="fuBtn"><span>${f}</span><i aria-hidden="true"></i></button>`;
   }
   // 예전 판에서 넣은 사람: 가정이 바뀌어 결론이 달라졌으면 한 번만 까닭을 알림
-  const SEEN = 'tp_fut_seen'; let old = undefined;
-  const seen = () => { old = null; try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
+  // 판 1.4에서 월급·국민연금 가정이, 판 1.5에서 기초연금이, 판 1.7에서 맞벌이 배우자의 국민연금 어림이 들어감
+  const SEEN = 'tp_fut_seen', SEEN2 = 'tp_bp_seen', SEEN3 = 'tp_sp_seen'; let old = undefined;
+  const has = (k) => { try { return !!localStorage.getItem(k); } catch (e) { return true; } };
+  const seen = () => { old = null; try { localStorage.setItem(SEEN, '1'); localStorage.setItem(SEEN2, '1'); localStorage.setItem(SEEN3, '1'); } catch (e) {} };
   function note() {
-    if (old === null || !isOwn) return ''; try { if (localStorage.getItem(SEEN)) { old = null; return ''; } } catch (e) { return ''; }
-    if (old === undefined) { const keep = { ...Fut.RATE }; Object.assign(Fut.RATE, Fut.OLD); try { old = { d: age({ ...here(), base: OwnProfile.build(own.a, E, own.at, HP).profile }, picks) }; } catch (e) { old = null; } finally { Object.assign(Fut.RATE, keep); } }
+    if (old === null || isSample) return ''; const fut = isOwn && !has(SEEN), bp = !has(SEEN2), sp = isOwn && !has(SEEN3) && !!(baseProfile.spouseNp && baseProfile.spouseNp.guess); if (!fut && !bp && !sp) { old = null; return ''; }
+    if (old === undefined) { const keep = { ...Fut.RATE }; if (fut) Object.assign(Fut.RATE, Fut.OLD);
+      try { const c = { ...here(), ...(isOwn ? { base: OwnProfile.build(own.a, E, own.at, HP).profile } : {}) }; if (bp) c.base = { ...c.base, basic: false }; if (sp) c.base = { ...c.base, spouseNp: null }; old = { d: age(c, picks) }; } catch (e) { old = null; } finally { Object.assign(Fut.RATE, keep); } }
     const now = cached().mid, hz = hzOf(baseProfile); if (!old || old.d === now) { seen(); return ''; }
-    return `<div class="note ok fu-note"><span><b>예전에는 ${old.d ?? hz}세까지, 지금은 ${now ?? hz}세까지예요.</b> 넣은 숫자는 그대로예요. ${baseProfile.wageReal && baseProfile.future.job !== 'self' ? '월급은 나이에 따라 달라지고, ' : ''}국민연금은 받기 전까지 물가보다 조금 더 오른다고 가정을 바꿨어요.</span><button class="chip" id="fuSeen">알겠어요</button></div>`;
+    const why = [bp && res.summary.basicFrom ? `${res.summary.basicFrom}세부터 받는 기초연금을 셈에 넣었어요.` : '', sp ? '배우자가 받을 국민연금을 어림해서 넣었어요.' : '', fut ? `${baseProfile.wageReal && baseProfile.future.job !== 'self' ? '월급은 나이에 따라 달라지고, ' : ''}국민연금은 받기 전까지 물가보다 조금 더 오른다고 가정을 바꿨어요.` : ''].filter(Boolean).join(' ');
+    return `<div class="note ok fu-note"><span><b>예전에는 ${old.d ?? hz}세까지, 지금은 ${now ?? hz}세까지예요.</b> ${isOwn ? '넣은 숫자' : '시트 숫자'}는 그대로예요. ${why}${isOwn && own.a.big === null ? ' 자녀 결혼이나 차처럼 크게 나갈 돈은 아직 안 넣었어요. 「숫자 고치기」에서 넣으면 더 맞아요.' : ''}</span><button class="chip" id="fuSeen">알겠어요</button></div>`;
   }
   const bind = () => { on('fuBtn', open); on('fuSeen', () => { seen(); renderSummary(); }); };
 

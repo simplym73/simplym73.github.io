@@ -9,7 +9,7 @@ const whoName = () => ({ mom: '어머니', dad: '아버지' }[own && own.a.who] 
 const OWN_KEY = 'tp_own', OWN_KEYS = ['tp_own', 'tp_pick_own', 'tp_pick_own_seen', 'tp_try_own'];
 const loadOwn = () => { try { const o = JSON.parse(localStorage.getItem(OWN_KEY) || 'null'), a = o && OwnProfile.clean(o.a); return a && OwnProfile.dateOk(o.at) ? { a, at: o.at } : null; } catch (e) { return null; } };
 const saveOwn = () => { try { localStorage.setItem(OWN_KEY, JSON.stringify(own)); return true; } catch (e) { return false; } };
-const useOwn = () => { ownB = OwnProfile.build(own.a, E, own.at, HP); profile = ownB.profile; assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; };
+const useOwn = () => { ownB = OwnProfile.build(own.a, E, own.at, HP); NAME.legacy = '연금보험'; NAME.np = PART.np[1] = ownB.profile.npName || '국민연금'; profile = ownB.profile; assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; };
 // 답을 바꾼 뒤 처음부터 다시 셈함
 function ownChanged() { saveOwn(); useOwn(); selectedYear = undefined; taxY = null; calYear = null; planSel = null; baseProfile = profile; baseWhy = why; recompute(); renderAll(); }
 
@@ -42,16 +42,16 @@ const softBox = (k, txt) => isSoft(k) ? `<div class="note warn ow-soft"><span>�
 // ---------- 결과: 어림한 칸 ----------
 // 어림이 틀리면 답이 얼마나 바뀌는지: 칸마다 있을 법한 다른 값으로 다시 셈함
 function estEffect(k) {
-  const a = own.a, g = ownB.guess, r10 = (v) => Math.round(v / 1e5) * 1e5, w = Rough.A.wide, alt = { sev: { sev: g.easy ? Math.round(g.sev * (1 + (a.ten !== null ? w.sevTen : w.sevNow)[0]) / 1e6) * 1e6 : 0 }, quit: g.age > 80 ? null : { quit: Math.max(g.age, g.quit - 3) }, np: { np: Math.round((a.np ?? g.np) * (g.easyNp ? 1 + w.npWorked[0] : 0.75) / 5e4) * 5e4 }, pay: { pay: Math.max(1e5, r10(a.pay * 0.8)) }, assets: a.assets ? { assets: 0 } : null, living: { left: null, living: a.left !== null ? r10(a.living + w.left.won + w.left.rate * Math.abs(a.left)) : r10(a.living * 1.2) } }[k]; if (!alt) return null;
+  const a = own.a, g = ownB.guess, r10 = (v) => Math.round(v / 1e5) * 1e5, w = Rough.A.wide, alt = { big: { big: [{ k: 'etc', amt: 5e7, y: nowYear() + 5 }] }, spNp: { spNp: Math.round(g.spNp * (1 + w.npNone[0]) / 5e4) * 5e4 }, sev: { sev: g.easy ? Math.round(g.sev * (1 + (a.ten !== null ? w.sevTen : w.sevNow)[0]) / 1e6) * 1e6 : 0 }, quit: g.age > 80 ? null : { quit: Math.max(g.age, g.quit - 3) }, np: { np: Math.round((a.np ?? g.np) * (g.easyNp ? 1 + w.npWorked[0] : 0.75) / 5e4) * 5e4 }, pay: { pay: Math.max(1e5, r10(a.pay * 0.8)) }, assets: a.assets ? { assets: 0 } : null, living: { left: null, living: a.left !== null ? r10(a.living + w.left.won + w.left.rate * Math.abs(a.left)) : r10(a.living * 1.2) } }[k]; if (!alt) return null;
   const q = OwnProfile.build({ ...a, ...alt }, E, own.at, HP).profile, hz = 100, dep = (p) => P.run(E, withTries(TaxPensionScenario.apply(p, picks, E, nowYear()).profile).profile, { quiet: true }).summary.depletionAge;
   const v = dep(q), now = res.summary.depletionAge, t = v === null ? `${hz}세까지 남아요` : `${v}세까지`, even = v === null;
-  const c = { sev: !alt.sev ? ['한 푼도 없으면', '한 푼도 없어도'] : [`${eokMan(alt.sev)}이면`, `${eokMan(alt.sev)}이어도`], assets: ['하나도 없으면', '하나도 없어도'], quit: [`${alt.quit}세면`, `${alt.quit}세여도`], np: [`월 ${man(alt.np)}이면`, `월 ${man(alt.np)}이어도`], pay: [`월 ${man(alt.pay)}이면`, `월 ${man(alt.pay)}이어도`], living: [`월 ${man(alt.living)}이면`, `월 ${man(alt.living)}이어도`] }[k];
+  const c = { big: ['5년 뒤 5,000만원을 쓰면', '5년 뒤 5,000만원을 써도'], spNp: [`월 ${man(alt.spNp)}이면`, `월 ${man(alt.spNp)}이어도`], sev: !alt.sev ? ['한 푼도 없으면', '한 푼도 없어도'] : [`${eokMan(alt.sev)}이면`, `${eokMan(alt.sev)}이어도`], assets: ['하나도 없으면', '하나도 없어도'], quit: [`${alt.quit}세면`, `${alt.quit}세여도`], np: [`월 ${man(alt.np)}이면`, `월 ${man(alt.np)}이어도`], pay: [`월 ${man(alt.pay)}이면`, `월 ${man(alt.pay)}이어도`], living: [`월 ${man(alt.living)}이면`, `월 ${man(alt.living)}이어도`] }[k];
   return { v, diff: Math.abs((v ?? hz + 1) - (now ?? hz + 1)), text: `${c[even ? 1 : 0]} ${t}` };
 }
 let estKey = '', estList = [];
 function ests() { const key = JSON.stringify([own, picks, tries]); if (key !== estKey) { estKey = key; estList = ownB.est.map(e => ({ ...e, ...(estEffect(e.k) || { diff: 0, text: e.how }) })).sort((x, y) => y.diff - x.diff); } return estList; }
 const estTop = () => { if (!isOwn) return null; const l = ests().filter(e => e.diff >= 1); return l[0] || null; };
-const ESTDO = { sev: ['퇴직금부터 확인하기', '회사 인사 담당자에게 예상 퇴직금을 물어봐요.'], quit: ['그만두는 때부터 정하기', '몇 살까지 일할지에 따라 가장 많이 바뀌어요.'], np: ['국민연금부터 확인하기', '국민연금공단에서 「예상연금」을 볼 수 있어요.'],
+const ESTDO = { big: ['크게 나갈 돈부터 넣기', '자녀 결혼, 차, 집수리에 쓸 돈이에요.'], spNp: ['배우자 국민연금 확인하기', '배우자가 국민연금공단에서 「예상연금」을 볼 수 있어요.'], sev: ['퇴직금부터 확인하기', '회사 인사 담당자에게 예상 퇴직금을 물어봐요.'], quit: ['그만두는 때부터 정하기', '몇 살까지 일할지에 따라 가장 많이 바뀌어요.'], np: ['국민연금부터 확인하기', '국민연금공단에서 「예상연금」을 볼 수 있어요.'],
   pay: ['월급부터 고르기', '통장에 들어오는 돈을 골라요.'], assets: ['모아 둔 돈부터 고르기', '예금, 주식, 펀드를 더한 돈이에요.'], living: ['생활비부터 고르기', '집 전체가 한 달에 쓰는 돈이에요.'] };
 const fixNum = (k, from) => k in SAY_OF ? openSay('mine', SAY_OF[k], from !== 'mine') : editEst(k);   // 문장에 있는 칸은 그 빈칸으로, 나머지는 작은 창으로
 function estCard() {
@@ -66,9 +66,9 @@ function editEst(k) {
   const draw = () => {
     const b = { sev: () => bigStep('v', v ? eokMan(v) : '없어요', v, 0, 1e10) + '<p class="small">세금 떼기 전 금액이에요. 회사 인사 담당자에게 예상 퇴직금을 물어봐요.</p>',
       quit: () => bigStep('v', `${v}세 (${a.by + v}년)`, v, Math.max(40, g.age), 80), np: () => bigStep('v', v ? '월 ' + man(v) : '없어요', v, 0, 4e6) + '<p class="small">국민연금공단 누리집이나 앱의 「예상연금」에서 지금 돈 기준(현재가치) 금액을 골라요.</p>',
-      spouse: () => [['none', '없어요', ''], ['work', '있어요 · 직장에 다녀요', '퇴직한 뒤 배우자 건강보험에 함께 오를 수 있어요'], ['dep', '있어요 · 내 건강보험에 올라 있어요', ''], ['regional', '있어요 · 건강보험료를 따로 내요', '']].map(([x, l, s]) => optO('v', x, v === x, l, s)).join('') + (v === 'work' ? `<h3>배우자 월급은요?</h3><p class="small">세금과 보험료를 떼고 통장에 들어오는 돈이에요.</p>${bigStep('pay2', pay2 ? '월 ' + man(pay2) : '안 넣었어요', pay2, 0, 5e7)}<h3>배우자는 언제까지 다니나요?</h3>${bigStep('until', `${until}년까지`, until, Y, Y + 40)}<p class="small">배우자의 퇴직금과 국민연금은 아직 못 넣어요.</p>` : ''),
-      home: () => segO('v', v > 0, [[false, '없어요'], [true, '있어요']]) + (v > 0 ? bigStep('v', eokMan(v), v, 5e7, 1e10) + '<p class="small">지금 팔면 받을 값이에요. 갚을 집 대출은 아직 못 셈해요.</p>' : ''),
-      ps: () => `<p>나이 들어 연금으로 받으려고 따로 모으는 통장이에요. 은행에서는 연금저축이나 IRP라고 해요.</p>${bigStep('v', v ? eokMan(v) : '없어요', v, 0, psMax)}<p class="small">${a.mixed && !a.ps ? `모은 돈 ${eokMan(a.assets)} 가운데 연금통장에 든 돈만 골라요. 모은 돈을 더한 금액은 그대로예요.` : '모은 돈과 따로 셈해요.'}</p><p class="note warn">공무원연금, 사학연금, 연금보험은 아직 못 넣어요.</p>` }[k]();
+      spouse: () => [['none', '없어요', ''], ['work', '있어요 · 직장에 다녀요', '퇴직한 뒤 배우자 건강보험에 함께 오를 수 있어요'], ['dep', '있어요 · 내 건강보험에 올라 있어요', ''], ['regional', '있어요 · 건강보험료를 따로 내요', '']].map(([x, l, s]) => optO('v', x, v === x, l, s)).join('') + (v === 'work' ? `<h3>배우자 월급은요?</h3><p class="small">세금과 보험료를 떼고 통장에 들어오는 돈이에요.</p>${bigStep('pay2', pay2 ? '월 ' + man(pay2) : '안 넣었어요', pay2, 0, 5e7)}<h3>배우자는 언제까지 다니나요?</h3>${bigStep('until', `${until}년까지`, until, Y, Y + 40)}<p class="small">배우자의 국민연금은 「숫자 고치기」의 「그 밖에」 칸에 넣어요.</p>` : ''),
+      home: () => segO('v', v > 0, [[false, '없어요'], [true, '있어요']]) + (v > 0 ? bigStep('v', eokMan(v), v, 5e7, 1e10) + '<p class="small">지금 팔면 받을 값이에요.</p>' : ''),
+      ps: () => `<p>나이 들어 연금으로 받으려고 따로 모으는 통장이에요. 은행에서는 연금저축이나 IRP라고 해요.</p>${bigStep('v', v ? eokMan(v) : '없어요', v, 0, psMax)}<p class="small">${a.mixed && !a.ps ? `모은 돈 ${eokMan(a.assets)} 가운데 연금통장에 든 돈만 골라요. 모은 돈을 더한 금액은 그대로예요.` : '모은 돈과 따로 셈해요.'}</p><p class="small">연금보험과 공무원연금은 「숫자 고치기」의 「그 밖에」 칸에 넣어요.</p>` }[k]();
     const e = ownB.est.find(x => x.k === k);
     sheet(T, `${e ? `<p class="note warn"><b>${k === 'home' ? '지금은 집이 없는 것으로 셈했어요.' : k === 'spouse' ? '지금은 배우자가 없는 것으로 셈했어요.' : k === 'ps' && a.mixed ? '지금은 모은 돈에 넣어 셈했어요.' : `지금은 어림값 ${esc(e.val)}이에요.`}</b><br>${esc(e.how)}.</p>` : ''}<div class="ow-ed">${b}</div><button class="primary ow-c" id="owSet">이 값으로 넣기</button>${a[k] !== null && k !== 'ps' ? '<button class="chip" id="owGuess">모르겠어요, 다시 어림해 주세요</button>' : ''}`, (d) => {
       d.querySelectorAll('[data-owset]').forEach(x => x.onclick = () => { const n = JSON.parse(x.dataset.v); v = k === 'home' ? (n ? (v > 0 ? v : 5e8) : 0) : n; draw(); });
@@ -76,14 +76,14 @@ function editEst(k) {
       on('owSet', () => { own.a = { ...a, [k]: v, ...(k === 'ps' ? { soft: a.soft.filter(x => x !== 'ps'), mixed: null, ...(a.mixed && !a.ps ? { assets: a.assets - v } : {}) } : {}), ...(k === 'spouse' ? { spouseUntil: v === 'work' ? until : null, spousePay: v === 'work' && pay2 ? pay2 : null } : {}) }; closeSheet(); after(); }); on('owGuess', () => { own.a = { ...a, [k]: null, ...(k === 'spouse' ? { spousePay: null, spouseUntil: null } : {}) }; closeSheet(); after(); });
     });
   };
-  const after = () => { ownChanged(); if (k === 'home' && currentTab === '4') renderHouse(); if (!document.getElementById('own').classList.contains('hidden')) openMine(); };
+  const after = () => { FutureUI.seen(); ownChanged(); if (k === 'home' && currentTab === '4') renderHouse(); if (!document.getElementById('own').classList.contains('hidden')) openMine(); };
   draw();
 }
 
 // ---------- 숫자 고치기: 지금 숫자(보기, 고치기, 옮기기, 지우기)와 「이렇게 해 보면」 ----------
 const mineSeg = (now) => `<div class="pk-seg" role="group" aria-label="무엇을 고칠까요"><button aria-pressed="${now}" ${now ? '' : 'data-act="mine"'}>지금 숫자</button><button aria-pressed="${!now}" ${now ? 'id="owWhat"' : ''}>이렇게 해 보면</button></div>`;
 function exportSheet() {
-  sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 메일에 올리지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>새 폰에서 이 앱을 열고 「파일에서 가져오기」를 눌러요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
+  sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 메일에 올리지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 크게 나갈 돈, 집, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>새 폰에서 이 앱을 열고 「파일에서 가져오기」를 눌러요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
     const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     sheet('파일을 저장했어요', '<p>폰의 「다운로드」 폴더에서 찾아봐요. 안 보이면 크롬 같은 인터넷 앱에서 이 앱을 열고 다시 눌러 주세요.</p>'); }));
 }

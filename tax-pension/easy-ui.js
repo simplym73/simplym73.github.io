@@ -41,9 +41,9 @@ function openIntro(first) {
   const el = document.getElementById('intro'), who = isOwn && whoName() || '내'; introOn = true; introAgain = !first;
   el.innerHTML = `<div class="in-top"><img src="icon-192.png" alt="" width="36" height="36"><span><b>세금·연금 미리 준비</b><small>월급이 끊긴 뒤 내 돈, 미리 보기</small></span></div>
     <div><h1>월급이 끊긴 뒤,<br><em>${who} 돈이 궁금하셨죠?</em></h1><p>궁금한 순서대로 하나씩 답해 드려요.</p></div>
-    <div class="in-talk">${askB('내 돈, 괜찮을까요?')}<div class="in-a"><small><em class="ez-k">예시</em> 가짜 숫자</small><b>79세까지 쓸 수 있어요</b></div>
+    <div class="in-talk">${askB('내 돈, 괜찮을까요?')}<div class="in-a"><small><em class="ez-k">예시</em> 가짜 숫자</small><b>83세까지 쓸 수 있어요</b></div>
       ${askB('왜 모자라요?')}<div class="in-a"><b>연금이 생활비보다 적어서예요</b></div>
-      ${askB('그럼 뭘 하면 좋아요?')}<div class="in-a wide"><b>여덟 곳에서 할 일을 찾아 드려요</b><div class="in-g8">${Object.values(PART).map(([e, n]) => `<span><i aria-hidden="true">${e}</i>${n}</span>`).join('')}</div></div></div>
+      ${askB('그럼 뭘 하면 좋아요?')}<div class="in-a wide"><b>아홉 곳에서 할 일을 찾아 드려요</b><div class="in-g8">${Object.values(PART).map(([e, n]) => `<span><i aria-hidden="true">${e}</i>${n}</span>`).join('')}</div></div></div>
     <div><p class="in-sub">${hasSrc ? '🔒 내 시트에서 숫자를 읽어서 따로 넣을 것이 없어요.' : '🔒 숫자는 이 폰에만 있어요. 부모님 숫자도 돼요.'}</p>${first ? '<button class="primary" id="introGo">내 숫자로 답 받기</button><p class="in-sub">문장의 빈칸만 눌러서 채워요. 몰라도 어림해 드려요</p><button class="ow-t" id="introSee">가짜 숫자로 먼저 구경하기</button>' : '<button class="primary" id="introGo">닫기</button>'}</div>`;
   el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; el.scrollTop = 0;
   const shut = () => { introOn = introAgain = false; ls.set('tp_intro', '1'); el.classList.add('hidden'); document.body.style.overflow = ''; };
@@ -54,12 +54,12 @@ function openIntro(first) {
 function renderTop() {
   const t = document.getElementById('srcTag'), n = picked.changed.length, e = isOwn ? ownB.est.length : 0;
   t.innerHTML = `${isSample ? '가짜 숫자예요' : isOwn ? `${own.a.who === 'try' ? '연습' : whoName() || '내'} 숫자 ${ownB.mine.length}${e ? ` · 어림 ${e}` : ''}` : '내 숫자예요'} <span aria-hidden="true">ⓘ</span>`; t.className = 'ez-tag' + (isSample || e ? '' : ' mine');
-  document.getElementById('meBtn').textContent = isOwn ? '숫자 고치기' : isSample && !hasSrc ? '내 숫자 넣기' : n || !isSample ? '내 상황 바꾸기' : '내 상황 넣기';
+  document.getElementById('meBtn').textContent = isOwn || !isSample ? '숫자 고치기' : isSample && !hasSrc ? '내 숫자 넣기' : n ? '내 상황 바꾸기' : '내 상황 넣기';
   const fail = document.getElementById('failNote'); fail.classList.toggle('hidden', !readFailed); if (readFailed) fail.textContent = '내 시트를 못 읽어서 가짜 숫자를 보여 줘요. 잠시 뒤 앱을 다시 열어 주세요. 까닭은 위쪽 「가짜 숫자예요」를 누르면 나와요.';
 }
 function srcSheet() {
   if (isOwn) return openMine();
-  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. 앱에서 바꿔 봐도 시트는 그대로예요.'}</p>
+  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. 「모아 둔 돈」을 고치면 시트에 저장되고, 다른 것은 바꿔 봐도 시트는 그대로예요.'}</p>
     ${more('숫자를 어디서 읽었나요', esc(srcText), true)}${more('법과 세율은 언제 것인가요', `${esc(basis.builtAt)}에 뽑은 표예요. 줄마다 공포일과 확인한 날이 설정에 있어요.`, true)}${isSample && !hasSrc ? '<button class="primary ow-c" id="ezOwn">내 숫자 넣기</button>' : ''}<button class="chip" id="ezToSet">설정에서 모두 보기</button>`, () => { on('ezToSet', () => { closeSheet(); switchTab('set'); }); on('ezOwn', () => { closeSheet(); openNotice(); }); });
 }
 
@@ -70,8 +70,8 @@ const asmPill = () => `<button class="ez-asm" onclick="assumeSheet()"><em>가정
 // 숫자마다 뜨는 「가정」 칸과 같은 말(projection.js의 assumptions)에서, 지금 이 사람에게 해당하는 것만
 function assumeList() {
   const p = profile, A = P.assumptions(p), acc = (p.accounts || []).length > 0 || res.rows.some(r => r.privatePension > 0), work = Object.values(p.wageNet || {}).some(v => v > 0), home = !!(p.house || p.homeNow || res.rows.some(r => r.taxHouse > 0)), con = (p.accounts || []).some(a => a.contrib);
-  const ks = ['infl', 'ret', 'living', work && 'wage', work && 'wageNet', work && 'work', p.np.monthlyAtStart && 'np', p.np.monthlyAtStart && (p.np.isNet ? 'npNet' : 'npShare'), 'person', 'fin', acc && 'spread', con && 'contrib', con && 'credit', p.retire.final.amount && 'sev', (p.big || []).length && 'big', p.housing && 'housing', p.legacy && 'legacy', (p.extraIncome || []).length && 'extra', home && 'prop', home && 'house', 'spouse', p.spouseWage && 'spouseWage', p.ending && 'ending', 'law', 'horizon'];
-  return [...ks.filter(Boolean).map(k => A[k]), ...(p.spouseNp ? ['배우자 국민연금도 처음 받는 해의 금액에서 해마다 물가만큼 올려요'] : []), ...assumed.map(easy), ...(home ? ['집 파는 비용은 집값의 1%예요'] : [])];
+  const ks = ['infl', 'ret', 'living', work && 'wage', work && 'wageNet', work && 'work', p.np.monthlyAtStart && 'np', p.np.monthlyAtStart && (p.np.isNet ? 'npNet' : 'npShare'), A.basic && 'basic', 'person', 'fin', acc && 'spread', con && 'contrib', con && 'credit', p.retire.final.amount && 'sev', (p.big || []).length && 'big', p.housing && 'housing', p.legacy && 'legacy', p.other && 'other', p.spouseNp && 'spouseNp', (p.extraIncome || []).length && 'extra', home && 'prop', home && 'house', 'spouse', p.spouseWage && 'spouseWage', p.ending && 'ending', 'law', 'horizon'];
+  return [...ks.filter(Boolean).map(k => A[k]), ...assumed.map(easy), ...(home ? ['집 파는 비용은 집값의 1%예요'] : [])];
 }
 // 가정 하나만 바꿔 다시 셈한 나이
 function ageIf(f) { const c = TaxPensionScenario.apply(baseProfile, picks, E, nowYear()), p = JSON.parse(JSON.stringify(withTries(c.profile).profile)); f(p); return P.run(E, p, { quiet: true }).summary.depletionAge; }
@@ -102,8 +102,8 @@ function inflSheet() {
     <div class="ow-g" style="--n:4">${CPI.marks.map(([m, a, b]) => `<button data-ifv="${m}" aria-pressed="${v === m}">${m / 10}%<small>${a}<br>${b}</small></button>`).join('')}</div>
     ${v !== base || money !== D.npMoney ? `<button class="chip" id="ifR">처음 가정 ${base / 10}%로 되돌리기</button>` : ''}
     <p class="note warn">물가만 바꾸고 돈이 불어나는 비율 ${p10(profile.assume.returnRate)}는 그대로 뒀어요. 물가가 오를 때 이자도 함께 오르면 이보다 덜 나빠져요.</p>
-    <h3>물가와 함께 움직여요</h3><p>${[`생활비${picked.answers.care ? ', 간병비' : ''}`, profile.np.monthlyAtStart ? `국민연금${profile.spouseNp ? '(나와 배우자)' : ''}` : '', profile.wageIndexed && res.rows.some(r => r.wage) ? '월급과 어림한 퇴직금' : '', (profile.propertyBaseByYear || []).some(x => x.growth) ? '집에 매기는 세금과 건강보험료의 기준값, 옮길 때 집값' : ''].filter(Boolean).join(' · ')}</p>
-    <h3>물가가 올라도 같은 금액이에요</h3><p>${[profile.housing ? '주택연금(다달이 같은 금액을 받는 정액형)' : '', profile.legacy ? '옛 개인연금(계약한 금액)' : '', (profile.accounts || []).length ? '연금통장에서 꺼내는 돈(남은 돈을 나눠 꺼냄)' : '', !profile.wageIndexed && res.rows.some(r => r.wage) ? '월급(적어 둔 금액)' : '', (profile.big || []).length ? '큰돈(적어 둔 금액)' : '', '세율과 기준 금액'].filter(Boolean).join(' · ')}</p>
+    <h3>물가와 함께 움직여요</h3><p>${[`생활비${picked.answers.care ? ', 간병비' : ''}`, profile.np.monthlyAtStart ? `국민연금${profile.spouseNp ? '(나와 배우자)' : ''}` : '', res.summary.income.basic ? '기초연금' : '', profile.wageIndexed && res.rows.some(r => r.wage) ? '월급과 어림한 퇴직금' : '', (profile.propertyBaseByYear || []).some(x => x.growth) ? '집에 매기는 세금과 건강보험료의 기준값, 옮길 때 집값' : ''].filter(Boolean).join(' · ')}</p>
+    <h3>물가가 올라도 같은 금액이에요</h3><p>${[profile.housing ? '주택연금(다달이 같은 금액을 받는 정액형)' : '', profile.legacy ? `${NAME.legacy}(계약한 금액)` : '', (profile.accounts || []).length ? '연금통장에서 꺼내는 돈(남은 돈을 나눠 꺼냄)' : '', !profile.wageIndexed && res.rows.some(r => r.wage) ? '월급(적어 둔 금액)' : '', (profile.big || []).length ? '큰돈(적어 둔 금액)' : '', '세율과 기준 금액'].filter(Boolean).join(' · ')}</p>
     ${won ? `<h3>국민연금 월 ${man(baseProfile.np.monthlyAtStart)}은 어느 때 돈인가요?</h3>${modeSeg('ifm', money, [['start', '처음 받는 해 금액'], ['now', '지금 돈']], '국민연금 금액의 기준')}<p class="small">공단 앱에서 그 금액 옆에 「현재가치」라고 적혀 있으면 지금 돈이에요. 지금 돈이면 받기 시작할 때까지도 물가만큼 올라요. 어느 쪽인지는 아직 확인 전이라, 적게 받는 쪽인 「처음 받는 해 금액」으로 봤어요.</p>` : ''}
     <h3>왜 ${base / 10}%인가요</h3><p>${sheetMode ? `시트 생활비 줄에 ${base / 10}%로 적혀 있어요. 왜 그 값인지는 시트에 안 적혀 있어요.` : `한국은행의 물가 목표와 같은 값으로 앱이 정했어요.`}${base === 20 ? ' 한국은행 목표와 같고, 최근 10년 평균과도 거의 같아요.' : ''}</p>
     ${lawBox('한국은행 물가안정목표 2%', '한국은행 누리집 「물가안정목표제」. 2019년부터 소비자물가 상승률 2%', [['시작', '19년'], ['확인한 날', '26.12.24']])}
@@ -140,7 +140,7 @@ let orig = { key: '', r: null };
 function origRes() { const key = JSON.stringify(tries); if (orig.key !== key || !orig.r) orig = { key, r: P.run(E, withTries(TaxPensionScenario.apply(baseProfile, {}, E, nowYear()).profile).profile, { quiet: true }) }; return orig.r; }
 // 아래로 내리면: 평생 모아 보기, 인생 시간축
 function lifeCards() {
-  const s = res.summary, by = F.by, nowY = nowYear(), inKeys = ['wage', 'lump', 'privatePension', 'legacy', 'np', 'housing', 'houseSale'];
+  const s = res.summary, by = F.by, nowY = nowYear(), inKeys = ['wage', 'lump', 'privatePension', 'legacy', 'np', 'basic', 'housing', 'rent', 'houseSale'];
   const th = Math.round((s.tax + s.health) / (s.tax + s.health + s.living) * 100), acc = res.rows.filter(r => r.accounts && r.accounts.length), tot = acc.length, done = acc.filter(r => r.year < nowY).length;
   const y0 = res.rows[0].year, span = (by + 95) - y0, pct = (y) => Math.max(0, Math.min(100, (y - y0) / span * 100)), retY = Number(profile.retire.final.date.slice(0, 4)), peakY = TaxPensionScenario.facts(baseProfile, E, nowY).peakStart;
   const marks = [[Math.max(y0, nowY), '지금'], [peakY && peakY <= retY && peakY >= nowY ? peakY : null, '월급이 줄어요'], [retY >= nowY ? retY : null, isOwn || picked.changed.length && retY !== Number(baseProfile.retire.final.date.slice(0, 4)) ? '그만둠' : '정년'], [profile.housing ? profile.housing.from : null, '주택연금'], [res.npAnnual ? res.npStartYear : null, '국민연금']].filter(m => m[0]).sort((p, q) => p[0] - q[0]);
@@ -201,11 +201,11 @@ function yearBoxes(r) {
 // 아래로 내리면: 들어오는 돈의 종류, 연말에 남는 돈
 function yearMoreCards(rows) {
   const W = 358, H = 200, pad = 4, bw = (W - pad) / rows.length, mx = Math.max(...rows.map(r => Math.max(regIn(r), r.outflow))) || 1, y = (v) => H - 20 - v / mx * (H - 40); let bars = '';
-  rows.forEach((r, i) => { let b = 0; for (const k of ['wage', 'privatePension', 'legacy', 'np', 'housing']) { const v = (r[k] || 0) + (k === 'wage' ? r.spouseWage || 0 : k === 'np' ? r.spouseNp || 0 : 0); if (!v) continue; bars += `<rect x="${(pad + i * bw).toFixed(1)}" y="${y(b + v).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(y(b) - y(b + v)).toFixed(1)}" fill="${C[k]}"/>`; b += v; } });
+  rows.forEach((r, i) => { let b = 0; for (const k of ['wage', 'privatePension', 'legacy', 'np', 'basic', 'housing', 'rent']) { const v = (r[k] || 0) + (k === 'wage' ? r.spouseWage || 0 : k === 'np' ? r.spouseNp || 0 : 0); if (!v) continue; bars += `<rect x="${(pad + i * bw).toFixed(1)}" y="${y(b + v).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(y(b) - y(b + v)).toFixed(1)}" fill="${C[k]}"/>`; b += v; } });
   const pts = (f) => rows.map((r, i) => `${(pad + i * bw + bw / 2).toFixed(1)},${f(r).toFixed(1)}`).join(' '), mA = Math.max(...rows.map(r => Math.max(Math.abs(r.end), Math.abs(r.endTotal)))) || 1, aH = 90, ay = (v) => aH / 2 - v / mA * (aH / 2 - 6);
   return `<div class="card"><h3>들어오는 돈은 어디서 오나요</h3><svg role="img" aria-label="해마다 들어오는 돈의 종류 막대와 나가는 돈 선" width="100%" viewBox="0 0 ${W} ${H}">${bars}<polyline points="${pts(r => y(r.outflow))}" fill="none" stroke="#C2410C" stroke-width="2"/>
       <text x="0" y="12" font-size="11" style="fill:var(--mute)">${unit === 'm' ? '한 달 ' + eok(mx / 12) : '한 해 ' + eok(mx)}</text><text x="${pad}" y="${H - 4}" font-size="11" style="fill:var(--mute)">${rows[0].age}세</text><text x="${W}" y="${H - 4}" font-size="11" style="fill:var(--mute)" text-anchor="end">${rows.at(-1).age}세</text></svg>
-      ${legend(['wage', 'privatePension', 'legacy', 'np', 'housing'].filter(k => rows.some(r => r[k] > 0 || (k === 'wage' && r.spouseWage > 0))))}<span class="small"><b style="color:#C2410C">빨간 선</b>은 나가는 돈(생활비, 세금, 건강보험료, 큰돈)이에요. 한 번에 받는 퇴직금과 집 판 돈은 막대에서 뺐어요.</span></div>
+      ${legend(['wage', 'privatePension', 'legacy', 'np', 'basic', 'housing', 'rent'].filter(k => rows.some(r => r[k] > 0 || (k === 'wage' && r.spouseWage > 0))))}<span class="small"><b style="color:#C2410C">빨간 선</b>은 나가는 돈(생활비, 세금, 건강보험료, 큰돈)이에요. 한 번에 받는 퇴직금과 집 판 돈은 막대에서 뺐어요.</span></div>
     <div class="card"><h3>해마다 연말에 남는 돈</h3><svg role="img" aria-label="연말에 남는 돈 선" width="100%" viewBox="0 0 ${W} ${aH}"><line x1="${pad}" x2="${W}" y1="${aH / 2}" y2="${aH / 2}" style="stroke:var(--line)"/><polyline points="${pts(r => ay(r.endTotal))}" fill="none" stroke="#2457D6" stroke-width="2"/><polyline points="${pts(r => ay(r.end))}" fill="none" stroke="#9AA3AF" stroke-width="2" stroke-dasharray="4 3"/></svg>
       <div class="legend"><span><i style="background:#2457D6"></i>연금통장까지 합친 돈</span><span><i style="background:#9AA3AF"></i>바로 쓸 돈</span></div><span class="small">가운데 줄 아래로 내려가면 모자란 거예요.${rows[0].part ? ` ${rows[0].year}년은 ${partText(rows[0])}만 셈했어요. 그 앞의 돈은 ${dot(profile.asOf)}에 모아 둔 돈에 이미 들어 있어요.` : ''}</span></div>`;
 }
