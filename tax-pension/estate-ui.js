@@ -182,7 +182,7 @@ const EstateUI = (() => {
   // 건강보험도 사람마다
   function healthLines(two) {
     const R = res.rows, w = R.filter(r => r.wage > 0), last = w[w.length - 1], out = R.find(r => !r.wage && r.health > 0), sp = R.find(r => r.spouseOut), mo = R.find(r => r.healthMore && r.wage > 0 && !r.spouseOut), L = [];
-    if (last) L.push(['나', `${last.year}년까지 월급에서 떼요${out ? `. ${out.year - F.by}세부터 월 ${man(out.health / 12)}` : ''}`, mo ? ['더 내요', 'o'] : out ? ['따로 내요', 'o'] : ['걱정 없어요', 'g']]); else L.push(['나', out ? `${out.year - F.by}세부터 월 ${man(out.health / 12)}` : `${R[0].by === 'kid' ? '자녀' : '배우자'} 보험에 함께 올라요`, out ? ['따로 내요', 'o'] : ['걱정 없어요', 'g']]);
+    if (last) L.push(['나', `${last.year}년까지 월급에서 떼요${out ? `. ${out.year - F.by}세부터 월 ${man(FirstLines.perMonth(out, out.health))}` : ''}`, mo ? ['더 내요', 'o'] : out ? ['따로 내요', 'o'] : ['걱정 없어요', 'g']]); else L.push(['나', out ? `${out.year - F.by}세부터 월 ${man(FirstLines.perMonth(out, out.health))}` : `${R[0].by === 'kid' ? '자녀' : '배우자'} 보험에 함께 올라요`, out ? ['따로 내요', 'o'] : ['걱정 없어요', 'g']]);
     if (two) L.push(['배우자', sp ? `월세나 재산 때문에 ${sp.year}년부터 따로 내요` : profile.spouseInsuredUntil ? `${profile.spouseInsuredUntil}년까지 직장에서 내요` : profile.spouse === 'regional' ? '건강보험료를 따로 내고 있어요' : '내가 다니는 동안 내 보험에 함께 올라요', sp ? ['빠졌어요', 'o'] : ['걱정 없어요', 'g']]);
     return `<h3>건강보험도 사람마다 달라요</h3><div class="es-k">${L.map(x => `<div><span><b>${x[0]}</b><small>${esc(x[1])}</small></span><em class="${x[2][1]}">${x[2][0]}</em></div>`).join('')}</div>`;
   }

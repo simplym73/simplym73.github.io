@@ -20,10 +20,13 @@
     const off = full.filter(r => !r.wage && r.age <= end), np = off.filter(r => r.np > 0 || r.occ > 0), list = np.length ? np : off.length ? off : full.filter(r => r.age <= end);
     if (!list.length) return null;
     const avg = (f) => list.reduce((t, r) => t + f(r) / k(r), 0) / list.length, a = Math.round(avg(r => flow(r).in)), b = Math.round(avg(r => flow(r).out));
-    return { from: list[0].age, to: list[list.length - 1].age, work: !!list[0].wage, in: a, out: b, gap: b - a, big: list.concat(off).some(r => r.big > 0) };
+    // 월급이 끊긴 뒤 연금이 나오기 전의 빈 해: 그 해들만 따로 평균(돈이 먼저 떨어지는 사람도 볼 수 있게 떨어진 뒤까지 셈함)
+    const none = full.filter(r => !r.wage), first = none.find(r => r.np > 0 || r.occ > 0), mean = (l, f) => Math.round(l.reduce((t, r) => t + f(r) / k(r), 0) / l.length), part = (l) => { const x = mean(l, r => flow(r).in), y = mean(l, r => flow(r).out); return { from: l[0].age, to: l[l.length - 1].age, in: x, out: y, gap: y - x }; };
+    const dry = first ? none.filter(r => r.age < first.age) : [], after = first ? none.filter(r => r.age >= first.age && r.age <= Math.max(end, first.age)) : [], pre = dry.length && after.length ? part(dry) : null, post = pre ? part(after) : null;
+    return { from: list[0].age, to: list[list.length - 1].age, work: !!list[0].wage, in: a, out: b, gap: b - a, big: list.concat(off).some(r => r.big > 0), two: pre && pre.gap >= 10 && pre.gap > post.gap ? [pre, post] : null };
   }
 
-  // o: {E, P, N, HP, base, picks, tries, res, today, F: FirstLines.build 결과, est: 어림한 칸 이름들, homeAsk: 집을 아직 안 물어봄}
+  // o: {E, P, N, HP, base, picks, tries, res, today, F: FirstLines.build 결과, est: 어림한 칸 이름들, homeAsk: 집을 아직 안 물어봄, stay: 'stay'(집에 계속 살래요)·'move'(옮겨도 괜찮아요)·null(안 물어봄)}
   function build(o) {
     const { E, P, N, HP, base, res, F } = o, picks = o.picks || {}, tries = o.tries || [], est = o.est || [], Y = o.today.getFullYear(), hz = F.hz;
     const run = (p, t) => { const c = N.apply(base, p, E, Y), x = HP.apply(c.profile, t || tries, Y); return P.run(E, x.profile, { quiet: true }); };
@@ -59,7 +62,9 @@
     else if (a.hpOn && home && (picks.hpOn !== undefined || picks.hpAge !== undefined)) onCard('home', run(wo('hpOn', 'hpAge')), { now: home.price, hp: true, at: a.hpAge, month: prof.housing ? today(prof.housing.monthly, prof.housing.from) : 0 });
     else if (o.homeAsk) put('home', 'more', { why: 'ask' });
     else if (!home) put('home', 'more', { why: 'nohome' });
-    else if (hpBest && (!dn || hpBest.dep >= dn.age)) put('home', 'long', { from: A, to: hpBest.dep, gain: cap(hpBest.dep) - cap(A), now: home.price, hp: true, at: hpBest.age, month: hpBest.month, tie: hpOpt.filter(x => x.dep === hpBest.dep).length > 1, down: dn ? { at: dn.year - F.by, dep: dn.age } : null, pick: { hpOn: true, hpAge: hpBest.age } });
+    else if (dn && hpBest && !o.stay && hpBest.dep < dn.age) put('home', 'long', { ...long(dn), now: home.price, both: true, hpAt: hpBest.age, hpTo: hpBest.dep, at: dn.year - F.by, year: dn.year, size: F.home.down.size });   // 집에 계속 살고 싶은지 모르면 하나만 권하지 않음
+    else if (o.stay === 'stay' && dn && !hpBest) put('home', 'keep', { now: home.price, why: 'stay' });
+    else if (hpBest && (!dn || o.stay === 'stay' || (o.stay === 'move' ? hpBest.dep > dn.age : hpBest.dep >= dn.age))) put('home', 'long', { from: A, to: hpBest.dep, gain: cap(hpBest.dep) - cap(A), now: home.price, hp: true, at: hpBest.age, month: hpBest.month, tie: hpOpt.filter(x => x.dep === hpBest.dep).length > 1, down: dn ? { at: dn.year - F.by, dep: dn.age } : null, pick: { hpOn: true, hpAge: hpBest.age } });
     else if (dn) put('home', 'long', { ...long(dn), now: home.price, at: dn.year - F.by, year: dn.year, size: F.home.down.size });
     else put('home', 'keep', { now: home.price, why: none ? 'fine' : 'same' });
     if (hpOpt) { C.home.hpOpt = hpOpt.map(({ r, ok, ...x }) => x); C.home.hpAge = a.hpOn ? a.hpAge : null; }

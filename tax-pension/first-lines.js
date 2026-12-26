@@ -11,8 +11,17 @@
   const cost = (r) => r.summary.tax + r.summary.health;
   const save = (a, b) => (mw(cost(a)) - mw(cost(b))) * 1e4; // 막대에 적힌 두 값의 차와 같게
   const basicOf = (r) => (r.summary.income && r.summary.income.basic) || 0;   // 평생 받는 기초연금
+  // 한 해 줄의 금액 → 한 달 금액. 첫해 줄은 남은 날만큼만 들어 있어서, 12가 아니라 남은 날수에 맞는 달수로 나눔(26.12.27: 12월 27일에 넣으면 4만원, 1월 2일에 넣으면 327만원으로 나오던 것)
+  const months = (r) => 12 * (r && r.part ? r.part.f : 1), perMonth = (r, v) => v / months(r), wholeYear = (r, v) => r && r.part ? Math.round(v / r.part.f) : v;
   const late = (v) => (v === null || v === undefined ? Infinity : v);
   const dep = (r, hz) => r.summary.depletionAge ?? hz + 1;
+  // 맨 위 「넣어 본 결과」 줄. age: 아무것도 안 바꿨을 때 돈이 떨어지는 나이(null이면 끝까지 남음), rough: 어림한 칸이 있음
+  const before = (age, hz, rough) => `원래는 ${rough && age !== null ? '약 ' : ''}${age ?? hz}세까지` + (age !== null ? ' 쓸 수 있어요' : rough ? ' 남을 것 같아요' : ' 남아요');
+  // picks: 바꿔 본 답의 이름, acts: 집 줄이기처럼 넣어 본 일의 이름. 제목에 눌러 본 것의 이름을 그대로 적음
+  const trying = (picks, acts) => { const all = [...acts, ...picks], n = all.length;
+    if (!n) return null;
+    if (!picks.length) return { title: `${acts.join('와 ')}를 넣어 본 결과예요`, more: '' };
+    return { title: '바꿔 본 값으로 보는 중', more: all.slice(0, 2).join(', ') + (n > 2 ? ` 외 ${n - 2}개` : '') }; };
 
   // o: {E, P, N, HP, base, picks, tries, res(지금 결과), today}
   function build(o) {
@@ -68,7 +77,7 @@
       if (!fix && !a.keepHi && !retired) { const h = run({ keepHi: true }).r; if (cut(h)) fix = { key: 'keep', less: hs(res) - hs(h), left: hs(h) }; }   // 다니던 때 보험료 그대로 3년
     }
     const top = full.reduce((m, r) => (r.tax + r.health > m.tax + m.health ? r : m), full[0]);
-    out.tax = { from: pay[0] ? { year: pay[0].year, age: pay[0].age, month: pay[0].health / (pay[0].part ? 1 : 12), reason: pay[0].dependentReason } : null, n: pay.length ? k + 1 : 0,
+    out.tax = { from: pay[0] ? { year: pay[0].year, age: pay[0].age, month: perMonth(pay[0], pay[0].health), reason: pay[0].dependentReason } : null, n: pay.length ? k + 1 : 0,
       gaps: pay.length > k + 1,
       ends: pay.length > 0 && k + 1 === pay.length && pay[k].age < Math.min(hz, last.age), avg, fix, top: { year: top.year, age: top.age } };
 
@@ -102,5 +111,5 @@
     if ((B ?? 999) > (A ?? 999)) return '퇴직금 세금을 나중에 조금씩 내서, 그동안 돈이 더 오래 가요.';
     return save >= 0 ? '세금은 덜 내지만, 나눠 꺼내는 동안 불어나는 돈을 조금 적게 셈해서 그래요. 1년쯤은 거의 같다고 봐도 돼요.' : '나눠 받으면 세금과 건강보험료를 더 내서 먼저 떨어져요.';
   }
-  return { build, WORK, save, dep, basicOf, whyNp, whyIrp };
+  return { build, months, perMonth, wholeYear, WORK, save, dep, before, trying, basicOf, whyNp, whyIrp };
 });

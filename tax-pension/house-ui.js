@@ -7,6 +7,7 @@ const HP = TaxPensionHouse;
 let tries = [], tryItems = [], picked0 = null, resNoTry = null, hv = null, draft = null, houseTool = null, toolShown = null;
 const tryKey = () => isSample ? 'tp_try_sample' : isOwn ? 'tp_try_own' : 'tp_try';
 const TRY = { down: ['📦', '집 줄이기'], sell: ['📦', '집 팔고 전세'], gift: ['🎁', '자녀에게 주기'] };
+const TRY_NAME = { down: '집 줄이기', sell: '집 팔고 전세 살기', gift: '자녀에게 돈 주기' };   // 맨 위 줄에 적는 이름
 const ageWord = (r) => r.summary.depletionAge === null ? `${profile.assume.horizonAge}세까지` : `${r.summary.depletionAge}세까지`;
 const ageNum = (r) => r.summary.depletionAge === null ? profile.assume.horizonAge : r.summary.depletionAge;
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + eokMan(Math.abs(v));

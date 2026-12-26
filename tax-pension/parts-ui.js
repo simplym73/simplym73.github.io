@@ -8,9 +8,9 @@ const PT_ST = { long: '더 오래 써요', save: '돈을 아껴요', keep: '지�
 const NPM = { sp: ['배우자도 국민연금 내기', '배우자도 내면'], me: ['60세 뒤에도 국민연금 내기', '60세 뒤에도 내면'] };   // 국민연금 더 내기의 이름
 const PT_CTA = { living: () => ({ living: 1 }), work: () => ({ work: 1, workYears: 1 }), sev: () => ({ sevWay: 1, leave: 1 }), acct: () => ({ contrib: 1 }), np: () => ({ npShift: 1, occE: 1, npKeep: 1, npSp: 1, npBack: 1 }), home: () => ({ hpOn: 1, hpAge: 1 }), basic: () => ({ bpOut: 1 }), health: () => ({ keepHi: 1, kidHi: 1, kidAge: 1 }) };
 function computeParts() {
-  const key = JSON.stringify([isOwn ? own : isSample, picks, tries, localDay()]); if (PV && key === pvKey) return; pvKey = key;
+  const key = JSON.stringify([isOwn ? own : isSample, picks, tries, localDay(), homeStay()]); if (PV && key === pvKey) return; pvKey = key;
   const homeAsk = isOwn && picks.home === undefined && ownB.est.some(e => e.k === 'home');
-  PV = Parts.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, res, today: new Date(), F, est: isOwn ? ownB.est.map(e => e.k) : [], homeAsk }); PV.homeAsk = homeAsk;
+  PV = Parts.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, res, today: new Date(), F, est: isOwn ? ownB.est.map(e => e.k) : [], homeAsk, stay: homeStay() }); PV.homeAsk = homeAsk;
 }
 const upTo = (a) => a > PV.hz ? `${PV.hz}세까지 남아요` : `${a}세까지 써요`, ageB = (a) => a > PV.hz ? `${PV.hz}세까지` : `${a}세`;
 const gainW = (c) => c.to > PV.hz && c.from <= PV.hz ? `${PV.hz}세까지` : `${c.gain > 0 ? '+' : c.gain < 0 ? '−' : ''}${Math.abs(c.gain)}년`;
@@ -20,12 +20,13 @@ const kidNo = () => { const K = profile.kidHealth, r = K && res.rows.find(x => x
 const BM = () => TaxYear.most(E, profile, nowYear());
 const whoPre = (w) => (isOwn && whoName() ? `${whoName()} ` : w);
 
+const psMixed = () => isOwn && !!own.a.mixed && !own.a.ps;   // 연금통장을 따로 안 적고 모은 돈에 넣은 사람
 // 카드 한 장에 적는 말: [큰 말, 작은 말]
 function tileText(c) {
   const on = c.st === 'on', act = c.act;
   switch (c.k) {
     case 'living': return on ? [gainW(c), `월 ${man(act)}으로`] : c.st === 'long' ? [gainW(c), `월 ${man(c.now - act)} 줄이면`] : [c.why === 'fine' ? '그대로 좋아요' : '그대로 둬요', c.why === 'fine' ? `월 ${man(c.now)} 써도 돼요` : c.why === 'low' ? '이미 아껴 쓰고 있어요' : '10% 줄여도 같아요'];
-    case 'home': return c.hp ? [on && !c.gain ? '나이는 같아요' : gainW(c), `${c.at}세부터 주택연금`] : on ? [gainW(c), c.move === 'sell' ? '팔고 전세로' : '작은 집으로'] : c.st === 'long' ? [gainW(c), `${c.at}세에 작은 집으로`] : c.why === 'ask' ? ['집값 넣기', '있으면 눌러서 넣어요'] : c.why === 'nohome' ? ['집이 없어요', '있으면 넣어 주세요'] : c.why === 'fine' ? ['그대로 좋아요', '안 옮겨도 돼요'] : ['그대로 둬요', '줄여도 나이는 같아요'];
+    case 'home': return c.both ? [gainW(c), '주택연금이나 작은 집'] : c.why === 'stay' ? ['그대로 살아요', '이사는 안 권해요'] : c.hp ? [on && !c.gain ? '나이는 같아요' : gainW(c), `${c.at}세부터 주택연금`] : on ? [gainW(c), c.move === 'sell' ? '팔고 전세로' : '작은 집으로'] : c.st === 'long' ? [gainW(c), `${c.at}세에 작은 집으로`] : c.why === 'ask' ? ['집값 넣기', '있으면 눌러서 넣어요'] : c.why === 'nohome' ? ['집이 없어요', '있으면 넣어 주세요'] : c.why === 'fine' ? ['그대로 좋아요', '안 옮겨도 돼요'] : ['그대로 둬요', '줄여도 나이는 같아요'];
     case 'work': return on ? [gainW(c), `${c.years}년, 월 ${man(act)}`] : c.st === 'long' ? [gainW(c), `${c.years}년만 월 ${man(act)}`] : c.why === 'fine' ? ['그대로 좋아요', '더 안 벌어도 돼요'] : c.why === 'old' ? ['쉬어도 돼요', '일하라고 안 권해요'] : ['그대로 둬요', '3년 벌어도 같아요'];
     case 'sev': return c.only ? [on && !c.gain ? '나이는 같아요' : gainW(c), on ? `실업급여 ${man(c.ui.amount)}` : '실업급여를 받으면'] : on ? ['나눠 받는 중', c.won > 0 ? `${man(c.won)} 덜 내요` : '연금통장으로 받기'] : c.st === 'save' ? [`${man(c.won)} 아껴요`, `${c.years}년에 나눠 받기`] : c.why === 'got' ? ['이미 받았어요', `${NUM.T.irpDays}일 안이면 눌러 봐요`] : c.why === 'none' ? ['퇴직금이 없어요', '있으면 넣어 주세요'] : ['그대로 좋아요', c.why === 'irp' ? '나눠 받는 계획이에요' : '한 번에 받아도 돼요'];
     case 'acct': return on ? ['넣어 보는 중', `한 해 ${man(act)}`] : c.st === 'save' ? [`${man(backWon(c))} 아껴요`, `${c.days <= 60 ? '12/31까지' : '올해 안에'} ${man(c.add)}${c.act > c.add ? ' 더' : ''}`] : c.why === 'take' ? ['골라 보기', '언제부터 꺼낼까요'] : c.why === 'full' ? ['그대로 좋아요', '돌려받을 만큼 넣고 있어요'] : c.why === 'notax' ? ['그대로 둬요', '올해 낼 세금이 적어요'] : ['그대로 둬요', c.why === 'cash' ? '바로 쓸 돈이 먼저예요' : '새로 안 넣어도 돼요'];
@@ -36,6 +37,7 @@ function tileText(c) {
   }
 }
 const ptTile = (c, first) => { const [a, b] = tileText(c); return `<button class="pt-tile ${c.st}${c.why === 'pay' || c.why === 'over' || c.why === 'out' ? ' pay' : ''}${first ? ' first' : ''}" data-part="${c.k}"><span class="pt-n"><i aria-hidden="true">${PART[c.k][0]}</i>${PART[c.k][1]}${first ? '<em class="pt-f">먼저</em>' : c.st === 'on' ? '<em class="pt-on">해 보는 중</em>' : c.est ? '<em class="ow-b est">어림</em>' : `<u aria-label="${PT_ST[c.st]}"></u>`}</span><b class="num">${a}</b><small>${b}</small></button>`; };
+let sameOpen = false;   // 「그대로 좋은 곳」을 펼쳐 두었는지
 let ptAt = null;   // 카드를 누른 자리: [무엇을 눌렀나, 그것이 화면 위에서 떨어진 거리]. 뒤로 가면 그 자리로 돌아온다
 function openPart(k, sel) {
   if (!pv) { const e = sel && currentTab === '0' ? document.querySelector(sel) : null; ptAt = e ? [sel, e.getBoundingClientRect().top] : null; }
@@ -50,48 +52,55 @@ function closePart() {
 function whyMoney() {
   const w = PV.why; if (!w) return ''; const m = Math.max(w.in, w.out, 1), mm = (v) => v.toLocaleString('ko-KR') + '만원', p = (v) => (v / m * 100).toFixed(1);
   const t = PV.none ? w.gap > 0 ? `한 달에 <em>${mm(w.gap)}</em> 모자라도, 모아 둔 돈으로 채워져요` : '들어오는 돈이 쓰는 돈보다 많아요' : w.gap > 0 ? `${w.work ? '버는 동안에도' : '월급이 끊기면'} 한 달에 <em>${mm(w.gap)}</em>이 모자라요` : w.big ? '한 번에 크게 나가는 돈이 있어서예요' : '모아 둔 돈이 쓰는 돈보다 먼저 떨어져요';
+  if (w.two) {   // 연금이 나오기 전의 빈 해가 더 힘든 사람: 두 때를 나눠 보임
+    const mx = Math.max(...w.two.flatMap(x => [x.in, x.out]), 1), pen = profile.occ && !(profile.np.monthlyAtStart > 0) ? '연금' : '국민연금', L = w.two.map((x, i) => `<div class="pt-gap"><div><b>${i ? `${x.from}세부터` : x.from === x.to ? `${x.from}세` : `${x.from}~${x.to}세`}</b><span>${x.gap > 0 ? `월 <b class="num">${mm(x.gap)}</b> 모자라요` : '모자라지 않아요'}</span></div><div class="pt-gb"><i style="width:${(Math.min(x.in, x.out) / mx * 100).toFixed(1)}%"></i>${x.gap > 0 ? `<u style="width:${(x.gap / mx * 100).toFixed(1)}%"></u>` : ''}</div><small>${i ? `${pen}을 받아도 ` : `${pen}이 나오기 전이에요. `}들어오는 돈 ${x.in ? mm(x.in) : '0원'}, 쓰는 돈 ${mm(x.out)}</small></div>`).join('');
+    return `<div class="card pt-tight"><h3>${PV.none ? '모자라는 때도 모아 둔 돈으로 채워져요' : `${pen}이 나오기 전 <em>${w.two[0].to - w.two[0].from + 1}년</em>이 가장 힘들어요`}</h3>${L}<p class="small"><em class="ez-k">가정</em> 한 달 평균, 지금 물가로 바꾼 돈이에요</p></div>`;
+  }
   const row = (n, v, c, gap) => `<div class="pt-bar"><span>${n}</span><div><i style="width:${p(v)}%;background:${c}"></i>${gap > 0 ? `<u style="width:${p(gap)}%"></u>` : ''}</div><b class="num">${mm(v)}</b></div>`;
   return `<div class="card pt-tight"><h3>${t}</h3>${row('들어오는 돈', w.in, '#0E8A6B', w.gap)}${row('쓰는 돈', w.out, '#7C8796', 0)}<p class="small"><em class="ez-k">가정</em> ${w.from === w.to ? `${w.from}세` : `${w.from}~${w.to}세`} 한 달 평균, 지금 물가로 바꾼 돈이에요</p></div>`;
 }
 // 할 일 하나
 function mainCard(o) { return `<button class="pt-main" id="${o.id}"><i aria-hidden="true">${o.e}</i><span><em>${o.lab}</em><b>${o.t}</b>${o.s ? `<small>${o.s}</small>` : ''}</span>${o.g ? `<strong class="num ${o.st || ''}">${o.g}</strong>` : ''}<u aria-hidden="true"></u></button>`; }
 function firstCard(c) {
-  const [a, b] = tileText(c), T = { living: [`생활비 월 ${man(c.now - c.act)} 줄이기`, `지금 ${man(c.now)} → ${man(c.act)}`], home: c.hp ? [`${c.at}세부터 주택연금 받기`, `집에 그대로 살면서 월 ${man(c.month)}(지금 물가로)`] : ['작은 집으로 옮기기', `${c.at}세에 지금 집의 ${c.size}%짜리로`], work: [`${c.retired ? '앞으로' : '퇴직 뒤'} ${c.years}년, 월 ${man(c.act)} 벌기`, '세금과 보험료를 떼고 쥐는 돈이에요'], np: c.more ? [NPM[c.more.who][0], `월 ${man(c.more.month)}씩 ${c.more.years}년 내고 평생 월 ${man(c.more.add)} 더 받기`] : [`${c.occ ? c.name : '국민연금'} ${c.act}세부터 받기`, `지금 계획은 ${c.start}세부터예요`], sev: c.only ? ['정년 뒤 실업급여 신청하기', `${c.ui.days}일 동안 모두 ${man(c.ui.amount)}`] : [`퇴직금 ${c.years}년에 나눠 받기`, '세금과 건강보험료를 덜 내요'], acct: ['연금통장에 돈 넣기', b] }[c.k];
+  const [a, b] = tileText(c), T = { living: [`생활비 월 ${man(c.now - c.act)} 줄이기`, `지금 ${man(c.now)} → ${man(c.act)}`], home: c.both ? ['집으로 더 오래 쓰기', `주택연금은 ${ageB(c.hpTo)}, 작은 집은 ${ageB(c.to)}`] : c.hp ? [`${c.at}세부터 주택연금 받기`, `집에 그대로 살면서 월 ${man(c.month)}(지금 물가로)`] : ['작은 집으로 옮기기', `${c.at}세에 지금 집의 ${c.size}%짜리로`], work: [`${c.retired ? '앞으로' : '퇴직 뒤'} ${c.years}년, 월 ${man(c.act)} 벌기`, '세금과 보험료를 떼고 쥐는 돈이에요'], np: c.more ? [NPM[c.more.who][0], `월 ${man(c.more.month)}씩 ${c.more.years}년 내고 평생 월 ${man(c.more.add)} 더 받기`] : [`${c.occ ? c.name : '국민연금'} ${c.act}세부터 받기`, `지금 계획은 ${c.start}세부터예요`], sev: c.only ? ['정년 뒤 실업급여 신청하기', `${c.ui.days}일 동안 모두 ${man(c.ui.amount)}`] : [`퇴직금 ${c.years}년에 나눠 받기`, '세금과 건강보험료를 덜 내요'], acct: ['연금통장에 돈 넣기', b] }[c.k];
   return mainCard({ id: 'todoBtn', e: PART[c.k][0], lab: '효과가 가장 커요', t: T[0], s: T[1], g: c.st === 'long' ? a : man(c.k === 'acct' ? backWon(c) : c.won), st: c.st });
 }
 function renderSummary() {
   computeParts();
   const box = document.getElementById('tab-0'); if (pv && !PV.by_[pv]) pv = null;
+  if (pv === 'home' && HomeUI.can(PV.by_.home)) { HomeUI.show(box, PV.by_.home); return; }
   if (pv) { box.innerHTML = partView(PV.by_[pv]); bindPart(PV.by_[pv]); return; }
   const s = F.sum, hz = F.hz, age0 = nowYear() - F.by, a = s.age === null ? hz : s.age, pc = (x) => Math.max(2, Math.min(100, (x - age0) / (hz - age0) * 100)), T = yearTodo();
-  const sheetAge = picked.changed.length ? origRes().summary.depletionAge : undefined, et = s.tight ? null : estTop(), shaky = isOwn && ownB.est.length > 0, C = PV.first;
+  const et = s.tight ? null : estTop(), shaky = isOwn && ownB.est.length > 0, C = PV.first;
   const mark = { good: ['좋음', 'ok'], mid: ['보통', 'mid'], warn: ['주의', 'no'] }[PV.mark];
   const goLast = () => s.age === null ? openPart('gift', '#todoBtn') : openPick('hub');
   const M = s.tight ? [mainCard({ id: 'todoBtn', e: '✏️', lab: '이것부터 봐요', t: '버는 돈과 쓰는 돈 다시 보기', s: '쓰는 돈이 버는 돈보다 많아요. 맞게 넣었는지 봐요.' }), () => isOwn ? openMine() : openPick('hub')]
-    : et ? [mainCard({ id: 'todoBtn', e: et.icon, lab: '답이 가장 많이 바뀌어요', t: et.k === 'pay' && own.a.job === 'self' ? '버는 돈부터 고르기' : ESTDO[et.k][0], s: ESTDO[et.k][1] }), () => fixNum(et.k)]
     : C ? [firstCard(C), () => openPart(C.k, '#todoBtn')]
+    : et ? [mainCard({ id: 'todoBtn', e: et.icon, lab: '답이 가장 많이 바뀌어요', t: et.k === 'pay' && own.a.job === 'self' ? '버는 돈부터 고르기' : ESTDO[et.k][0], s: ESTDO[et.k][1] }), () => fixNum(et.k)]
     : s.todo === 'irp60' ? [mainCard({ id: 'todoBtn', e: '💼', lab: `받고 ${NUM.T.irpDays}일 안에`, t: '퇴직금을 연금통장으로 옮기기', s: '세금을 미루고, 이미 뗀 세금도 돌려받아요.' }), () => openPart('sev', '#todoBtn')]
     : [mainCard({ id: 'todoBtn', e: s.age === null ? '🎁' : '✏️', lab: '지금 계획도 좋아요', t: s.age === null ? '집과 돈을 물려줄 때 보기' : '내 상황 다시 보기', s: s.age === null ? '남는 돈이 있어서 물려줄 때 세금이 궁금해져요.' : '바꿀 수 있는 것을 하나씩 눌러 봐요.' }), goLast];
-  const K = PV.combo, cnt = PV.count.filter(([, n]) => n);
+  const K = PV.combo, cnt = PV.count.filter(([k, n]) => n && k !== 'keep'), same = PV.list.filter(c => c.st === 'keep'), rest = PV.list.filter(c => c.st !== 'keep');
   box.innerHTML = `<div class="ez-col pt-col">
     ${FutureUI.note()}${askB(`${whoPre('내 ')}돈, 괜찮을까요?`)}
     <div class="card pt-tight" data-noasm="1"><div class="pt-res"><em class="pt-mk ${mark[1]}">${mark[0]}</em><span>${s.age === null ? '모아 둔 돈이 안 떨어져요' : `${hz}세까지 ${s.gapYears}년이 모자라요`}</span></div>
       <h2 class="pt-h">${s.age === null ? `<em>${hz}세</em>까지 ${et ? '남을 것 같아요' : '남아요'}` : `<em>${shaky ? '약 ' : ''}${s.age}세</em>까지 쓸 수 있어요`}</h2>
       <div class="ez-life" role="img" aria-label="${age0}세부터 ${hz}세 가운데 ${a}세까지"><i style="width:${pc(a)}%"></i></div>
       <div class="ez-ax"><span>지금 ${age0}세</span>${s.age !== null && pc(a) > 30 && pc(a) < 82 ? `<b style="left:${pc(a)}%">${a}세</b>` : ''}<span>${hz}세</span></div>
-      ${sheetAge !== undefined ? `<p class="small">바꿔 보기 전에는 ${sheetAge === null ? hz + '세까지 남았어요' : sheetAge + '세까지였어요'}.</p>` : ''}${FutureUI.line()}${EstateUI.line()}${asmPill()}</div>
+      ${FutureUI.line()}${EstateUI.line()}${asmPill()}</div>
     ${MoneyUI.row()}
     ${PV.why ? askB(PV.none ? '왜 괜찮아요?' : '왜 모자라요?') + whyMoney() : ''}
-    ${askB('그럼 뭘 하면 좋아요?')}${M[0]}
+    ${askB('그럼 뭘 하면 좋아요?')}${M[0]}${et && C ? `<button class="pt-est" id="estOne"><span><b>${et.name}</b>${tail(et.name) ? '은' : '는'} 어림한 값이에요. 진짜 값을 넣으면 더 맞아요</span><i aria-hidden="true"></i></button>` : ''}
     <h3 class="ez-h">${whoPre('내 ')}돈 아홉 곳</h3><div class="pt-lg">${cnt.map(([k, n]) => `<span class="${k}">${PT_LG[k]} <b>${n}</b></span>`).join('')}</div>
-    <div class="pt-grid">${PV.list.map(c => ptTile(c, !et && !s.tight && C === c)).join('')}</div>
+    <div class="pt-grid">${rest.map(c => ptTile(c, !s.tight && C === c)).join('')}</div>
+    ${same.length ? `<details class="card pt-more pt-same" id="ptSame"${sameOpen ? ' open' : ''}><summary><span>그대로 둬도 되는 곳 ${same.length}<small>${same.map(c => PART[c.k][1]).join(', ')}</small></span></summary><div class="pt-grid">${same.map(c => ptTile(c)).join('')}</div></details>` : ''}
     ${K ? `<button class="ez-todo" id="ptAll"><span><span class="ez-lab">「오래 써요」 ${K.steps.length}곳을 함께 바꾸면</span><b>${ageB(K.from)} → ${K.to > hz ? `${hz}세까지 남아요` : `${K.to}세까지 써요`}</b></span><i aria-hidden="true"></i></button>` : ''}
     ${s.cashAge ? `<p class="note warn" style="margin:0">연금통장 밖에 있는 바로 쓸 돈은 ${s.cashAge}세에 먼저 떨어져요. 그때부터 연금통장에서 더 꺼내야 해요.</p>` : ''}
     ${tryCard()}${estCard()}
     <details class="card pt-more"><summary>평생 돈의 흐름 더 보기</summary>${MoneyUI.canEdit() ? '' : `<button class="ez-link" id="moneySee">지금 모아 둔 돈 ${profile.assets ? eokMan(profile.assets) : '없음'} <i class="go" aria-hidden="true"></i></button>`}${lifeCards()}</details>
     ${foot('눌러도 진짜 돈은 안 움직여요. 큰돈을 옮기기 전에 세무사에게 확인해요.')}</div>`;
-  on('todoBtn', M[1]);
+  on('todoBtn', M[1]); on('estOne', () => fixNum(et.k));
   box.querySelectorAll('[data-part]').forEach(b => b.onclick = () => openPart(b.dataset.part, `[data-part="${b.dataset.part}"]`));
+  const sm = document.getElementById('ptSame'); if (sm) sm.ontoggle = () => { sameOpen = sm.open; };
   box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', openMine);
   FutureUI.bind(); EstateUI.bindLine(); MoneyUI.bindRow(); on('moneySee', () => sheet('지금 모아 둔 돈', moneyCard())); on('ptAll', comboSheet); bindTryCard();
 }
@@ -141,7 +150,7 @@ function partInfo(c) {   // {now, act, gain, why, but, go: [글, 함수], link: 
         body: U + (c.st === 'save' && c.tax > 0 && c.health > 0 ? `<div class="card"><h3>평생 덜 내는 돈 ${man(c.won)}</h3><div class="pt-split"><i style="width:${(c.health / (c.health + c.tax) * 100).toFixed(1)}%"></i></div><div class="legend"><span><i style="background:#2457D6"></i>건강보험료 ${man(c.health)}</span><span><i style="background:#8FAAF0"></i>세금 ${man(c.tax)}</span></div></div>` : ''),
         why: c.st === 'keep' ? c.why === 'irp' ? '이미 연금통장으로 나눠 받는 계획이라 세금을 적게 내요.' : '나눠 받아도 아끼는 돈이 적거나, 돈이 더 일찍 떨어질 수 있어서 안 권해요.' : `연금통장(IRP)으로 받으면 퇴직금 세금을 나중에 조금씩, 더 적게 내요.${c.st === 'save' && c.health > 0 ? ' 통장 안의 이자는 건강보험료를 매길 때 안 쳐서 건강보험료도 줄어요.' : ''}`,
         but: c.st === 'keep' ? '' : `급하다고 한꺼번에 빼면 아낀 세금을 다시 내요. 급할 때 쓸 돈은 따로 남겨 두세요.${c.basic <= -1e5 ? ` 나눠 받는 돈은 기초연금을 볼 때 소득이라, 평생 받는 기초연금은 ${man(-c.basic)} 줄어요. 그래도 덜 내는 돈이 더 커요.` : ''}`, go: pickGo('나눠 받기로 바꿔 보기'), link: cmpKeys().includes('irp') ? ['숫자로 자세히 견줘 보기', () => openTake('lump', 'irp')] : null }; }
-    case 'acct': return { now: c.bal ? eokMan(c.bal) : '아직 없어요', act: c.st === 'save' ? `${c.days <= 60 ? '12월 31일까지' : '올해 안에'} ${man(c.add)}${c.act > c.add ? ' 더' : ''} 넣기` : c.st === 'on' ? `한 해 ${man(c.act)} 넣기` : c.why === 'take' ? '언제부터 꺼낼지 고르기' : none, gain: g,
+    case 'acct': return { now: c.bal ? eokMan(c.bal) : psMixed() ? '모은 돈에 섞여 있어요' : '아직 없어요', act: c.st === 'save' ? `${c.days <= 60 ? '12월 31일까지' : '올해 안에'} ${man(c.add)}${c.act > c.add ? ' 더' : ''} 넣기` : c.st === 'on' ? `한 해 ${man(c.act)} 넣기` : c.why === 'take' ? '언제부터 꺼낼지 고르기' : none, gain: g,
       why: c.st === 'save' || c.st === 'on' ? `넣은 돈의 ${p10(BM().rate * (1 + BM().loc))}를 다음 해 연말정산 때 세금에서 돌려줘요. ${BM().full ? '낸 세금보다 많이는 못 돌려받아요.' : BM().put > 0 ? `낸 세금보다 많이는 못 돌려받아서, 올해는 ${man(BM().put)}까지만 넣는 것이 좋아요. 월급으로 어림한 금액이에요.` : '그런데 올해는 낼 세금이 거의 없어서 돌려받을 것도 거의 없어요.'} 은행에서는 연금저축이나 IRP라고 해요.` : c.why === 'full' ? '한 해에 세금을 돌려받을 수 있는 만큼 다 넣고 있어요.' : c.why === 'notax' ? '넣어도 낸 세금 안에서만 돌려받는데, 올해 낼 세금이 거의 없어서 권하지 않아요.' : c.why === 'take' ? '꺼내기 시작하는 해와 나누는 햇수에 따라 세금이 달라져요. 「연금」에서 견줘 볼 수 있어요.' : c.why === 'late' ? '월급이 끊긴 뒤에는 돌려받을 세금이 적어서 새로 넣으라고 권하지 않아요.' : '연금통장에 넣으면 바로 쓸 돈이 더 일찍 떨어져서 지금은 권하지 않아요.',
       but: c.st === 'save' || c.st === 'on' ? `${NUM.T.age}세 전이나 가입하고 ${NUM.T.open}년 안에 빼면 ${p10(E.pick('PEN_OTHER15', D).rows[0].rate * (1 + E.pick('LOCAL_TAX', D).rows[0].rate))}를 세금으로 떼요. 급히 쓸 돈은 남겨 두세요.` : '', go: c.st === 'save' ? ['넣는 방법 보기', putSheet, 1] : c.why === 'take' ? ['「연금」에서 견줘 보기', () => openTake(null)] : null, link: c.st === 'save' ? ['얼마를 넣을지 연습하기', () => openTake('add', 'add', 'year')] : null };
     case 'health': return { now: c.month ? `${c.age}세부터 월 ${man(c.month)}` : '따로 안 내요', act: c.st === 'on' ? [c.kid && '자녀 건강보험에 오르기', c.keep && '다니던 때 보험료로 내기'].filter(Boolean).join(', ') : c.st === 'save' ? c.via === 'irp' ? '퇴직금을 나눠 받기' : c.via === 'keep' ? '3년까지 다니던 때 보험료로 내기' : '집을 부부 공동명의로 사기' : none, gain: c.st === 'on' ? c.less > 0 ? `평생 ${man(c.less)} 줄어요` : '금액은 같아요' : c.st === 'save' ? `평생 ${man(c.won)} 줄어요${c.via === 'irp' ? '(퇴직금 카드의 금액에 들어 있어요)' : ''}` : '',
@@ -171,15 +180,17 @@ function partInfo(c) {   // {now, act, gain, why, but, go: [글, 함수], link: 
   }
 }
 // 강의에서 나온 팁(tips.js): 지금 이 사람에게 해당하는 것만, 접어 둔 채로
-const tipCtx = () => { const p = profile, f = p.future || {}, M = BM(), a = picked.answers; return { retired: a.stage === 'retired' || a.stage === 'pension', gross: M.gross || M.biz || 0, age: PV.age0, bal: (p.accounts || []).reduce((t, x) => t + (x.balance || 0), 0), sev: ['mid', 'final'].some(k => p.retire[k] && p.retire[k].amount > 0), occ: !!(p.occ && (p.occ.me || p.occ.sp)), occNow: !!(p.occ && [p.occ.me, p.occ.sp].filter(Boolean).every(o => o.st === 'now')), occOnly: !!(p.occ && p.occ.me && !(p.np.monthlyAtStart > 0)), job: !(p.occ && p.occ.me) && (!f.job || f.job === 'work'), work: a.work > 0, couple: p.spouse ? p.spouse !== 'none' : true, rentOn: res.rows.some(r => r.spouseOut || (r.estate && r.estate.taxed && r.rent > 0)), home: !!HP.homeOf(p), full: a.contrib >= M.cap, fin: Math.max(0, ...origRes().rows.map(r => r.finHealth || 0)) }; };
-function tipsBox(k) { const l = Tips.of(k, tipCtx()); return l.length ? `<div class="card pt-tips" data-noasm="1"><h3>더 알아 두면 좋아요</h3>${l.map(x => more(x.t, `<p>${esc(x.b)}</p>${x.id === 'fin' && EstateUI.finSave() >= 1e5 ? `<p class="note ok">이자와 배당을 반씩 나누면 평생 세금과 건강보험료가 약 <b>${man(EstateUI.finSave())}</b> 줄어요. <em class="ez-k">가정</em> 지금은 모두 내 이름으로 셈하고 있어요.</p>` : ''}${x.id === 'order' ? EstateUI.orderBox() : ''}<p class="small">${esc(x.law)}</p>`)).join('')}</div>` : ''; }
+const tipCtx = () => { const p = profile, f = p.future || {}, M = BM(), a = picked.answers; return { retired: a.stage === 'retired' || a.stage === 'pension', gross: M.gross || M.biz || 0, self: !!M.biz, age: PV.age0, bal: (p.accounts || []).reduce((t, x) => t + (x.balance || 0), 0), sev: ['mid', 'final'].some(k => p.retire[k] && p.retire[k].amount > 0), occ: !!(p.occ && (p.occ.me || p.occ.sp)), occNow: !!(p.occ && [p.occ.me, p.occ.sp].filter(Boolean).every(o => o.st === 'now')), occOnly: !!(p.occ && p.occ.me && !(p.np.monthlyAtStart > 0)), job: !(p.occ && p.occ.me) && (!f.job || f.job === 'work'), work: a.work > 0, couple: p.spouse ? p.spouse !== 'none' : true, rentOn: res.rows.some(r => r.spouseOut || (r.estate && r.estate.taxed && r.rent > 0)), home: !!HP.homeOf(p), full: a.contrib >= M.cap, fin: Math.max(0, ...origRes().rows.map(r => r.finHealth || 0)) }; };
+const tipOne = (x) => more(x.t, `<p>${esc(x.b)}</p>${x.id === 'fin' && EstateUI.finSave() >= 1e5 ? `<p class="note ok">이자와 배당을 반씩 나누면 평생 세금과 건강보험료가 약 <b>${man(EstateUI.finSave())}</b> 줄어요. <em class="ez-k">가정</em> 지금은 모두 내 이름으로 셈하고 있어요.</p>` : ''}${x.id === 'order' ? EstateUI.orderBox() : ''}<p class="small">${esc(x.law)}</p>`);
+// 지금 맞는 팁 하나만 보이고 나머지는 접음(26.12.27)
+function tipsBox(k) { const l = Tips.of(k, tipCtx()); return l.length ? `<div class="card pt-tips" data-noasm="1"><h3>더 알아 두면 좋아요</h3>${tipOne(l[0])}${l.length > 1 ? `<details class="pt-tmore"><summary>${l.length - 1}개 더 보기</summary>${l.slice(1).map(tipOne).join('')}</details>` : ''}</div>` : ''; }
 // 국민연금 카드 안: 더 내기를 견줘 주고, 한 사람이 먼저 떠난 뒤를 보여 줌
 function npMoreBox(c) {
   const z = PV.hz, row = (t, s, id, b) => `<div class="np-more"><div><b>${t}</b><p class="small">${s}</p></div>${id ? `<button class="chip" id="${id}">${b}</button>` : ''}</div>`, M = (c.moreOpt || []).filter(x => !(c.more && c.more.key === x.key)), A = c.alone || [];
   const more = [...(c.ing || []).map(x => row(NPM[x.who][0], `월 ${man(x.month)}씩 ${x.years}년 내고 평생 월 ${man(x.add)}을 더 받는 것으로 넣었어요.`, 'npOff_' + x.key, '빼기')),
     ...M.map(x => row(NPM[x.who][0], `월 ${man(x.month)}씩 ${x.years}년 내면 평생 월 ${man(x.add)}을 더 받아요. 돈은 ${x.dep > z ? `${z}세까지 남아요` : `${x.dep}세까지 가요`}.${x.extra ? ` 10년을 채우려고 60세가 지나 ${x.extra}년 더 내요.` : ''}`, 'npOn_' + x.key, '넣어 보기'))].join('');
-  return (more ? `<div class="card"><h3>더 내면 더 받아요</h3>${more}<p class="small">내는 돈은 가장 적은 기준으로 셈했어요. 26년에는 월 ${Math.round(NUM.n('NP_VOL_BASE') * E.pick('NP_CONTRIB', '2026-12-31').rows[0].rate / 1e3) / 10}만원이고 해마다 올라요. 금액은 지금 물가로 바꾼 돈이에요.</p></div>` : '')
-    + (A.length ? `<div class="card"><h3>한 사람이 먼저 떠나면</h3>${A.map(x => row(x.who === 'me' ? `내가 ${x.age}세에 먼저 떠나면` : `배우자가 먼저 떠나면(내가 ${x.age}세 때)`, `남은 사람의 ${profile.occ ? '연금은' : '국민연금은'} 한 달 ${man(x.month)}이에요. 돈은 내 나이로 ${x.dep > z ? `${z}세까지 남아요` : `${x.dep}세까지 가요`}.`)).join('')}<button class="chip" id="npAlone">때와 생활비 바꿔 보기</button></div>` : '');
+  return (more ? `<details class="card pt-more"><summary><span>더 내면 더 받아요<small>${(c.ing || []).length ? '넣어 보는 중이에요' : M.map(x => `${NPM[x.who][0]} 월 +${man(x.add)}`).join(', ')}</small></span></summary>${more}<p class="small">내는 돈은 가장 적은 기준으로 셈했어요. 26년에는 월 ${Math.round(NUM.n('NP_VOL_BASE') * E.pick('NP_CONTRIB', '2026-12-31').rows[0].rate / 1e3) / 10}만원이고 해마다 올라요. 금액은 지금 물가로 바꾼 돈이에요.</p></details>` : '')
+    + (A.length ? `<details class="card pt-more"><summary><span>한 사람이 먼저 떠나면<small>남은 사람 월 ${A.map(x => man(x.month)).join(' 또는 ')}</small></span></summary>${A.map(x => row(x.who === 'me' ? `내가 ${x.age}세에 먼저 떠나면` : `배우자가 먼저 떠나면(내가 ${x.age}세 때)`, `남은 사람의 ${profile.occ ? '연금은' : '국민연금은'} 한 달 ${man(x.month)}이에요. 돈은 내 나이로 ${x.dep > z ? `${z}세까지 남아요` : `${x.dep}세까지 가요`}.`)).join('')}<button class="chip" id="npAlone">때와 생활비 바꿔 보기</button></details>` : '');
 }
 function partView(c) {
   const I = partInfo(c), [e, n] = PART[c.k], kv = (a, b) => b ? `<div><span>${a}</span><b class="num">${b}</b></div>` : '', bars = (c.st === 'long' || c.st === 'on') && c.k !== 'np' && c.from !== undefined && c.from !== c.to, can = c.st === 'on' && (c.k !== 'home' || c.hp) ? PT_CTA[c.k] : null, est = c.est && isOwn && ownB.est.find(x => x.k === { work: 'quit', acct: 'ps' }[c.k] || x.k === c.k);

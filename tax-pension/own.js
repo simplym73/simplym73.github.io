@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Rough, Fut, NUM, EST, OCC) {
   'use strict';
   // 어림 규칙(숫자 표에서 읽음). 화면에도 이 값을 그대로 보인다
-  const n = NUM.n, RULE = { infl: n('AS_INFL'), ret: n('AS_RET'), less: n('AS_LESS', 1), less75: n('AS_LESS', 2), quit: n('RG_QUIT'), from: n('RG_FROM'), gross: n('RG_GROSS'), official: n('HP_REAL'), highLine: n('PEN_LOW_PAY'), psYears: n('RG_PS_YEARS') };
+  const n = NUM.n, RULE = { infl: n('AS_INFL'), ret: n('AS_RET'), less: n('AS_LESS', 1), less75: n('AS_LESS', 2), quit: n('RG_QUIT'), from: n('RG_FROM'), gross: n('RG_GROSS'), official: n('HP_REAL'), highLine: { work: n('PEN_LOW_PAY'), self: n('PEN_LOW_INC') }, psYears: n('RG_PS_YEARS') };
   const NP_BEGIN = n('NP_BEGIN'), NP_TAX = n('NP_TAX_BEGIN'), NP_END = NUM.row('NP_JOIN_END').base, PA = n('PEN_OPEN_AGE');   // 국민연금이 시작된 해, 세금을 매기기 시작한 해, 보험료를 내는 끝 나이, 연금통장을 꺼낼 수 있는 나이
   // 답의 칸과 받아 주는 범위. 옮긴 파일을 읽을 때도 이 칸만, 이 범위만 받는다
   // 위쪽 끝은 두지 않음. MON(다달이)과 BAL(모은 돈·값)은 셈이 어긋나지 않는 끝이라 사람이 넣는 금액에는 안 걸림
@@ -100,7 +100,7 @@
     const easyNp = !done && a.np === null && a.worked !== null ? Rough.np({ pay: a.pay, job: a.job, worked: a.worked, age, quit: R - by, Y }, E) : null;
     // 국민연금은 2002년부터 낸 보험료 몫만 세금을 매김 → 가입한 달 가운데 2002년 뒤의 몫
     const share = months > 0 ? Math.max(0, Math.min(1, (end - Math.max(npFrom, NP_TAX)) / Math.max(1, end - npFrom))) : 1;
-    return { Y, age, R, quit: R - by, gross, join, npFrom, months, easy, easyNp, avg: easy ? Rough.gross(a.pay) : gross, sevJoin: easy ? Math.min(Y, Math.max(by + 15, Y - Math.round(a.sevNow !== null ? a.sevNow / Math.max(1, Rough.gross(a.pay)) : a.ten))) : join, np: easyNp ? easyNp.won : Math.round(s.loss / 1e4) * 1e4, sev, sev0, govCut, kind, occ, spNp: a.spouse === 'work' && !a.spOcc ? Rough.spNp(a.spousePay || 0, E, Y) : 0, sevYears, grow, real, share: Math.round(share * 100) / 100, high: gross * 12 > RULE.highLine };
+    return { Y, age, R, quit: R - by, gross, join, npFrom, months, easy, easyNp, avg: easy ? Rough.gross(a.pay) : gross, sevJoin: easy ? Math.min(Y, Math.max(by + 15, Y - Math.round(a.sevNow !== null ? a.sevNow / Math.max(1, Rough.gross(a.pay)) : a.ten))) : join, np: easyNp ? easyNp.won : Math.round(s.loss / 1e4) * 1e4, sev, sev0, govCut, kind, occ, spNp: a.spouse === 'work' && !a.spOcc ? Rough.spNp(a.spousePay || 0, E, Y) : 0, sevYears, grow, real, share: Math.round(share * 100) / 100, high: gross * 12 > (a.job === 'self' ? RULE.highLine.self : RULE.highLine.work) };
   }
 
   // ---------- 카드로 넣은 집·땅·상가·주식 → 셈에 넣을 꼴(estate.js) ----------
