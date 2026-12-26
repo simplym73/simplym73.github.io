@@ -37,14 +37,14 @@ const FutureUI = (() => {
         return { v, t: T[v][0], s: ys.length < 2 ? `올해까지만 일해요` : v === 'peak' ? `마지막 ${Fut.PICK.peak.length}년에 ${Fut.PICK.peak.map(x => Math.round((1 - x) * 100)).join('·')}% 줄어요` : `${y - b.future.by}세 ${W}이 지금 돈으로 월 ${man(m)}`, base: v === d.wage }; });
     }
     if (k === 'spend') { const f1 = A.dropAfterRetireFactor ?? 1 - A.dropAfterRetire, f2 = A.dropAfter75Factor ?? 1 - A.dropAfter75, x = (f) => Math.round((1 - f) * 100);
-      return [{ v: 'none', t: '안 줄어요', s: '지금처럼 계속 써요' }, { v: 'base', t: '조금씩 줄어요', s: `퇴직 뒤 ${x(f1)}%, 75세부터 ${x(f2)}% 덜 써요`, base: true }, { v: 'much', t: '많이 줄어요', s: `퇴직 뒤 ${x(f1)}%, 75세부터 ${Math.max(x(f2), Fut.PICK.much75 * 100)}% 덜 써요` }]; }
+      return [{ v: 'none', t: '안 줄어요', s: '지금처럼 계속 써요' }, { v: 'base', t: '조금씩 줄어요', s: `퇴직 뒤 ${x(f1)}%, ${NUM.T.late}세부터 ${x(f2)}% 덜 써요`, base: true }, { v: 'much', t: '많이 줄어요', s: `퇴직 뒤 ${x(f1)}%, ${NUM.T.late}세부터 ${Math.max(x(f2), Fut.PICK.much75 * 100)}% 덜 써요` }]; }
     if (k === 'ret') { const r = A.returnRate; return [{ v: 'safe', t: '거의 예금으로', s: `세금 떼고 해마다 ${pc(Math.max(0, r + Fut.PICK.ret.safe))}` }, { v: 'base', t: '예금과 투자를 섞어요', s: `세금 떼고 해마다 ${pc(r)}`, base: true }, { v: 'grow', t: '투자를 많이 해요', s: `세금 떼고 해마다 ${pc(r + Fut.PICK.ret.grow)}. 줄어드는 해도 있어요` }]; }
     return [];
   }
   const Q = { wage: (c) => c.base.future.job === 'self' ? '앞으로 버는 돈은 어떻게 될까요?' : '앞으로 월급은 어떻게 될까요?', spend: () => '나이가 들면 쓰는 돈은 어떻게 될까요?', ret: () => '모은 돈은 어떻게 굴릴까요?' };
   const WHY = {
     wage: (c) => c.base.future.job === 'self' ? '버는 돈은 자료마다 달라서 물가만큼 오른다고 봤어요.' : `기본은 나이별 통계를 따랐어요. ${Fut.wageSay({ future: { ...c.base.future, wage: 'avg' } })}. 회사마다 달라요.`,
-    spend: () => '통계를 보면 퇴직하면 덜 쓰고, 75세가 넘으면 더 줄어요. 병원비와 돌보는 비용이 드는 사람은 덜 줄어요.',
+    spend: () => `통계를 보면 퇴직하면 덜 쓰고, ${NUM.T.late}세가 넘으면 더 줄어요. 병원비와 돌보는 비용이 드는 사람은 덜 줄어요.`,
     ret: () => '지난 20년 동안 예금은 세금을 떼면 해마다 2%쯤 불었어요. 투자는 더 불 수도, 줄 수도 있어요.' };
   const now = (k, c) => { const o = options(k, c), v = (N.apply(c.base, c.picks, c.E, c.year).answers)[k]; return o.find(x => x.v === v) || o.find(x => x.base); };
   // 고르는 단추. 오른쪽에 고르면 바뀌는 나이. data-set은 「내 상황」이 그대로 읽는다

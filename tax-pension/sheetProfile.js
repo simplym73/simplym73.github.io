@@ -3,9 +3,9 @@
  * 시트에 없는 값은 「앱 가정」으로 채우고 assumed 목록에 남긴다(화면에 그대로 보임).
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.SheetProfile = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./numbers-read.js'));
+  else root.SheetProfile = factory(root.TaxPensionNumbers);
+})(typeof self !== 'undefined' ? self : this, function (NUM) {
   'use strict';
 
   const num = (v) => Number(String(v).replace(/[,\s원]/g, ''));
@@ -70,7 +70,7 @@
     const retire = {
       mid: rp['중간정산'] ? { date: `${midYear - 1}-12-31`, payYear: midYear, start: svc, amount: num(rp['중간정산']), toIRP: rp['중간정산IRP'] === '1' } : null,
       final: { date: retireDate, start: finalStart, amount: finalAmount, toIRP: true },
-      irpStartYear: retireYear + 1, irpYears: 10,
+      irpStartYear: retireYear + 1, irpYears: NUM.n('RG_IRP_YEARS'),
       // 「내 상황 고르기」에서 퇴직금을 다시 셈할 때 쓰는 값(그냥 볼 때는 안 씀)
       serviceStart: svc, avgMonthly: rp['월평균임금'] ? num(rp['월평균임금']) : null, peakRates: wpy,
     };
@@ -92,7 +92,7 @@
       assume: ['지급률은 세금 떼기 전 기본연봉에 걸리는 비율인데, 세금 뗀 월급에 그대로 곱했어요', '임금피크 전까지 월급은 적어 둔 금액 그대로예요'],
       source: '시트 「기본값」 wage_net(임금피크 전 마지막 소득)·wagepeak_by_year 줄' });
 
-    assumed.push('IRP는 정년 다음 해부터 10년에 나눠 꺼냄', '정년 퇴직금도 IRP로 옮김');
+    assumed.push(`IRP는 정년 다음 해부터 ${NUM.n('RG_IRP_YEARS')}년에 나눠 꺼냄`, '정년 퇴직금도 IRP로 옮김');
 
     // 연금저축(NH)
     const nh = pairs(need('acct_nh')), nhAsOf = asOfOf('acct_nh'), nhOpen = Number(String(nh['가입'] || '').slice(0, 4)) || null;
@@ -163,12 +163,12 @@
       propertyBaseByYear: houseYear ? [{ from: houseYear.year, value: num(kv['dep_property_base'] || 0), growth: num(lv['물가'] || 0) }] : [], // 26.12.23 JK: 재산 과표는 해마다 물가(생활비 줄 물가)만큼 올림
       spouseInsuredUntil: num(kv['spouse_insured_until'] || 0) || null,
       assume: { returnRate: num(need('return_rate')), returnNet: true, houseTax: true,   // 수익률은 세후 값(26.12.23 JK), 재산세를 해마다 넣음(26.12.24 JK)
-         inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 0.85),
-        dropAfter75Factor: num(lv['75세부터'] || 0.75), horizonAge: 100, warnAge: 90 },
+         inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 1 - NUM.n('AS_LESS', 1)),
+        dropAfter75Factor: num(lv['75세부터'] || 1 - NUM.n('AS_LESS', 2)), horizonAge: 100, warnAge: 90 },
     };
     assumed.push('ISA는 금융자산에 합침');
     why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니에요.', assume: [`해마다 ${(profile.assume.returnRate * 100).toFixed(1)}%씩 불어나요. 해마다 똑같이 불어난다고 봤지만 실제로는 오르내려요`],
-      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 14%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건강보험료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
+      formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 ${NUM.T.fin}%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건강보험료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
       source: '시트 「기본값」 return_rate 줄' });
     if (asOf) assumed.push(`${short(asOf)} 잔액에서 시작해 그다음 날부터 셈함(그해 월급·생활비·수익은 남은 날만큼만)`);
     return { profile, assumed, missing, src, why, notices };

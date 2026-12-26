@@ -2,6 +2,7 @@
 // 남이 열면 견본(가짜 숫자)만 보인다. 연결된 폰에서는 앱이 방금 읽은 시트 줄을 폰 안에서 끼워 넣는다.
 // 도구는 격리된 칸(iframe sandbox + 네트워크를 모두 막는 규칙)에서 돌아, 넣은 숫자를 밖으로 보내거나 저장할 수 없다.
 (function (root) {
+  const NUMS = () => typeof module !== 'undefined' && module.exports ? require('./numbers-read.js') : root.TaxPensionNumbers;
   const NOTE = 'tp-tool';
   const REASON = { offline: '인터넷이 끊겨 있어요. 연결되면 다시 눌러 주세요.', slow: '20초 넘게 답이 없어요. 잠시 뒤 다시 눌러 주세요.', other: '계산 화면을 받아 오지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
   const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
@@ -55,9 +56,10 @@
   // cases 가 없으면 견본
   function buildDoc(html, cases) {
     const put = (s, tag, add) => { const i = s.lastIndexOf(tag); return i < 0 ? s + add : s.slice(0, i) + add + s.slice(i); };
+    const num = `<script>globalThis.TP_NUM=${JSON.stringify(NUMS().house())}</` + 'script>';   // 격리된 칸은 다른 파일을 못 읽어서 숫자 표를 함께 넣어 줌
     const real = cases ? `<script>globalThis.TP_REAL=${JSON.stringify(cases).replace(/</g, '\\u003c')}</` + 'script>' : '';
-    const headIn = `<meta http-equiv="Content-Security-Policy" content="${CSP}">${real}`, style = `<style>${CSS}</style>`, script = `<script>(${inside.toString()})(${JSON.stringify(NOTE)})</` + 'script>';
-    const s = html.replace(/<head>/i, () => '<head>' + headIn);
+    const headIn = `<meta http-equiv="Content-Security-Policy" content="${CSP}">${num}${real}`, style = `<style>${CSS}</style>`, script = `<script>(${inside.toString()})(${JSON.stringify(NOTE)})</` + 'script>';
+    const s = html.replace(/<script src="numbers[^"]*"><\/script>\s*/g, '').replace(/<head>/i, () => '<head>' + headIn);
     return put(put(s, '</head>', style), '</body>', script);
   }
   async function load(url) {

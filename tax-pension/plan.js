@@ -5,28 +5,28 @@
  * - 사람 숫자는 이 파일에 적지 않는다.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.TaxPensionPlan = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./numbers-read.js'));
+  else root.TaxPensionPlan = factory(root.TaxPensionNumbers);
+})(typeof self !== 'undefined' ? self : this, function (NUM) {
   'use strict';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const yearOf = (d) => Number(String(d).slice(0, 4));
   const YEARS = [5, 10, 15, 20, 25, 30];   // 5년 미만은 고르지 않음: IRP 연금은 5년 이상(근로자퇴직급여 보장법 시행령 제18조①1호)
-  const MIN_YEARS = 5, LAST_AGE = 80;      // 앱 가정: 늦어도 80세에는 받기 시작
+  const LATE_FROM = 20, MIN_YEARS = NUM.n('PEN_IRP_MIN'), LAST_AGE = NUM.n('AS_START_LATE'), PA = NUM.n('PEN_OPEN_AGE'), PY = NUM.n('PEN_OPEN_YEARS');      // 앱 가정: 늦어도 LAST_AGE에는 받기 시작
 
   // 꺼낼 돈이 들어 있는 계좌: 시트의 계좌 + 퇴직금을 옮길 IRP
   function accountsOf(p) {
-    const list = (p.accounts || []).filter(a => a.balance > 0 || a.contrib).map(a => ({ id: a.id, name: a.name || a.id, openDate: a.openDate || null }));
+    const list = (p.accounts || []).filter(a => a.owner !== 'sp' && (a.balance > 0 || a.contrib)).map(a => ({ id: a.id, name: a.name || a.id, openDate: a.openDate || null }));
     const sev = ['mid', 'final'].some(k => p.retire && p.retire[k] && p.retire[k].amount > 0 && p.retire[k].toIRP);
     if (sev && !list.some(a => a.id === 'irp')) list.push({ id: 'irp', name: '퇴직금 IRP', openDate: null, sev: true });
     return list;
   }
   // 그 계좌에서 처음 꺼낼 수 있는 해: 55세, 가입 5년(퇴직금이 든 계좌는 5년 조건 없음) — 시행령 제40조의2③1·2호
-  function openYear(a, by) { return a.id === 'irp' || !a.openDate ? by + 55 : Math.max(by + 55, yearOf(a.openDate) + 5); }
+  function openYear(a, by) { return a.id === 'irp' || !a.openDate ? by + PA : Math.max(by + PA, yearOf(a.openDate) + PY); }
 
   function options(p, nowYear) {
     const by = yearOf(p.birth), R = yearOf(p.retire.final.date), accs = accountsOf(p);
-    const min = Math.max(R + 1, by + 55, nowYear), max = Math.max(min, by + LAST_AGE);
+    const min = Math.max(R + 1, by + PA, nowYear), max = Math.max(min, by + LAST_AGE);
     return { by, min, max, years: YEARS, accs, orders: accs.length === 2 ? ['both', ...accs.map(a => a.id)] : ['both'] };
   }
 
@@ -43,6 +43,7 @@
     const o = options(p0, nowYear), p = clone(p0), start = Math.max(o.min, Math.min(o.max, plan.start)), years = Math.max(MIN_YEARS, plan.years);
     const from = (a) => Math.max(start, openYear(a, o.by));
     for (const a of o.accs) setAcc(p, a.id, from(a), Math.max(MIN_YEARS, start + years - from(a)));
+    if (plan.late && o.accs.some(a => a.id === 'irp') && years >= LATE_FROM) p.irpLate = true;   // 퇴직금은 11년째부터 세금을 더 깎아 줘서, 첫 10년은 적게 꺼내는 방법(projection.js)
     const one = o.accs.find(a => a.id === plan.first), two = o.accs.find(a => a.id !== plan.first);
     if (!one || o.accs.length !== 2) return p;
     const run = () => P.run(E, p, { quiet: true });
@@ -72,7 +73,7 @@
     const o = options(p, nowYear), out = [];
     for (const d of [0, 1, 2, 3, 5, 7, 10]) { const start = o.min + d; if (start > o.max) continue;
       for (const years of YEARS) { if (start + years > o.by + (p.assume.horizonAge || 100)) continue;
-        for (const first of o.orders) if (first === 'both' || years >= 2 * MIN_YEARS) out.push({ start, years, first }); } }
+        for (const first of o.orders) if (first === 'both' || years >= 2 * MIN_YEARS) { out.push({ start, years, first }); if (first === 'both' && years >= LATE_FROM && o.accs.some(a => a.id === 'irp')) out.push({ start, years, first, late: true }); } } }
     return out;
   }
   const evalPlan = (E, P, p, plan, nowYear) => ({ plan, m: measure(P.run(E, apply(E, P, p, plan, nowYear), { quiet: true })) });
@@ -95,6 +96,6 @@
     const all = plansFor(p, nowYear).map(x => evalPlan(E, P, p, x, nowYear));
     return { ...choose(measure(P.run(E, p, { quiet: true })), all, tol), count: all.length, all };
   }
-  const same = (a, b) => !!a && !!b && a.start === b.start && a.years === b.years && a.first === b.first;
-  return { YEARS, MIN_YEARS, accountsOf, openYear, options, apply, measure, suggest, plansFor, evalPlan, choose, same, noWorse };
+  const same = (a, b) => !!a && !!b && a.start === b.start && a.years === b.years && a.first === b.first && !a.late === !b.late;
+  return { YEARS, MIN_YEARS, LATE_FROM, accountsOf, openYear, options, apply, measure, suggest, plansFor, evalPlan, choose, same, noWorse };
 });

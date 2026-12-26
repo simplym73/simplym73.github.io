@@ -23,7 +23,7 @@ const MoneyUI = (() => {
     draw();
   }
   const same = () => Object.keys(S.v).every(k => S.v[k] === (S.was[k] ?? 0));
-  const lim = (k) => k === 'ps' ? Math.min(2e9, S.v.total) : k === 'isa' ? S.v.total : k === 'nh' ? 1e10 : isOwn ? 1e10 : Money.MAX;
+  const lim = (k) => k === 'ps' || k === 'isa' ? S.v.total : isOwn ? Num.BAL : Money.MAX;
   const ownAns = () => { const a = own.a, ps = Math.min(S.v.ps, S.v.total); return { ...a, assets: S.v.total - ps, ps, mixed: ps || S.v.ps !== S.was.ps ? null : a.soft.includes('ps') ? true : a.mixed, soft: a.soft.filter(x => x !== 'assets' && x !== 'ps') }; };
   const rowsNew = () => Money.apply(toolRows, Money.toSet(S.v, S.was), localDay());
   // 고친 금액으로 처음부터 다시 셈한 나이(저장 전 미리 보기)

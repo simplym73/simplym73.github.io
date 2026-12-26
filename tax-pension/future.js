@@ -1,24 +1,25 @@
 /* 세금·연금 미리 준비 앱 — 앞날 가정: 월급·국민연금·생활비·수익률이 물가와 얼마나 다르게 움직이나 (26.12.26, 판 1.4)
- * - 비율은 모두 아래 RATE 한곳에만 둔다. OLD로 바꾸면 판 1.2.1과 같은 셈이 된다.
+ * - 비율은 모두 숫자 표(numbers.js)의 AS_ 줄에서 읽는다. OLD로 바꾸면 판 1.2.1과 같은 셈이 된다.
  * - 직접 넣은 사람(own.js)에게만 월급·국민연금 비율을 쓴다. 시트를 연결한 쪽은 적어 둔 금액 그대로.
  * - 근거: 드라이브 문서 「앞날 가정 다시 정하기」(26.12.26). 모두 가정.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.TaxPensionFuture = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./numbers-read.js'));
+  else root.TaxPensionFuture = factory(root.TaxPensionNumbers);
+})(typeof self !== 'undefined' ? self : this, function (N) {
   'use strict';
   const NOW = {
-    work: [[50, 0.01], [55, 0], [999, -0.02]],   // 직장인 월급: 그 나이 전까지 해마다 물가보다 얼마나 더(+)·덜(−) 오르나
-    after60: 0.9,                                 // 직장인이 만 60세를 넘겨 일하면 그때 한 번 줄어드는 비율
-    self: 0,                                      // 자영업자가 버는 돈: 물가만큼
-    np: 0.01,                                     // 국민연금: 받기 전까지 해마다 물가보다 더 오르는 비율(가입자 평균 월급을 따라감)
+    work: N.list('AS_WAGE').map(r => [r.hi ?? 999, r.rate]),   // 직장인 월급: 그 나이 전까지 해마다 물가보다 얼마나 더(+)·덜(−) 오르나
+    after60: N.n('AS_WAGE60'),                                 // 직장인이 만 60세를 넘겨 일하면 그때 한 번 줄어드는 비율
+    self: N.n('AS_WAGE_SELF'),   // 자영업자가 버는 돈: 물가만큼
+    np: N.n('AS_NP_GROW'),       // 국민연금: 받기 전까지 해마다 물가보다 더 오르는 비율(가입자 평균 월급을 따라감)
   };
   const OLD = { work: [[999, 0]], after60: 1, self: 0, np: 0 };
   const RATE = { ...NOW };
-  const PICK = { up: 0.01, flat: 0, down: -0.01, peak: [0.8, 0.7, 0.6], ret: { safe: -0.01, grow: 0.01 }, much75: 0.4 };
+  const PICK = { up: N.n('AS_PICK_WAGE', 1), flat: N.n('AS_PICK_WAGE', 2), down: N.n('AS_PICK_WAGE', 3), peak: N.all('AS_PEAK'), ret: { safe: N.n('AS_PICK_RET', 1), grow: N.n('AS_PICK_RET', 2) }, much75: N.n('AS_MUCH75') };
   // 넉넉할 때·빠듯할 때: 「보통」에서 얼마나 움직이나. 물가가 뛰면 이자는 조금 따라 오르고 월급은 못 따라감
-  const SCENE = { good: { infl: -5, ret: 0, wage: 0.01, np: 0.01 }, bad: { infl: 10, ret: 0.005, wage: -0.01, np: -0.01 } };
+  const scene = (s) => ({ infl: Math.round(N.n('AS_SC_INFL', s) * 1000), ret: N.n('AS_SC_RET', s), wage: N.n('AS_SC_WAGE', s), np: N.n('AS_SC_NP', s) });   // infl은 0.1%p 단위
+  const SCENE = { good: scene(1), bad: scene(2) };
   const WAGES = { work: ['up', 'flat', 'avg', 'peak'], self: ['up', 'avg', 'down'] };
 
   // 물가를 뺀 월급이 넣은 해의 몇 배인지. extra: 앞날에 따라 해마다 더하는 비율

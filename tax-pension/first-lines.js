@@ -2,9 +2,9 @@
  * 화면 글은 easy-ui.js, 셈은 지금 엔진 그대로. 여기서는 셈을 돌려 비교만 하고 아무 값도 바꾸지 않는다.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./credit.js'));
-  else root.FirstLines = factory(root.Credit);
-})(typeof self !== 'undefined' ? self : this, function (Credit) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./numbers-read.js'), require('./tax-year.js'));
+  else root.FirstLines = factory(root.TaxPensionNumbers, root.TaxYear);
+})(typeof self !== 'undefined' ? self : this, function (NUM, TY) {
   'use strict';
   const WORK = { work: 1000000, workYears: 3 };           // 「퇴직 뒤 3년, 월 100만원 벌기」(세금·보험료를 뗀 돈)
   const mw = (w) => Math.round(w / 1e4);                   // 만원 단위
@@ -39,7 +39,7 @@
       if (!a.work) levers.push({ key: 'work', picks: WORK, age: dep(run(WORK).r, hz) });
     }
     const days = Math.round((new Date(Y, 11, 31) - new Date(Y, o.today.getMonth(), o.today.getDate())) / 864e5);
-    const cap = Credit.most(E, cur.profile, Y).put, better = levers.filter(l => l.age > dep(res, hz)).sort((x, y) => y.age - x.age);
+    const cap = TY.most(E, cur.profile, Y).put, better = levers.filter(l => l.age > dep(res, hz)).sort((x, y) => y.age - x.age);
     const cashAge = s.cashShortYear && s.cashShortYear !== s.depletionYear ? s.cashShortYear - by : null;
     const dr = s.depletionYear && res.rows.find(r => r.year === s.depletionYear), tight = !retired && !!dr && dr.wage > 0;   // 월급을 받는 동안에 돈이 떨어짐: 통장에 넣으라고 권하지 않음(판 1.1)
     out.sum = { tight, age: s.depletionAge, gapYears: s.depletionAge === null ? 0 : hz - s.depletionAge, cashAge, levers: better,
@@ -54,7 +54,7 @@
 
     // 꺼내기: 퇴직금 나눠 받기가 덜 내고 더 빨리 떨어지지 않으면 그것부터. 아니면 화면이 100여 가지 계획에서 고름
     const irp = a.sevType !== 'none' && a.sevWay !== 'irp' ? run({ sevWay: 'irp' }) : null, irpSave = irp ? save(res, irp.r) : 0;
-    const goodIrp = irp && irpSave >= 1e5 && irpSave + basicOf(irp.r) - basicOf(res) >= 1e5 && noWorse(irp.r) ? { save: irpSave, before: cost(res), after: cost(irp.r), sameAge: dep(irp.r, hz) === dep(res, hz), age: dep(irp.r, hz), years: irp.profile.retire.irpYears || 10, basic: Math.round((basicOf(irp.r) - basicOf(res)) / 1e4) * 1e4, way: a.sevWay } : null;
+    const goodIrp = irp && irpSave >= 1e5 && irpSave + basicOf(irp.r) - basicOf(res) >= 1e5 && noWorse(irp.r) ? { save: irpSave, before: cost(res), after: cost(irp.r), sameAge: dep(irp.r, hz) === dep(res, hz), age: dep(irp.r, hz), years: irp.profile.retire.irpYears || NUM.n('RG_IRP_YEARS'), basic: Math.round((basicOf(irp.r) - basicOf(res)) / 1e4) * 1e4, way: a.sevWay } : null;
     out.take = { irp: goodIrp };
 
     // 세금·건강보험: 일을 그만둔 뒤 건강보험료를 따로 내는 해
@@ -65,6 +65,7 @@
     if (pay.length) {
       if (goodIrp && cut(irp.r)) fix = { key: 'irp', left: hs(irp.r) };
       else if (home && home.plan && a.own === 'me' && a.spouse !== 'none') { const h = run({ own: 'half' }).r; if (cut(h)) fix = { key: 'half', less: hs(res) - hs(h), left: hs(h) }; }
+      if (!fix && !a.keepHi && !retired) { const h = run({ keepHi: true }).r; if (cut(h)) fix = { key: 'keep', less: hs(res) - hs(h), left: hs(h) }; }   // 다니던 때 보험료 그대로 3년
     }
     const top = full.reduce((m, r) => (r.tax + r.health > m.tax + m.health ? r : m), full[0]);
     out.tax = { from: pay[0] ? { year: pay[0].year, age: pay[0].age, month: pay[0].health / (pay[0].part ? 1 : 12), reason: pay[0].dependentReason } : null, n: pay.length ? k + 1 : 0,

@@ -1,13 +1,14 @@
-/* 세금·연금 미리 준비 앱 — 첫 화면의 부문 카드 아홉 개 고르기 (26.12.24, 판 1.2 / 기초연금 26.12.26, 판 1.5)
+/* 세금·연금 미리 준비 앱 — 첫 화면의 부문 카드 아홉 개 고르기 (26.12.24, 판 1.2 / 기초연금 26.12.26, 판 1.5 / 주택연금·실업급여, 판 1.8)
  * 부문마다 지금 상태, 해 볼 일 하나, 좋아지는 정도를 정한다. 셈은 지금 엔진 그대로 여러 번 돌려 견주기만 하고 아무 값도 바꾸지 않는다.
  * 규칙: 돈이 더 오래 가면 long(주황), 나이는 안 줄고 낼 돈이 줄면 save(파랑), 바꿔도 나아지지 않으면 keep(초록), 넣을 것이 남았으면 more(회색), 이미 해 보는 중이면 on.
  *       돈이나 바로 쓸 돈이 지금보다 일찍 떨어지는 방법은 절대 권하지 않는다.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Parts = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./add-income.js'), require('./numbers-read.js'), require('./np-more.js'), require('./occ.js'));
+  else root.Parts = factory(root.AddIncome, root.TaxPensionNumbers, root.NpMore, root.Occ);
+})(typeof self !== 'undefined' ? self : this, function (AI, NUM, NM, Occ) {
   'use strict';
+  const FIRM = NUM.n('RG_QUIT');   // 법으로 정한 가장 이른 정년
   const KEYS = ['living', 'home', 'work', 'sev', 'acct', 'health', 'np', 'basic', 'gift'];
   const late = (v) => (v === null || v === undefined ? Infinity : v);
   const cost = (r) => r.summary.tax + r.summary.health, basicOf = (r) => (r.summary.income && r.summary.income.basic) || 0;
@@ -16,7 +17,7 @@
   // 왜 그런지: 월급이 끊긴 뒤(국민연금을 받는 동안) 한 달에 들어오는 돈과 쓰는 돈의 평균(지금 물가로, 만원)
   function whyRow(res, o) {
     const s = res.summary, full = res.rows.filter(r => !r.part), end = Math.min(90, s.depletionAge ?? 90), k = (r) => Math.pow(1 + o.infl, Math.max(0, r.year - o.nowYear)) * 12e4;
-    const off = full.filter(r => !r.wage && r.age <= end), np = off.filter(r => r.np > 0), list = np.length ? np : off.length ? off : full.filter(r => r.age <= end);
+    const off = full.filter(r => !r.wage && r.age <= end), np = off.filter(r => r.np > 0 || r.occ > 0), list = np.length ? np : off.length ? off : full.filter(r => r.age <= end);
     if (!list.length) return null;
     const avg = (f) => list.reduce((t, r) => t + f(r) / k(r), 0) / list.length, a = Math.round(avg(r => flow(r).in)), b = Math.round(avg(r => flow(r).out));
     return { from: list[0].age, to: list[list.length - 1].age, work: !!list[0].wage, in: a, out: b, gap: b - a, big: list.concat(off).some(r => r.big > 0) };
@@ -44,11 +45,25 @@
 
     // 집
     const home = HP.homeOf(prof), dn = lever('down'), mv = tries.find(t => t.on && t.id !== 'gift');
+    // 주택연금: 시작하는 나이마다 셈해서 견줌. 집을 옮기는 것을 넣어 보는 중이면 안 봄
+    const today = (v, y) => Math.round(v / Math.pow(1 + ((prof.assume && prof.assume.inflation) || 0), Math.max(0, y - Y)) / 1e4) * 1e4, lo = home && !mv ? AI.minAge(prof, HP, Y) : null; let hpOpt = null, hpBest = null, hpNo = null;
+    if (lo !== null) {
+      const ages = [...new Set([...(a.hpOn ? [a.hpAge] : []), ...(lo > 60 ? [lo] : []), 60, 65, 70, 75, 80, 85])].filter(g => g >= lo && g <= 90).sort((x, y) => x - y);
+      while (ages.length > 4) ages.splice(ages[ages.length - 1] === a.hpAge && a.hpOn ? 0 : ages.length - 1, 1);
+      hpOpt = ages.map(g => { const me = a.hpOn && g === a.hpAge, c = N.apply(base, { ...picks, hpOn: true, hpAge: g }, E, Y).profile, h = c.housing; if (!h) return null;
+        const r = me ? res : run({ ...picks, hpOn: true, hpAge: g }); return { age: g, month: today(h.monthly, h.from), dep: dep(r), end: r.rows[r.rows.length - 1].endTotal, ok: noWorse(r), r }; }).filter(Boolean);
+      if (!hpOpt.length) { const x = AI.homePay(prof, lo, HP, Y); hpNo = x.ok ? null : x.why; hpOpt = null; }
+      else hpBest = hpOpt.filter(x => x.ok && x.dep > A && !(a.hpOn && x.age === a.hpAge)).sort((x, y) => y.dep - x.dep || y.end - x.end)[0] || null;
+    }
     if (mv && home) onCard('home', run(picks, tries.filter(t => t.id === 'gift')), { now: home.price, move: mv.id });
+    else if (a.hpOn && home && (picks.hpOn !== undefined || picks.hpAge !== undefined)) onCard('home', run(wo('hpOn', 'hpAge')), { now: home.price, hp: true, at: a.hpAge, month: prof.housing ? today(prof.housing.monthly, prof.housing.from) : 0 });
     else if (o.homeAsk) put('home', 'more', { why: 'ask' });
     else if (!home) put('home', 'more', { why: 'nohome' });
+    else if (hpBest && (!dn || hpBest.dep >= dn.age)) put('home', 'long', { from: A, to: hpBest.dep, gain: cap(hpBest.dep) - cap(A), now: home.price, hp: true, at: hpBest.age, month: hpBest.month, tie: hpOpt.filter(x => x.dep === hpBest.dep).length > 1, down: dn ? { at: dn.year - F.by, dep: dn.age } : null, pick: { hpOn: true, hpAge: hpBest.age } });
     else if (dn) put('home', 'long', { ...long(dn), now: home.price, at: dn.year - F.by, year: dn.year, size: F.home.down.size });
     else put('home', 'keep', { now: home.price, why: none ? 'fine' : 'same' });
+    if (hpOpt) { C.home.hpOpt = hpOpt.map(({ r, ok, ...x }) => x); C.home.hpAge = a.hpOn ? a.hpAge : null; }
+    C.home.hpNo = hpNo;
 
     // 일
     const wk = lever('work'), rY = Number(prof.retire.final.date.slice(0, 4)), quitAge = rY - F.by;
@@ -64,24 +79,46 @@
     else if (irp) { const r = run({ ...picks, sevWay: 'irp' }); put('sev', 'save', { amt, won: irp.save, tax: Math.round((s.tax - r.summary.tax) / 1e4) * 1e4, health: Math.round((s.health - r.summary.health) / 1e4) * 1e4, years: irp.years, basic: irp.basic, way: a.sevWay, from: A, to: irp.age, gain: cap(irp.age) - cap(A), pick: { sevWay: 'irp' } }); }
     else put('sev', 'keep', { amt, why: a.sevWay === 'irp' ? 'irp' : 'lump' });
 
+    // 실업급여: 정년이나 회사 사정으로 그만두면. 아직 안 넣었고 정년까지 다니는 사람에게만 권하고, 나머지는 카드 안에서 알려 줌
+    { const j = !retired && a.leave === 'me' ? N.joblessAt(prof, base, a, E, Y) : null, on = prof.extraIncome && prof.extraIncome.find(x => x.calc);
+      if (on && a.leave === 'firm') { const r0 = run(wo('leave')), v = { ui: on.calc, uiOn: true };
+        if (C.sev.st === 'on') Object.assign(C.sev, v); else if (C.sev.st === 'save') Object.assign(C.sev, v); else onCard('sev', r0, { amt, ...v, only: true }); }
+      else if (j && j.ok) { const r = run({ ...picks, leave: 'firm' }), v = { ui: j, uiTo: dep(r), uiWork: a.work > 0 };
+        if (C.sev.st === 'keep' && !v.uiWork && quitAge >= FIRM && dep(r) > A && noWorse(r)) put('sev', 'long', { amt, ...v, only: true, from: A, to: dep(r), gain: cap(dep(r)) - cap(A), pick: { leave: 'firm' } });
+        else Object.assign(C.sev, v); } }
+
     // 연금통장: 한도까지 넣어도 돈이 일찍 떨어지지 않을 때만 권함
     const bal = (prof.accounts || []).reduce((t, x) => t + (x.balance || 0), 0), days = F.sum.days, lim = F.sum.cap;
     if (retired) put('acct', bal ? 'more' : 'keep', { bal, why: bal ? 'take' : 'late' });
     else if (picks.contrib > D.contrib) onCard('acct', run(wo('contrib')), { bal, act: picks.contrib });
-    else if (lim <= 0) put('acct', 'keep', { bal, why: 'notax' });   // 올해 낼 세금이 거의 없어 돌려받을 것이 없음(판 1.7.1)
+    else if (lim <= 0) put('acct', 'keep', { bal, why: 'notax' });   // 낸 세금이 거의 없어 돌려받을 것이 없음
     else if (a.contrib >= lim) put('acct', 'keep', { bal, why: 'full' });
     else { const r = tight ? null : run({ ...picks, contrib: lim }); r && noWorse(r) && cost(res) - cost(r) + r.summary.refund - s.refund + basicOf(r) - basicOf(res) > 0 ? put('acct', 'save', { bal, act: lim, add: lim - a.contrib, days, from: A, to: dep(r), gain: cap(dep(r)) - cap(A) }) : put('acct', 'keep', { bal, why: 'cash' }); }
 
     // 건강보험료
     const T = F.tax, fx = T.fix;
-    if (!T.from) put('health', 'keep', { why: 'zero' });
+    if (picks.kidHi || picks.keepHi) { const r0 = run(wo('kidHi', 'kidAge', 'keepHi')), x = T.from; onCard('health', r0, { less: Math.round((r0.summary.health - s.health) / 1e4) * 1e4, month: x ? x.month : 0, age: x ? x.age : null, reason: x ? x.reason : '', kid: !!picks.kidHi, keep: !!picks.keepHi }); }
+    else if (!T.from) put('health', 'keep', { why: 'zero' });
     else if (fx && fx.key === 'irp' && C.sev.st === 'save') put('health', 'save', { via: 'irp', month: T.from.month, age: T.from.age, won: C.sev.health, reason: T.from.reason });
     else if (fx && fx.key === 'half') put('health', 'save', { via: 'half', month: T.from.month, age: T.from.age, won: Math.round(fx.less / 1e4) * 1e4, reason: T.from.reason });
+    else if (fx && fx.key === 'keep') put('health', 'save', { via: 'keep', month: T.from.month, age: T.from.age, won: Math.round(fx.less / 1e4) * 1e4, reason: T.from.reason, pick: { keepHi: true } });
     else put('health', 'keep', { why: 'pay', month: T.from.month, age: T.from.age, reason: T.from.reason });
 
     // 국민연금: 받는 때를 바꿔 더 오래 쓸 때만 권함
     const f = N.facts(base, E, Y), will = a.npState === 'will' && prof.np.monthlyAtStart > 0, ref = f.npBase - F.by, on = picks.npShift !== undefined && picks.npShift !== D.npShift;
-    if (base.npName) put('np', 'keep', { why: 'gov' });   // 공무원·사학·군인연금: 받는 때를 바꾸는 규칙이 달라서 권하지 않음
+    const oc = prof.occ && prof.occ.me, ob = base.occ && base.occ.me;
+    if (ob && !(prof.np.monthlyAtStart > 0)) {   // 공무원·교사·군인연금만 있는 사람: 공무원·교사는 일찍 받기를 견줌
+      const mx = Occ.earlyMax(ob), v = { occ: true, name: Occ.PEN[ob.kind], kind: ob.kind, ref: ob.from === null ? null : ob.from - ob.by, start: ob.from === null ? null : ob.from - a.occE - ob.by, month: Math.round(ob.monthly * Occ.cutOf(a.occE)), need: ob.need };
+      const onO = picks.occE !== undefined && picks.occE !== D.occE;
+      if (onO) onCard('np', run(wo('occE')), v);
+      else if (ob.st === 'now' || ob.from === null || !mx) put('np', 'keep', { ...v, why: 'gov' });
+      else {
+        const opt = [...new Set([Math.min(1, mx), Math.min(3, mx), mx])].map(n => { const r = run({ ...picks, occE: n }); return { n, age: v.ref - n, dep: dep(r), ok: noWorse(r), month: Math.round(ob.monthly * Occ.cutOf(n)), r }; });
+        const best = opt.filter(x => x.ok && x.dep > A).sort((x, y) => y.dep - x.dep || x.n - y.n)[0];
+        if (best) put('np', 'long', { ...v, from: A, to: best.dep, gain: cap(best.dep) - cap(A), act: best.age, n: best.n, actMonth: best.month, flip: (res.rows.find((q, i) => best.r.rows[i] && q.age > A && q.endTotal > best.r.rows[i].endTotal) || { age: null }).age, pick: { occE: best.n } });
+        else put('np', 'keep', { ...v, why: 'gov', could: mx });
+      }
+    }
     else if (!will) put('np', a.npState === 'now' && prof.np.monthlyAtStart > 0 ? 'keep' : 'more', { why: a.npState === 'now' ? 'now' : 'none' });
     else {
       let e = 0; while (e < 5 && !N.earlyBlock(base, f, a, -(e + 1))) e++;
@@ -94,6 +131,23 @@
       if (on) onCard('np', run(wo('npShift')), v);
       else if (best) put('np', 'long', { ...v, flip: (res.rows.find((q, i) => best.r.rows[i] && q.age > A && q.endTotal > best.r.rows[i].endTotal) || { age: null }).age, from: A, to: best.dep, gain: cap(best.dep) - cap(A), act: best.age, n: best.n, pick: { npShift: best.n } });
       else put('np', 'keep', { ...v, why: 'best' });
+    }
+
+    // 국민연금 더 내기: 소득 없는 배우자가 들기, 60세 뒤에도 내기. 돈이 더 오래 갈 때만 권하고, 나머지는 카드 안에서 견줘 줌
+    { const M = [], ing = [], infl = (prof.assume && prof.assume.inflation) || 0;
+      for (const [who, key] of [['sp', 'npSp'], ['me', 'npKeep']]) {
+        if (picks[key]) { const x = who === 'me' ? prof.np.more : prof.spouseNp && prof.spouseNp.more; if (x) ing.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start }); continue; }
+        if (who === 'me' && a.npState !== 'will') continue;
+        const x = NM.plan(E, prof, { who, nowYear: Y }); if (!x.ok) continue;
+        const r = run({ ...picks, [key]: true }); M.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start, extra: x.extra, dep: dep(r), ok: noWorse(r) });
+      }
+      const top = M.filter(x => x.ok && x.dep > A && !(x.who === 'sp' && a.spouse !== 'dep')).sort((x, y) => y.dep - x.dep)[0];
+      if (ing.length && C.np.st !== 'on') onCard('np', run(wo('npSp', 'npKeep', 'npBack')), (({ start, ref, month, opt, flip, rows, why }) => ({ start, ref, month, opt, flip, rows, why, ing }))(C.np));
+      else if (top && C.np.why !== 'gov' && (C.np.st === 'keep' || C.np.st === 'long' && top.dep > C.np.to)) put('np', 'long', { ...C.np, st: 'long', act: undefined, n: undefined, more: top, from: A, to: top.dep, gain: cap(top.dep) - cap(A), pick: { [top.key]: true } });
+      if (M.length) C.np.moreOpt = M; if (ing.length) C.np.ing = ing;
+      // 한 사람이 먼저 떠난 뒤: 내가, 배우자가 먼저인 두 경우
+      if (a.spouse !== 'none' && a.alone === 'no' && Y - F.by < a.aloneAge) C.np.alone = ['me', 'sp'].map(who => { const r = run({ ...picks, alone: who }), z = r.rows.find(q => q.age === a.aloneAge + 1), k = z ? Math.pow(1 + infl, z.year - Y) * 12e4 : 1;
+        return { who, age: a.aloneAge, dep: dep(r), month: z ? Math.round((z.np + z.spouseNp + (z.occ || 0) + (z.occSp || 0) + (z.survivor || 0)) / k) * 1e4 : 0 }; });
     }
 
     // 기초연금: 언제부터 얼마를 받는지, 못 받으면 왜인지. 앱이 권할 일은 없고 알려 주기만 함
@@ -118,7 +172,7 @@
     const first = tight ? null : list.find(c => c.st === 'long') || list.find(c => c.st === 'save' && c.k !== 'health') || null;
 
     // 주황 카드를 하나씩 더해 가며
-    const longs = list.filter(c => c.st === 'long'); let combo = null;
+    const longs = list.filter(c => c.st === 'long' && !(c.only && C.work.st === 'long')); let combo = null;   // 바로 다시 일하면 실업급여는 못 받아서 함께 셈하지 않음
     if (longs.length > 1) {
       let p = { ...picks }, t = tries; const steps = [];
       for (const c of longs) {

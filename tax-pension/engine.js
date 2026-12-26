@@ -1,18 +1,22 @@
 /* 세금·연금 미리 준비 앱 — 계산 엔진 v0.1 (26.12.22)
- * 숫자(세율·요율·공제)는 모두 basis.json(축 사전 「2-1 계산값」)에서만 읽는다.
+ * 숫자(세율·요율·공제)는 모두 숫자 표(numbers.js, 그중 축 사전 「2-1 계산값」 163줄)에서만 읽는다.
  * 계산마다 어떤 줄(CV ID)을 썼는지 used 에 남긴다(설계안 5절 「이 계산에 쓴 법령」).
  * 금액은 원 단위. 개인 숫자는 이 파일에 넣지 않는다.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.TaxPensionEngine = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./numbers-read.js'));
+  else root.TaxPensionEngine = factory(root.TaxPensionNumbers);
+})(typeof self !== 'undefined' ? self : this, function (NUM) {
   'use strict';
 
-  // 앱 가정(기준표에 없는 값) — 화면에 「앱 가정」으로 표시한다
+  // 축 사전에 아직 없는 값은 숫자 표의 AN- 줄에서 읽는다 — 화면에 「앱 가정」으로 표시한다
   const APP_ASSUMPTIONS = {
-    personalDeduction: 1500000, // 종합소득 기본공제(본인) — 「2-1 계산값」에 아직 없음
+    personalDeduction: NUM.n('TX_PERSON'), // 종합소득 기본공제(본인) — 「2-1 계산값」에 아직 없음
   };
+
+  const LIFE = NUM.n('PEN_WHT_LIFE'), LAST = NUM.n('PEN_LIMIT_LAST'), mw = (w) => (w / 10000).toLocaleString('ko-KR') + '만원';   // LAST: 한 해 한도를 따지는 마지막 연차
+
+  const TOP = [NUM.n('HI_TOP', 1), NUM.n('HI_TOP', 2)];   // 건강보험료 한 달 끝: 월급에 매기는 것(회사 몫까지), 직장이 없는 사람과 월급 밖 소득
 
   function createEngine(basis) {
     const rows = basis.rows;
@@ -105,7 +109,7 @@
     function pensionLimit(balance, limitYear, date) {
       const t = newTrace();
       const r = one('PEN_LIMIT', date, t);
-      const limit = limitYear >= 11 ? Infinity : Math.floor(balance / (11 - limitYear) * r.rate);
+      const limit = limitYear > LAST ? Infinity : Math.floor(balance / (LAST + 1 - limitYear) * r.rate);
       return { limit, used: t.list() };
     }
 
@@ -143,22 +147,22 @@
       const c = comprehensiveTax({ pensionTotal: taxable, otherIncome, personalDeduction, date }, t); // ②③
       const local = localTax(c.tax, date, t);
       return { taxable, ...c, localTax: local, total: c.tax + local,
-        assumptions: personalDeduction === undefined ? ['종합소득 기본공제 150만원(앱 가정)'] : [], used: t.list() };
+        assumptions: personalDeduction === undefined ? [`종합소득 기본공제 ${mw(APP_ASSUMPTIONS.personalDeduction)}(앱 가정)`] : [], used: t.list() };
     }
 
     // ② 연금계좌에서 꺼낼 때 세금 (한 해)
     //  credited: 세액공제 받은 돈과 수익을 연금으로 꺼낸 금액
     //  deferred: 퇴직금에서 온 돈을 연금으로 꺼낸 금액, deferredRetTax/deferredRetIncome: 그 퇴직금의 퇴직소득세·퇴직소득
-    //  publicTaxable: 같은 해 국민연금 과세 대상 연금액(종합과세 비교 때 합침)
+    //  publicTaxable: 같은 해 국민연금 과세 대상 연금액(종합과세 비교 때 합침), life: credited 가운데 평생 받는 계약에서 나온 몫(나이 세율과 견줘 낮은 쪽)
     function privatePensionTax({ age, date, credited = 0, deferred = 0, deferredRetTax = 0, deferredRetIncome = 1,
-      actualYear = 1, publicTaxable = 0, otherIncome = 0, personalDeduction }) {
+      actualYear = 1, publicTaxable = 0, otherIncome = 0, personalDeduction, life = 0 }) {
       const t = newTrace();
       // 퇴직금에서 온 돈: 퇴직소득세 × 비율, 1,500만원 셈에서 빠짐(제14조③9호)
       const ratio = deferred > 0 ? deferredRatio(actualYear, date, t) : 0;
       const deferredTax = Math.floor(deferred * (deferredRetTax / deferredRetIncome) * ratio);
       // 세액공제 받은 돈: 나이별 원천징수
       const rate = credited > 0 ? pensionWithholdingRate(age, date, t) : 0;
-      const withheld = Math.floor(credited * rate);
+      const withheld = Math.floor((credited - life) * rate + life * Math.min(rate, LIFE));
       const sepLimit = credited > 0 ? one('PEN_SEP_LIMIT', date, t).rate : 0;
       let choice = '분리과세', creditedTax = withheld, compare = null;
       if (credited > sepLimit) {
@@ -167,11 +171,14 @@
         const withPriv = comprehensiveTax({ pensionTotal: publicTaxable + credited, otherIncome, personalDeduction, date }, t).tax;
         const comp = withPriv - withoutPriv;
         compare = { sep15, comprehensive: comp };
-        if (comp < sep15) { choice = '종합과세'; creditedTax = comp; } else { choice = '15% 분리과세'; creditedTax = sep15; }
+        if (comp < sep15) { choice = '종합과세'; creditedTax = comp; } else { choice = `${NUM.T.sep15}% 분리과세`; creditedTax = sep15; }
       }
+      // 기준 아래여도 다른 소득과 합쳐 신고할 수 있음(제64조의4 · 제14조③9호). 합치는 쪽이 적으면 그만큼 돌려받을 수 있다고 알려만 줌
+      let mergeSave = 0;
+      if (credited > 0 && credited <= sepLimit) { const c0 = comprehensiveTax({ pensionTotal: publicTaxable, otherIncome, personalDeduction, date }, t).tax, c1 = comprehensiveTax({ pensionTotal: publicTaxable + credited, otherIncome, personalDeduction, date }, t).tax; const d = Math.max(0, withheld - (c1 - c0)); mergeSave = d ? d + localTax(d, date) : 0; }
       const tax = deferredTax + creditedTax;
       const local = localTax(tax, date, t);
-      return { deferredRatio: ratio, deferredTax, withholdingRate: rate, sepLimit, choice, creditedTax, compare,
+      return { deferredRatio: ratio, deferredTax, withholdingRate: rate, sepLimit, choice, creditedTax, compare, mergeSave,
         tax, localTax: local, total: tax + local, used: t.list() };
     }
 
@@ -228,7 +235,7 @@
       const rate = pick('PEN_CREDIT_RATE', date).rows.find(x => x.seq === (lowIncome ? 1 : 2)); t.add(rate.id);
       const extra = Math.max(0, Math.min(Math.floor(amount * r.rate), r.hi - prior));
       const want = Math.max(0, Math.min(used + amount, capAll + extra) - used), more = room === Infinity ? want : Math.min(want, Math.floor(room / rate.rate)), loc = one('LOCAL_TAX', date, t).rate;
-      return { extra, extraRate: r.rate, extraCap: r.hi, capAll, rate: rate.rate, loc, more, non: amount - more, refund: Math.floor(more * rate.rate * (1 + loc)), used: t.list() };
+      return { extra, extraRate: r.rate, extraCap: r.hi, capAll, rate: rate.rate, loc, more, want, non: amount - more, refund: Math.floor(more * rate.rate * (1 + loc)), used: t.list() };
     }
 
     // 지난해까지 공제 못 받은 납입액을 올해 낸 것으로 바꾸기(시행령 제118조의3): 올해 남은 공제 자리와 올해 납입 한도, 아직 남은 소득세(tax) 안에서만
@@ -250,8 +257,8 @@
       if (ok) {
         if (propertyBase <= pr[0].hi) { /* 통과 */ }
         else if (propertyBase <= pr[1].hi) {
-          if (income > pr[1].base) { ok = false; reason = '재산 5.4억~9억 구간이라 소득 1,000만원 이하여야 해요'; }
-        } else { ok = false; reason = '재산세 과세표준이 9억원을 넘어요'; }
+          if (income > pr[1].base) { ok = false; reason = `재산 ${pr[0].hi / 1e8}억~${pr[1].hi / 1e8}억 구간이라 소득 ${mw(pr[1].base)} 이하여야 해요`; }
+        } else { ok = false; reason = `재산세 과세표준이 ${pr[1].hi / 1e8}억원을 넘어요`; }
       }
       const room = (propertyBase > pr[0].hi && propertyBase <= pr[1].hi ? pr[1].base : incLimit) - income;
       const light = !ok ? 'red' : room < incLimit * 0.1 ? 'yellow' : 'green';
@@ -276,9 +283,9 @@
         const g = band('HI_PROP_GRADE', date, propNet, t);
         propertyPremium = Math.floor(g.base * one('HI_PROP_PT_WON', date, t).rate); propGrade = g.seq; propPoints = g.base;
       }
-      const hi = incomePremium + (propertyPremium || 0);
+      const hiRaw = incomePremium + (propertyPremium || 0), hi = Math.min(hiRaw, TOP[1]);
       const ltc = Math.floor(hi * one('LTC_RATIO', date, t).rate);
-      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, yearIncome, rate, propNet, propDed, rentRate, rentBase, propGrade, propPoints,
+      return { incomePremium, propertyPremium, estimated, ltc, total: estimated ? null : hi + ltc, yearIncome, top: hiRaw > hi ? hi : 0, rate, propNet, propDed, rentRate, rentBase, propGrade, propPoints,
         r50, priv, ptWon: propNet > 0 ? one('HI_PROP_PT_WON', date).rate : 0, ltcRate: one('LTC_RATIO', date).rate, used: t.list() };
     }
 
@@ -286,10 +293,10 @@
     // 보수 외 소득이 기준을 넘으면 넘는 몫만 더(제71조①). 장기요양은 깎기 전 보험료로 셈(앱 가정 — 고시에 장기요양 이야기가 없음)
     function keepPremium({ monthlyPay = 0, publicPension = 0, otherIncome = 0, date }) {
       const t = newTrace(), months = one('HI_KEEP_MONTHS', date, t).base, cut = one('HI_KEEP_CUT', date, t).rate, rate = one('HI_RATE', date, t).rate;
-      const full = Math.floor(monthlyPay * rate), pay = Math.floor(full * (1 - cut));
+      const full = Math.min(TOP[0], Math.floor(monthlyPay * rate)), pay = Math.floor(full * (1 - cut));
       const line = one('HI_EXTRA_LINE', date, t).base, sum = publicPension + otherIncome, over = Math.max(0, sum - line);
       const r50 = pick('HI_INC_RATIO', date, t).rows.find(r => r.rate === 0.5).rate;
-      const extra = over ? Math.floor(over * (publicPension * r50 + otherIncome) / sum / 12 * rate) : 0;
+      const extra = over ? Math.min(TOP[1], Math.floor(over * (publicPension * r50 + otherIncome) / sum / 12 * rate)) : 0;
       const ltcRate = one('LTC_RATIO', date, t).rate, ltc = Math.floor((full + extra) * ltcRate);
       return { months, cut, rate, full, pay, extra, over, line, ltc, ltcRate, total: pay + extra + ltc, used: t.list() };
     }

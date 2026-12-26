@@ -7,14 +7,17 @@ const Back = (() => {
   let idx = 0, busy = false, timer = 0;
   const seen = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   const dlg = () => { const d = document.getElementById('whyDlg'); return !!d && (d.open || d.hasAttribute('open')); };
-  const depth = () => (dlg() ? 1 : 0) + (seen('intro') && introAgain ? 1 : 0) + (seen('own') ? ownDepth() : 0) + (seen('pick') ? PickUI.depth() : 0)
-    + ((currentTab === '2' && wv) || (currentTab === '4' && hv) ? 1 : 0) + (currentTab !== '0' ? 1 : pv ? 1 : 0);
+  const pad = () => typeof Num === 'object' && Num.isOpen();   // 금액 숫자판
+  const depth = () => (pad() ? 1 : 0) + (dlg() ? 1 : 0) + (seen('intro') && introAgain ? 1 : 0) + (seen('own') ? ownDepth() : 0) + (seen('pick') ? PickUI.depth() : 0)
+    + ((currentTab === '2' && wv) || (currentTab === '4' && hv && hv !== 'price') ? 1 : 0) + (currentTab === '4' && hv === 'price' ? PriceUI.depth() : 0) + (currentTab !== '0' ? 1 : pv ? 1 : 0);
   function one() {
+    if (pad()) return Num.close();
     if (dlg()) return closeSheet();
     if (seen('intro') && introAgain) return document.getElementById('introGo').click();
     if (seen('own')) return ownBack();
     if (seen('pick')) return PickUI.back();
     if (currentTab === '2' && wv) return openTake(null);
+    if (currentTab === '4' && hv === 'price') return PriceUI.back();
     if (currentTab === '4' && hv) return openHouse(null);
     if (currentTab !== '0') return switchTab('0');
     if (pv) return document.getElementById('ptBack').click();
@@ -36,7 +39,7 @@ const Back = (() => {
     try { history.scrollRestoration = 'manual'; } catch (e) {}   // 뒤로 갈 때 볼 자리는 앱이 정함(브라우저가 맨 위로 되돌리지 않게)
     window.addEventListener('popstate', onPop);
     for (const t of ['click', 'change']) document.addEventListener(t, () => setTimeout(sync, 0));
-    document.getElementById('whyDlg').addEventListener('close', () => setTimeout(sync, 0));
+    for (const d of ['whyDlg', 'numDlg']) document.getElementById(d).addEventListener('close', () => setTimeout(sync, 0));
     sync();
   }
   return { start, sync, depth };

@@ -260,11 +260,14 @@ footer{padding:12px max(4vw,20px) 44px;color:var(--mute2);font-size:13px;max-wid
 <div class="bar" id="bar"><span id="bartx">결과</span><a href="#res">결과 보기</a></div>
 <footer>참고: 세무 강의. 공식 근거: 소득세법, 상속세 및 증여세법, 지방세법, 종합부동산세법, 국세청 안내, 국회 의안정보(통과 개정안 원문), 국토교통부 규제지역 발표. 이 페이지는 입력값을 어디에도 보내지 않아요.</footer>
 
+<script src="numbers.js?v=20261226i"></script>
+<script src="numbers-read.js?v=20261226i"></script>
 <script>
 {
 const D=typeof document!=='undefined';
-const INC=[[14e6,.06,0],[5e7,.15,126e4],[88e6,.24,576e4],[15e7,.35,1544e4],[3e8,.38,1994e4],[5e8,.40,2594e4],[10e8,.42,3594e4],[Infinity,.45,6594e4]];
-const GIFT=[[1e8,.1,0],[5e8,.2,1e7],[10e8,.3,6e7],[30e8,.4,16e7],[Infinity,.5,46e7]];
+/* 세율과 기준 금액은 모두 앱의 숫자 표(numbers.js)에서 온다. 앱 안에서는 tool-embed.js가 TP_NUM으로 넣어 주고, 이 파일만 따로 열면 위의 numbers.js를 읽는다 */
+const H=globalThis.TP_NUM||TaxPensionNumbers.house(),INC=H.INC,GIFT=H.GIFT,CG=H.cg,AQ=H.aq,IH=H.ih,NOCAP=1e17;
+const yv=(o,y)=>o[Math.max(2026,Math.min(2029,y))],full=1+H.local;
 const prog=(x,t)=>{if(x<=0)return 0;for(const[u,r,d]of t)if(x<=u)return x*r-d;return 0};
 const fmt=x=>{x=Math.round(x);if(x<=0)return'0원';if(x<1e4)return x.toLocaleString()+'원';if(x<1e8)return Math.round(x/1e4).toLocaleString()+'만원';const e=Math.floor(x/1e8),m=Math.round((x-e*1e8)/1e4);return e+'억'+(m?' '+m.toLocaleString()+'만':'')+'원'};
 const pct=r=>(Math.round(r*1000)/10)+'%';
@@ -277,8 +280,8 @@ const isFam=a=>/^(pa|gp)/.test(a.g_rel);
 const Q=[
 ['sell','s_price','얼마에 팔 건가요? ⟦양도가액⟧','money',{min:1e8,max:50e8,step:5e7,def:15e8}],
 ['sell','s_cost','얼마에 샀나요? ⟦취득가액⟧','money',{min:5e7,max:40e8,step:5e7,def:5e8,help:'증여·상속받은 집이면 그때 신고한 금액을 넣어요.'}],
-['sell','s_exp','집을 사고팔며 쓴 돈 ⟦필요경비⟧','money',{min:0,max:3e8,step:1e6,def:2e7,help:'취득세·중개수수료·확장 공사비처럼 영수증이 있는 것만 빼 줘요. 도배·싱크대 교체 같은 수리비와 대출이자는 안 돼요.'}],
-['sell','s_hold','몇 년 갖고 있었나요? ⟦보유 기간⟧','num',{min:0,max:30,step:1,def:15,unit:'년',help:'증여받은 집이면 받은 날부터 세요.'}],
+['sell','s_exp','집을 사고팔며 쓴 돈 ⟦필요경비⟧','money',{min:0,max:3e8,step:1e6,def:2e7,help:'취득세·중개수수료·확장 공사비처럼 영수증이나 통장 이체 기록으로 쓴 것을 보일 수 있는 돈만 빼 줘요. 현금으로 준 돈은 안 돼요. 도배·싱크대 교체 같은 수리비와 대출이자는 안 돼요.'}],
+['sell','s_hold','몇 년 갖고 있었나요? ⟦보유 기간⟧','num',{min:0,max:30,step:1,def:15,unit:'년',help:'증여받은 집이면 받은 날부터, 물려받은 집이면 돌아가신 날부터 세요.'}],
 ['sell','s_live','그 집에서 실제로 몇 년 살았나요? ⟦거주 기간⟧','num',{min:0,max:30,step:1,def:15,unit:'년'}],
 ['sell','s_homes','「팔 때」 같이 사는 가족이 가진 집은 모두 몇 채인가요? ⟦1세대 주택 수⟧','chip',{opts:[['1','1채(이 집뿐)'],['2','2채'],['3','3채 이상'],['?','모르겠어요']],def:'1',branch:1,help:'분양권·입주권도 한 채로 세요.'}],
 ['sell','s_temp','새 집을 산 뒤에 이 집(옛 집)을 파는 건가요? ⟦일시적 2주택⟧','chip',{opts:YN,def:'n',branch:1,show:a=>a.s_homes==='2'}],
@@ -318,7 +321,7 @@ const Q=[
 ['gift','g_file','증여세를 신고할 건가요?','chip',{opts:[['y','기한 안에 신고'],['n','신고 안 함']],def:'y',help:'받은 달의 마지막 날부터 3개월 안에 해요.'}],
 ['loan','l_amt','빌린 돈 ⟦원금⟧','money',{min:1e7,max:20e8,step:1e7,def:3e8}],
 ['loan','l_lend','누구에게 빌렸나요?','chip',{opts:[['1','한 사람에게'],['pa','부모 두 분께 반씩']],def:'1'}],
-['loan','l_rate','이자는 몇 %로 정했나요? ⟦약정 이자율⟧','chip',{opts:[['0','이자 없음'],['0.01','1%'],['0.02','2%'],['0.03','3%'],['0.046','4.6% 이상']],def:'0.01'}],
+['loan','l_rate','이자는 몇 %로 정했나요? ⟦약정 이자율⟧','chip',{opts:[['0','이자 없음'],['0.01','1%'],['0.02','2%'],['0.03','3%'],[String(H.ln.rate),pct(H.ln.rate)+' 이상']],def:'0.01'}],
 ['loan','l_paid','이자를 실제로 보내나요?','chip',{opts:[['y','매번 보내요'],['n','안 보내요'],['?','모르겠어요']],def:'y',branch:1,show:a=>a.l_rate!=='0'}],
 ['loan','l_note','빌린 날짜를 증명할 수 있는 차용증이 있나요?','chip',{opts:[['y','있어요'],['n','없어요'],['?','모르겠어요']],def:'y',branch:1}],
 ['loan','l_repay','원금을 갚은 기록이 있나요?','chip',{opts:[['y','있어요'],['n','없어요'],['?','모르겠어요']],def:'y',branch:1}],
@@ -347,10 +350,10 @@ const Q=[
 ['hold','h_year','몇 년 세금을 볼까요?','chip',{opts:[['2026','2026년'],['2027','2027년(개정)']],def:'2026'}],
 ['hold','h_liv2','그 집들 중 한 채에 직접 사나요?','chip',{opts:[['y','직접 살아요'],['n','안 살아요'],['?','모르겠어요']],def:'y',branch:1,show:a=>a.h_homes!=='1'&&a.h_year==='2027'}],
 ['hold','h_livv','직접 사는 집 한 채의 공시가격','money',{min:1e8,max:40e8,step:5e7,def:7e8,show:a=>a.h_homes!=='1'&&a.h_year==='2027'&&a.h_liv2!=='n'&&!(a.h_homes==='2'&&a.h_inh==='y'),help:'2027년부터는 전체 공시가격에서 사는 집이 차지하는 몫이 클수록 더 많이 빼 줘요.'}],
-['rent','r_homes','부부가 가진 집은 모두 몇 채인가요?','chip',{opts:[['1','1채'],['2','2채'],['3','3채 이상']],def:'2'}],
+['rent','r_homes','부부가 가진 집은 모두 몇 채인가요?','chip',{opts:[['1','1채'],['2','2채'],['3','3채 이상']],def:'2',help:'여러 가구가 사는 다가구주택은 건물 통째로 한 채로 세요. 집마다 따로 등기한 건물(다세대·연립)은 집마다 한 채예요.'}],
 ['rent','r_high1','그 집 기준시가가 12억 원을 넘나요?','chip',{opts:YN,def:'n',branch:1,show:a=>a.r_homes==='1'}],
 ['rent','r_high2','기준시가 12억 원이 넘는 집은 몇 채인가요?','chip',{opts:[['0','없어요'],['1','1채'],['2','2채 모두'],['?','모르겠어요']],def:'0',branch:1,show:a=>a.r_homes==='2'}],
-['rent','r_month','1년 동안 받는 월세 합계','money',{min:0,max:12e7,step:1e6,def:12e6}],
+['rent','r_month','내가 1년 동안 받는 월세','money',{min:0,max:12e7,step:1e6,def:12e6}],
 ['rent','r_dep','받은 보증금·전세금 합계','money',{min:0,max:30e8,step:1e7,def:5e8}],
 ['rent','r_reg','임대사업자로 등록했나요?','chip',{opts:[['y','세무서·구청 둘 다 등록'],['n','등록 안 함']],def:'n'}],
 ['rent','r_other','월세 말고 다른 소득은 1년에 얼마인가요? ⟦종합소득금액⟧','chip',{opts:[['y','2천만원 이하'],['n','2천만원 넘음'],['?','모르겠어요']],def:'y',branch:1}],
@@ -431,7 +434,7 @@ g_multi:{t:'증여일마다 각각 신고해요. 같은 사람에게 10년 안�
 g_file:{t:'증여일이 속한 달 말일부터 3개월 안에 신고하면 세액의 3%를 빼 줘요.',l:'상증법 제68조·제69조',k:L71},
 l_amt:{t:'무이자로 빌려도 1년 이익이 1천만원 미만이면 과세하지 않아요. 원금으로 약 2억 1,739만원. 부모 두 분께 나눠 빌렸으면 빌린 돈 합계를 넣고 아래에서 「부모 두 분께 반씩」을 고르세요. 조부모·형제 등 다른 가족에게 따로 빌린 돈은 사람마다 따로 넣어 보세요.',l:'상증법 제41조의4, 서면-2016-상속증여-4687',k:L71},
 l_lend:{t:'부모 두 분께 각각 빌렸을 때 1천만원 기준을 한 분씩 볼지, 두 분을 합쳐 볼지 해석이 갈려요. 국세청은 이 질문에 답을 정하지 않고 「다른 증여와 합산하지 않는다」는 기존 회신만 가리켰어요. 그래서 두 가지를 다 보여 주고, 큰 쪽(합산)을 기본으로 계산해요.',l:'서면-2018-상속증여-2137(19.01.23), 서면-2016-상속증여-4687(18.06.21)',k:L71},
-l_rate:{t:'적정이자율 4.6%. 이보다 낮으면 그 차이만큼 이익을 본 것으로 봐요.',l:'상증법 시행령 제31조의4'},
+l_rate:{t:'적정이자율 '+pct(H.ln.rate)+'. 이보다 낮으면 그 차이만큼 이익을 본 것으로 봐요.',l:'상증법 시행령 제31조의4'},
 l_paid:{t:'차용증에 이자를 적고 실제로 안 보내면 무이자로 봐요.',k:L14},
 l_note:{t:'공증·확정일자·이메일 등으로 작성일을 증명할 수 있으면 좋아요.',k:L14},
 l_repay:{t:'원금을 실제로 갚는 기록이 없으면 빌린 돈 자체를 증여로 볼 수 있어요.',l:'국세청 「상속·증여 오해와 진실」'},
@@ -459,7 +462,7 @@ h_year:{t:'재산세 1주택 특례세율과 1주택 공정시장가액비율(43
 r_homes:{t:'부부 합산 주택 수. 보증금 계산 때 전용 40㎡ 이하이면서 기준시가 2억 원 이하 주택은 빼요.',l:'소득세법 제12조·제25조',k:L71},
 r_high1:{t:'1주택이라도 기준시가 12억 원 넘는 집의 월세는 과세해요.',l:'소득세법 제12조'},
 r_high2:{t:'2026년 귀속부터 보증금 과세는 기준시가 12억 원 넘는 집만 주택 수에 넣어요.',l:'소득세법 제25조(2026 귀속)'},
-r_month:{t:'1년 동안 받은 월세 합계.'},
+r_month:{t:'내 이름으로 1년 동안 받은 월세예요. 부부가 함께 세놓았으면 내 몫만 넣어요. 2,000만원 기준은 한 사람씩 따로 봐요. 집이 몇 채인지는 부부를 합쳐 세요.',l:'소득세법 제14조③7호 · 시행령 제8조의2⑥'},
 r_dep:{t:'(보증금 합계 − 3억) × 60% × 정기예금이자율 3.1% ⟦간주임대료⟧.',l:'소득세법 제25조, 시행령 제53조'},
 r_reg:{t:'세무서 사업자등록과 지자체 임대사업자 등록을 둘 다 해야 경비율 60%·공제 400만원.',l:'소득세법 제64조의2',k:L71},
 r_other:{t:'임대소득 말고 다른 종합소득금액이 2천만원 이하여야 기본공제를 받아요.',l:'소득세법 제64조의2'},
@@ -491,7 +494,7 @@ function sellCore(a,o){
  R.rows.push(['남긴 돈(판 값 − 산 값 − 쓴 돈) ⟦양도차익⟧',fmt(gain)]);
  const homes=a.s_homes==='?'?'2':a.s_homes;
  let temp=false;
- if(homes==='2'&&a.s_temp==='y'){const lim=a.s_tadj==='y'?2:3;temp=+a.s_tdead<=lim;
+ if(homes==='2'&&a.s_temp==='y'){const lim=CG.temp[a.s_tadj==='y'?1:0];temp=+a.s_tdead<=lim;
   if(temp)R.notes.push(`일시적 2주택 처분 기한은 새 집 산 날부터 ${lim}년이에요. 새 집은 옛 집을 산 지 1년이 지난 뒤 샀어야 해요.`);
   else R.risks.push(`옛 집을 새 집 산 날부터 ${lim}년 안에 팔아야 일시적 2주택 비과세를 받아요. 고른 시점은 기한을 넘겨 2주택으로 계산했어요.`);
   R.checks.push('일시적 2주택 요건(새 집 취득 시기, 처분 기한)이 맞는지')}
@@ -499,31 +502,32 @@ function sellCore(a,o){
  const one=homes==='1'||temp||sp;
  if(sp){R.notes.push({inh:'상속주택 특례로 이 집(상속 전부터 가진 집)을 1주택처럼 보고 계산했어요. 상속 개시 뒤에 산 집이면 특례가 없어요.',inhs:'공동상속 소수 지분은 주택 수에서 빼고 계산했어요.',marry:'혼인 합가 특례로 1주택처럼 보고 계산했어요(혼인일부터 10년 안 양도).',care:'동거봉양 합가 특례로 1주택처럼 보고 계산했어요(합친 날부터 10년 안 양도). 합친 뒤 부모님 집을 상속받았다면 특례가 안 될 수 있어요(사전-2026-법규재산-1132).'}[a.s_spec]);if(a.s_spec==='inhs')R.risks.push('여럿이 상속받은 집의 작은 지분 혜택을 다른 혜택(일시적 2주택 등)과 같이 쓰면, 기한(3년 등)을 넘기면 안 돼요 ⟦소수 지분 특례⟧(사전-2026-법규재산-1234).');R.checks.push('특례 주택(상속·합가) 요건과 기한 충족 여부')}
  const needLive=a.s_adj_buy==='y'||a.s_adj_buy==='?';
- const ex=one&&a.s_hold>=2&&(!needLive||live>=2);R.ex=ex;
- if(one&&needLive&&live<2)R.risks.push('살 때 조정대상지역이었으면 2년 이상 살아야 세금이 없어요 ⟦비과세⟧. 지금 넣은 값으로는 산 기간이 모자라요.');
- if(one&&a.s_hold<2)R.risks.push('2년 이상 갖고 있어야 세금을 안 낼 수 있어요 ⟦1세대1주택 비과세⟧.');
+ const ex=one&&a.s_hold>=CG.hold&&(!needLive||live>=CG.live);R.ex=ex;
+ if(one&&needLive&&live<CG.live)R.risks.push('살 때 조정대상지역이었으면 2년 이상 살아야 세금이 없어요 ⟦비과세⟧. 지금 넣은 값으로는 산 기간이 모자라요.');
+ if(one&&a.s_hold<CG.hold)R.risks.push('2년 이상 갖고 있어야 세금을 안 낼 수 있어요 ⟦1세대1주택 비과세⟧.');
  if(gain<=0){R.main=0;R.mainLabel='남긴 돈이 없어 낼 세금이 없을 것 같아요';return R}
- if(ex&&price<=12e8){R.main=0;R.mainLabel='세금이 없을 것 같아요 ⟦1세대1주택 비과세⟧';R.notes.push('양도가 12억 이하라 세금이 없어요. 세대 구성과 주택 수 판단이 맞는지가 핵심이에요.');return R}
- let tg=gain;if(ex){tg=gain*(price-12e8)/price;R.rows.push(['12억 넘는 부분에만 세금 ⟦고가주택 과세분⟧',fmt(tg)])}
+ if(ex&&price<=CG.free){R.main=0;R.mainLabel='세금이 없을 것 같아요 ⟦1세대1주택 비과세⟧';R.notes.push('양도가 12억 이하라 세금이 없어요. 세대 구성과 주택 수 판단이 맞는지가 핵심이에요.');return R}
+ let tg=gain;if(ex){tg=gain*(price-CG.free)/price;R.rows.push(['12억 넘는 부분에만 세금 ⟦고가주택 과세분⟧',fmt(tg)])}
  const adjNow=a.s_adj_now!=='n';
  const exc=!one&&adjNow&&(a.s_hexc==='0912'||a.s_hexc==='pre');
  const heavy=!one&&adjNow&&!exc;
  if(exc){R.notes.push('세금을 더 붙이지 않는 경우라 기본세율로, 오래 가진 몫도 빼서 계산했어요 ⟦중과 배제⟧.');R.checks.push('다주택 중과 제외 사유가 인정되는지(취득 시기·매매계약서·계약금 입금 증빙)')}
  let add=0;
- if(heavy){const t2={2026:.2,2027:.05,2028:.1,2029:.2},t3={2026:.3,2027:.1,2028:.15,2029:.3};add=(homes==='2'?t2:t3)[yr];if(yr>=2027&&yr<=2028&&hold<2)add=homes==='2'?.2:.3;if(yr>=2027&&yr<=2028)R.notes.push('보유 2년 미만이면 완화가 안 되는 것으로 보고 계산했어요. 개정 소득세법 제104조⑧은 완화 대상을 보유기간 등을 고려해 시행령으로 정하게 해서 아직 정해지지 않았어요.');R.rows.push(['집이 여러 채라 더 붙는 세율 ⟦중과세율⟧','+'+pct(add)]);R.notes.push('조정대상지역에 집이 여러 채라, 오래 가져서 빼 주는 몫이 없어요 ⟦장기보유특별공제 배제⟧.'+(yr===2026?' 개정 소득세법 부칙 제14조②에 따라 2026.5.10~12.31에 판 집도 2027.1.1 이후에 신고하면 +5%p(3주택 이상 +10%p)만 더해요. 2026년 안에 신고하면 현행 세율이에요. 완화 대상 주택은 시행령으로 정해요.':''))}
- let ltr=0,cap=Infinity;
+ if(heavy){const hi=homes==='2'?0:1;add=yv(CG.heavy,yr)[hi];if(yr>=2027&&yr<=2028&&hold<2)add=CG.heavyNew[hi];if(yr>=2027&&yr<=2028)R.notes.push('보유 2년 미만이면 완화가 안 되는 것으로 보고 계산했어요. 개정 소득세법 제104조⑧은 완화 대상을 보유기간 등을 고려해 시행령으로 정하게 해서 아직 정해지지 않았어요.');R.rows.push(['집이 여러 채라 더 붙는 세율 ⟦중과세율⟧','+'+pct(add)]);R.notes.push('조정대상지역에 집이 여러 채라, 오래 가져서 빼 주는 몫이 없어요 ⟦장기보유특별공제 배제⟧.'+(yr===2026?' 개정 소득세법 부칙 제14조②에 따라 2026.5.10~12.31에 판 집도 2027.1.1 이후에 신고하면 +5%p(3주택 이상 +10%p)만 더해요. 2026년 안에 신고하면 현행 세율이에요. 완화 대상 주택은 시행령으로 정해요.':''))}
+ let ltr=0,cap=H.cg.cap[2026];
  if(!heavy){
-  if(ex&&hold>=3&&live>=2){if(yr<=2027)ltr=Math.min(.04*hold,.4)+Math.min(.04*live,.4);else if(yr===2028){ltr=Math.min(.02*hold,.2)+Math.min(.06*live,.6);cap=20e8}else{ltr=Math.min(.08*live,.8);cap=10e8}}
-  else if(hold>=3){const lv=live>=2?Math.min(.02*live,.3):0;if(yr<=2027)ltr=Math.min(.3,.06+.02*(Math.floor(hold)-3));else if(yr===2028){ltr=Math.max(Math.min(.01*hold,.15),lv);cap=20e8;R.notes.push('2028년 개정 소득세법대로 계산했어요. 가진 기간 1년에 1%(최대 15%)와 산 기간 1년에 2%(2년 이상 살았을 때, 최대 30%) 중 큰 쪽을 빼 줘요.')}else{ltr=lv;cap=10e8;R.notes.push('2029년 이후 개정 소득세법대로 계산했어요. 가진 기간으로는 안 빼 주고, 산 기간 1년에 2%(2년 이상 살았을 때, 최대 30%)만 빼 줘요.')}}
+  if(ex&&hold>=CG.ltrMin&&live>=CG.live){const[h,l]=yv(CG.one,yr);ltr=Math.min(h.y*hold,h.max)+Math.min(l.y*live,l.max);cap=yv(CG.cap,yr)}
+  else if(hold>=CG.ltrMin){const[h,l]=yv(CG.etc,yr),lv=l&&live>=CG.live?Math.min(l.y*live,l.max):0;cap=yv(CG.cap,yr);if(yr<=2027)ltr=Math.min(h.max,h.b+h.y*(Math.floor(hold)-CG.ltrMin));else if(yr===2028){ltr=Math.max(Math.min(h.y*hold,h.max),lv);R.notes.push('2028년 개정 소득세법대로 계산했어요. 가진 기간 1년에 1%(최대 15%)와 산 기간 1년에 2%(2년 이상 살았을 때, 최대 30%) 중 큰 쪽을 빼 줘요.')}else{ltr=lv;R.notes.push('2029년 이후 개정 소득세법대로 계산했어요. 가진 기간으로는 안 빼 주고, 산 기간 1년에 2%(2년 이상 살았을 때, 최대 30%)만 빼 줘요.')}}
  }
  const ded=Math.min(tg*ltr,cap);
- if(ded>0)R.rows.push(['오래 가져서 빼 주는 몫 '+pct(ltr)+(cap<Infinity?' (한도 '+fmt(cap)+')':'')+' ⟦장기보유특별공제⟧','− '+fmt(ded)]);
- const big=homes==='1'&&yr>=2027&&hold>=10&&live>=10&&price<=30e8,bd=big?25e6:25e5;const base=Math.max(0,tg-ded-bd);R.raw=Math.max(0,tg-ded);R.add=add;R.shortR=hold<1?.7:hold<2?.6:0;
+ if(ded>0)R.rows.push(['오래 가져서 빼 주는 몫 '+pct(ltr)+(cap<NOCAP?' (한도 '+fmt(cap)+')':'')+' ⟦장기보유특별공제⟧','− '+fmt(ded)]);
+ const big=homes==='1'&&yr>=2027&&hold>=CG.big.y&&live>=CG.big.y&&price<=CG.big.price,bd=big?CG.big.won:CG.basic;const base=Math.max(0,tg-ded-bd);R.raw=Math.max(0,tg-ded);R.add=add;R.shortR=hold<1?CG.short[0]:hold<2?CG.short[1]:0;
  if(big)R.notes.push('10년 이상 보유·거주한 1세대1주택(양도가 30억 이하)이라 기본공제를 2,500만원으로 계산했어요 ⟦소득세법 제103조①단서⟧. 가족처럼 가까운 사이 ⟦특수관계인⟧에게 팔면 250만원만 빼요. 대상 주택과 가까운 사이의 범위는 시행령으로 정해요.');R.rows.push(['기본으로 빼 주는 돈 ⟦기본공제⟧','− '+(big?'2,500만원':'250만원')],['세금을 매기는 금액 ⟦과세표준⟧',fmt(base)]);
- let tax=prog(base,INC)+add*base;
- if(hold<1){tax=Math.max(tax,base*.7);R.rows.push(['1년 안 돼 팔아 매기는 세율 ⟦단기 양도세율⟧','70% 세율'])}else if(hold<2){tax=Math.max(tax,base*.6);R.rows.push(['2년 안 돼 팔아 매기는 세율 ⟦단기 양도세율⟧','60% 세율'])}
- R.rows.push(['양도소득세',fmt(tax)],['지방소득세 10%',fmt(tax*.1)]);
- R.main=tax*1.1;R.mainLabel='양도소득세+지방소득세';
+ let tax=prog(base,INC)+add*base;const soft=tax;
+ if(hold<1){tax=Math.max(tax,base*CG.short[0]);R.rows.push(['1년 안 돼 팔아 매기는 세율 ⟦단기 양도세율⟧','70% 세율'])}else if(hold<2){tax=Math.max(tax,base*CG.short[1]);R.rows.push(['2년 안 돼 팔아 매기는 세율 ⟦단기 양도세율⟧','60% 세율'])}
+ if(hold<2&&tax>soft)R.notes.push('물려받은 집이면 이 높은 세율은 돌아가신 분이 산 날부터 세어요. 그날부터 2년이 넘었으면 세금은 '+fmt(soft*full)+'쯤이에요 ⟦소득세법 제104조②1호⟧.');
+ R.rows.push(['양도소득세',fmt(tax)],['지방소득세 '+pct(H.local),fmt(tax*H.local)]);
+ R.main=tax*full;R.mainLabel='양도소득세+지방소득세';
  if(yr>=2027)R.checks.push('개정 소득세법(법률 제22151호)의 시행령이 정하는 범위(중과 완화 대상 주택, 기본공제 2,500만원 대상 등)');
  return R}
 C.sell=a=>{
@@ -536,37 +540,37 @@ C.sell=a=>{
  const chk='이월과세 적용 여부와 준 사람의 취득가액·증여세 경비 증빙';
  if(R1.main>=R0.main){R1.rows.unshift(['이월과세: 산 값 = 준 사람이 산 값, 낸 증여세는 경비, 보유 기간은 준 사람 기준','']);R1.notes.push('이월과세를 적용하면 적용 안 할 때('+fmt(R0.main)+')보다 '+fmt(R1.main-R0.main)+' 더 나와요.');R1.mainLabel+=' (이월과세)';R1.checks.push(chk);return R1}
  R0.notes.push('이월과세로 계산한 세금('+fmt(R1.main)+')이 더 적어 이월과세를 적용하지 않아요.');R0.checks.push(chk);return R0};
-const buyRate=(p,h,adj,temp)=>{if(h==='1'||(h==='2'&&(adj==='n'||temp)))return p<=6e8?.01:p<=9e8?(p/1e8*2/3-3)/100:.03;if(adj!=='n')return h==='2'?.08:.12;return h==='3'?.08:h==='4'?.12:.01};
+const buyRate=(p,h,adj,temp)=>{if(h==='1'||(h==='2'&&(adj==='n'||temp)))return p<=AQ.low.p?AQ.low.r:p<=AQ.high.p?(p/1e8*2/3-3)/100:AQ.high.r;if(adj!=='n')return AQ.heavy[h==='2'?0:1];return h==='3'?AQ.heavy[0]:h==='4'?AQ.heavy[1]:AQ.low.r};
 C.buy=a=>{
  const R={rows:[],risks:[],notes:[],checks:[]};const p=a.b_price,adj=a.b_adj==='?'?'y':a.b_adj,h=a.b_homes==='?'?'2':a.b_homes;
  const giftHeavy=(rel)=>adj==='y'&&a.b_std!=='n'&&!(a.b_giver==='1'&&rel);
  let rate,base=p;
  if(a.b_type==='buy'){rate=buyRate(p,h,adj,a.b_temp==='y');R.rows.push(['적용 세율(사서 갖는 경우) ⟦매매 취득세율⟧',pct(rate)])}
- else if(a.b_type==='gift'){rate=giftHeavy(a.b_rel==='y')?.12:.035;R.rows.push(['적용 세율(받아서 갖는 경우) ⟦증여 취득세율⟧',pct(rate)]);if(rate===.12)R.risks.push('조정대상지역·공시가 3억 이상 주택을 다주택 가족이 증여하면 취득세가 12%예요.')}
- else{const diff=Math.max(0,p-a.b_deal),deemed=a.b_paid!=='y'||diff>=3e8||diff>=.3*p;
+ else if(a.b_type==='gift'){rate=AQ.gift[giftHeavy(a.b_rel==='y')?1:0];R.rows.push(['적용 세율(받아서 갖는 경우) ⟦증여 취득세율⟧',pct(rate)]);if(rate===AQ.gift[1])R.risks.push('조정대상지역·공시가 3억 이상 주택을 다주택 가족이 증여하면 취득세가 12%예요.')}
+ else{const diff=Math.max(0,p-a.b_deal),deemed=a.b_paid!=='y'||diff>=AQ.deem.won||diff>=AQ.deem.r*p;
   R.rows.push(['시세와 실제로 낸 돈의 차이',fmt(diff)+' ('+pct(p?diff/p:0)+')']);
-  if(deemed){rate=giftHeavy(true)?.12:.035;R.rows.push(['선물로 받은 것으로 봐요 → 증여로 봄 ⟦증여 취득세율⟧',pct(rate)]);R.risks.push(a.b_paid!=='y'?'대금 이체 기록이 없으면 매매가 아니라 증여로 봐요.':'차이가 3억 이상이거나 시가의 30% 이상이라 26.1.1부터 대금을 냈어도 증여로 봐요.')}
-  else{base=diff>=Math.min(3e8,.05*p)?p:a.b_deal;rate=buyRate(base,h,adj,a.b_temp==='y');R.rows.push(['산 것으로 인정, 세율 ⟦매매 취득⟧',pct(rate)]);if(base===p&&diff>0)R.notes.push('시세와 차이가 있어서, 시세를 기준으로 세금을 매길 수 있어요 ⟦과세표준⟧(강의 사례 기준).')}
-  const gv=Math.max(0,diff-Math.min(.3*p,3e8));if(gv>0)R.notes.push('받는 쪽 증여세 대상 이익(시가 − 값 − min(시가 30%, 3억)): '+fmt(gv)+'. 파는 쪽은 양도세를 시가로 다시 계산할 수 있어요.');
+  if(deemed){rate=AQ.gift[giftHeavy(true)?1:0];R.rows.push(['선물로 받은 것으로 봐요 → 증여로 봄 ⟦증여 취득세율⟧',pct(rate)]);R.risks.push(a.b_paid!=='y'?'대금 이체 기록이 없으면 매매가 아니라 증여로 봐요.':'차이가 3억 이상이거나 시가의 30% 이상이라 26.1.1부터 대금을 냈어도 증여로 봐요.')}
+  else{base=diff>=Math.min(AQ.lowbuy.won,AQ.lowbuy.r*p)?p:a.b_deal;rate=buyRate(base,h,adj,a.b_temp==='y');R.rows.push(['산 것으로 인정, 세율 ⟦매매 취득⟧',pct(rate)]);if(base===p&&diff>0)R.notes.push('시세와 차이가 있어서, 시세를 기준으로 세금을 매길 수 있어요 ⟦과세표준⟧(강의 사례 기준).')}
+  const gv=Math.max(0,diff-Math.min(AQ.deem.r*p,AQ.deem.won));if(gv>0)R.notes.push('받는 쪽 증여세 대상 이익(시가 − 값 − min(시가 30%, 3억)): '+fmt(gv)+'. 파는 쪽은 양도세를 시가로 다시 계산할 수 있어요.');
   R.checks.push('가족 간 매매가가 시가와 얼마나 차이 나는지, 대금 이체·자금 출처 증빙');}
  R.rows.push(['세금을 매기는 금액 ⟦과세표준⟧',fmt(base)]);let tx=base*rate;
- if(a.b_type==='buy'&&a.b_birth==='y'){if(h!=='1')R.risks.push('출산·양육 감면은 1가구 1주택이어야 해요. 기존 집을 취득 후 3개월 안에 팔면 받을 수 있어요.');else if(p>12e8)R.notes.push('취득가가 12억 원을 넘어 출산·양육 감면 대상이 아니에요.');else{const cut=Math.min(tx,5e6);R.rows.push(['아이 낳은 집 깎아 주는 돈(500만원까지) ⟦출산·양육 주택 감면⟧','− '+fmt(cut)]);tx-=cut;R.notes.push('3년 안에 팔거나 세를 주면 감면받은 세금을 다시 내요. 감면은 2028.12.31 취득분까지예요.');R.checks.push('출산·양육 주택 취득세 감면 신청(취득일부터 60일 안)')}}
+ if(a.b_type==='buy'&&a.b_birth==='y'){if(h!=='1')R.risks.push('출산·양육 감면은 1가구 1주택이어야 해요. 기존 집을 취득 후 3개월 안에 팔면 받을 수 있어요.');else if(p>AQ.birth.price)R.notes.push('취득가가 12억 원을 넘어 출산·양육 감면 대상이 아니에요.');else{const cut=Math.min(tx,AQ.birth.won);R.rows.push(['아이 낳은 집 깎아 주는 돈(500만원까지) ⟦출산·양육 주택 감면⟧','− '+fmt(cut)]);tx-=cut;R.notes.push('3년 안에 팔거나 세를 주면 감면받은 세금을 다시 내요. 감면은 2028.12.31 취득분까지예요.');R.checks.push('출산·양육 주택 취득세 감면 신청(취득일부터 60일 안)')}}
  R.main=tx;R.mainLabel='취득세(함께 내는 지방교육세·농어촌특별세는 따로)';return R};
-const gDed=a=>({sp:6e8,pa_ad:5e7,pa_mi:2e7,gp_ad:5e7,gp_mi:2e7,ch:5e7,kin:1e7,oth:0})[a.g_rel];
+const gDed=a=>(d=>({sp:d[0],pa_ad:d[1],pa_mi:d[2],gp_ad:d[1],gp_mi:d[2],ch:d[1],kin:d[3],oth:0}))(H.gf.ded)[a.g_rel];
 C.gift=a=>{
  const R={rows:[],risks:[],notes:[],checks:[]};const amt=a.g_amt,house=a.g_asset==='house';
  const debt=house?Math.min(a.g_debt,amt):0,net=amt-debt;
  let ded=a.g_prior==='none'?gDed(a):0;
- if(isFam(a)&&a.g_marry==='y'){if(a.g_asset==='forgive'){R.notes.push('빌린 돈을 면제받은 것(채무면제)에는 혼인·출산 공제 1억을 쓸 수 없어요. 부모에게 현금을 받아 공제를 쓰고 그 돈으로 빚을 갚는 방법은 가능해요.');R.checks.push('채무면제 대신 현금 증여 후 상환이 맞는지')}else ded+=1e8}
- const sur=/^gp/.test(a.g_rel)?(a.g_rel==='gp_mi'&&amt>20e8?.4:.3):0,filed=a.g_file==='y';
- const raw=x=>prog(Math.max(0,x-ded),GIFT)*(1+sur),gt=x=>raw(x)*(filed?.97:1);
+ if(isFam(a)&&a.g_marry==='y'){if(a.g_asset==='forgive'){R.notes.push('빌린 돈을 면제받은 것(채무면제)에는 혼인·출산 공제 1억을 쓸 수 없어요. 부모에게 현금을 받아 공제를 쓰고 그 돈으로 빚을 갚는 방법은 가능해요.');R.checks.push('채무면제 대신 현금 증여 후 상환이 맞는지')}else ded+=H.gf.marry}
+ const sur=/^gp/.test(a.g_rel)?(a.g_rel==='gp_mi'&&amt>H.gf.skipLine?H.gf.skip[1]:H.gf.skip[0]):0,filed=a.g_file==='y';
+ const raw=x=>prog(Math.max(0,x-ded),GIFT)*(1+sur),gt=x=>raw(x)*(filed?1-H.gf.file:1);
  if(house&&a.g_debt>amt)R.risks.push('넘겨받는 빚이 시가보다 커요. 빚을 시가만큼으로 보고 계산했어요. 입력값을 다시 확인하세요.');
  if(debt>0)R.rows.push(['실제로 받는 몫(시세 − 떠안는 빚)',fmt(net)]);
  R.rows.push(['빼 주는 돈 ⟦증여재산공제⟧',ded?'− '+fmt(ded):'없음']);
  if(a.g_prior!=='none')R.notes.push('10년 안의 증여는 합산돼요. 앞서 받은 금액에 따라 세율 구간이 더 올라갈 수 있어요.');
  R.rows.push(['세금을 매기는 금액 ⟦과세표준⟧',fmt(Math.max(0,net-ded))]);
  if(sur)R.rows.push(['손주에게 바로 줘서 더 붙는 몫 ⟦세대생략 할증⟧','+'+pct(sur)]);
- if(filed)R.rows.push(['기한 안에 신고해서 깎는 3% ⟦신고세액공제⟧','− '+fmt(raw(net)*.03)]);
+ if(filed)R.rows.push(['기한 안에 신고해서 깎는 3% ⟦신고세액공제⟧','− '+fmt(raw(net)*H.gf.file)]);
  else R.risks.push('신고하지 않으면 무신고 가산세(보통 20%)와 납부지연 가산세가 붙어요. 강의 사례에서는 같은 3억 증여가 3,880만원에서 6,085만원으로 늘었어요.');
  let tax=gt(net);
  if(a.g_payer==='giver'){let T=tax;for(let i=0;i<80;i++)T=gt(net+T);R.rows.push(['대신 내준 증여세도 선물이라 더해서 다시 계산','+ '+fmt(T-tax)]);R.risks.push('주는 사람이 증여세를 대신 내면 그 돈도 다시 증여예요. 받는 사람이 낼 형편이 안 돼 연대납세의무로 낸 경우만 예외예요.');R.checks.push('증여세 대납분 합산 여부(연대납세의무 예외 해당 여부)');tax=T}
@@ -577,9 +581,9 @@ C.gift=a=>{
   R.rows.push(['빚 부분은 주는 사람이 판 것으로 봐요: 판 값 ⟦양도가액⟧',fmt(debt)],['그 몫의 산 값(산 값 × 빚 ÷ 시세) ⟦취득가액⟧',fmt(tc)]);
   let gx=0;
   if(gain>0){let tg=gain,ltr=0;
-   if(a.g_gone==='y'){tg=amt<=12e8?0:gain*(amt-12e8)/amt;if(h>=3)ltr=Math.min(.04*h,.4)*2}
-   else if(h>=3)ltr=Math.min(.3,.06+.02*(Math.floor(h)-3));
-   const b=Math.max(0,tg*(1-ltr)-25e5);let t=prog(b,INC);if(h<1)t=Math.max(t,b*.7);else if(h<2)t=Math.max(t,b*.6);gx=t*1.1;
+   if(a.g_gone==='y'){tg=amt<=CG.free?0:gain*(amt-CG.free)/amt;const[p,l]=CG.one[2026];if(h>=CG.ltrMin)ltr=Math.min(p.y*h,p.max)+Math.min(l.y*h,l.max)}
+   else if(h>=CG.ltrMin){const p=CG.etc[2026][0];ltr=Math.min(p.max,p.b+p.y*(Math.floor(h)-CG.ltrMin))}
+   const b=Math.max(0,tg*(1-ltr)-CG.basic);let t=prog(b,INC);if(h<1)t=Math.max(t,b*CG.short[0]);else if(h<2)t=Math.max(t,b*CG.short[1]);gx=t*full;
    R.rows.push(['빚 부분에서 남긴 돈 ⟦양도차익⟧',fmt(gain)]);if(ltr>0)R.rows.push(['오래 가져서 빼 주는 몫 '+pct(ltr)+' ⟦장기보유특별공제⟧','− '+fmt(tg*ltr)]);R.rows.push(['양도세를 매기는 금액 ⟦과세표준⟧',fmt(b)])}
   R.rows.push(['양도세(주는 사람, 지방세 포함)',fmt(gx)]);main+=gx;
   if(a.g_gone==='y'&&gx===0)R.notes.push('주는 사람이 팔아도 세금이 없는 한 채 집이고 시세가 12억 이하라, 빚 부분 양도세가 없어요 ⟦1세대1주택 비과세⟧.');
@@ -594,16 +598,16 @@ C.gift=a=>{
 C.loan=a=>{
  const R={rows:[],risks:[],notes:[],checks:[]};const amt=a.l_amt,y=a.l_years;
  const r=+a.l_rate,eff=a.l_rate==='0'||a.l_paid!=='y'?0:r;
- const ben=Math.max(0,amt*(.046-eff));
- R.rows.push(['4.6% 이자보다 덜 낸 돈(1년) ⟦적정이자율 차액⟧',fmt(ben)]);
- if(a.l_lend==='pa'){const pb=ben/2;R.rows.push(['① 부모 한 분씩 보면(1인당 1년 이익)',fmt(pb)+(pb<1e7?' → 1천만원 미만, 과세 제외':' → 과세')],['② 두 분을 합쳐 보면',fmt(ben)+(ben<1e7?' → 과세 제외':' → 과세')]);if(pb<1e7&&ben>=1e7){R.risks.push('부모 두 분께 나눠 빌린 경우 ①로 보면 세금이 없고 ②로 보면 세금이 있어요. 해석이 정해지지 않아 큰 쪽(②)으로 계산했어요.');}R.checks.push('부모에게 나눠 빌린 이익을 합쳐 1천만원을 판단하는지')}
- const it=amt*eff*.275;
- if(ben>=1e7){R.rows.push(['1년에 덜 낸 이자(1천만원 넘어 세금 대상) ⟦증여 이익⟧',fmt(ben)],['기간 합계',fmt(ben*y)]);R.notes.push('아직 빼 주는 돈이 남아 있으면 그 안에서 세금이 없을 수 있어요 ⟦증여재산공제⟧.');R.main=prog(ben,GIFT)*.97*y;R.mainLabel='증여세(빼 주는 돈을 다 썼다고 볼 때, '+y+'년)'}
+ const ben=Math.max(0,amt*(H.ln.rate-eff));
+ R.rows.push([pct(H.ln.rate)+' 이자보다 덜 낸 돈(1년) ⟦적정이자율 차액⟧',fmt(ben)]);
+ if(a.l_lend==='pa'){const pb=ben/2;R.rows.push(['① 부모 한 분씩 보면(1인당 1년 이익)',fmt(pb)+(pb<H.ln.free?' → 1천만원 미만, 과세 제외':' → 과세')],['② 두 분을 합쳐 보면',fmt(ben)+(ben<H.ln.free?' → 과세 제외':' → 과세')]);if(pb<H.ln.free&&ben>=H.ln.free){R.risks.push('부모 두 분께 나눠 빌린 경우 ①로 보면 세금이 없고 ②로 보면 세금이 있어요. 해석이 정해지지 않아 큰 쪽(②)으로 계산했어요.');}R.checks.push('부모에게 나눠 빌린 이익을 합쳐 1천만원을 판단하는지')}
+ const it=amt*eff*H.ln.tax;
+ if(ben>=H.ln.free){R.rows.push(['1년에 덜 낸 이자(1천만원 넘어 세금 대상) ⟦증여 이익⟧',fmt(ben)],['기간 합계',fmt(ben*y)]);R.notes.push('아직 빼 주는 돈이 남아 있으면 그 안에서 세금이 없을 수 있어요 ⟦증여재산공제⟧.');R.main=prog(ben,GIFT)*(1-H.gf.file)*y;R.mainLabel='증여세(빼 주는 돈을 다 썼다고 볼 때, '+y+'년)'}
  else{R.rows.push(['증여 이익','1천만원 미만이라 과세 제외']);R.main=0;R.mainLabel='덜 낸 이자에 붙는 증여세'}
  if(it>0){R.rows.push(['빌려준 쪽이 내는 이자 세금 27.5%(1년) ⟦이자소득세⟧',fmt(it)]);R.notes.push('이자를 주는 쪽이 27.5%를 떼서 다음 달 10일까지 내야 해요. 이 신고 기록이 실제로 빌렸다는 증거가 돼요.')}
- R.rows.push(['이자 없이 빌려도 세금 없는 원금','약 2억 1,739만원']);
+ R.rows.push(['이자 없이 빌려도 세금 없는 원금','약 '+fmt(H.ln.free/H.ln.rate)]);
  const bad=a.l_note!=='y'||a.l_repay!=='y';
- if(bad){const g=prog(Math.max(0,amt-5e7),GIFT)*.97;R.risks.push('차용증이나 원금 상환 기록이 없으면 빌린 돈 자체를 증여로 볼 수 있어요. 그러면 원금 전체에 증여세 약 '+fmt(g)+'(성년 자녀, 공제 5천만원 기준, 가산세 별도).');R.alt=g}
+ if(bad){const g=prog(Math.max(0,amt-H.gf.ded[1]),GIFT)*(1-H.gf.file);R.risks.push('차용증이나 원금 상환 기록이 없으면 빌린 돈 자체를 증여로 볼 수 있어요. 그러면 원금 전체에 증여세 약 '+fmt(g)+'(성년 자녀, 공제 5천만원 기준, 가산세 별도).');R.alt=g}
  if(a.l_rate!=='0'&&a.l_paid==='n')R.risks.push('차용증에 이자를 적고 실제로 안 보내면 무이자로 봐요.');
  R.checks.push('가족 간 대여가 실제 빌린 돈으로 인정될지(차용증·이자·상환 기록 종합 판단)');
  return R};
@@ -612,58 +616,58 @@ C.inh=a=>{
  let pr=0;
  if(a.i_wdk==='y'){let below=[];
   for(const[k,l]of[['cash','현금·예금·주식'],['re','부동산'],['etc','그 밖의 재산'],['debt','새로 낸 빚']]){const y1=a['i_w_'+k+'1']||0,y2=Math.max(a['i_w_'+k+'2']||0,y1),u0=a['i_w_'+k+'u']||0;if(!u0)continue;
-   const base=y1>=2e8?y1:y2>=5e8?y2:0;if(!base){below.push(l);continue}
-   const p=Math.max(0,Math.min(u0,base)-Math.min(base*.2,2e8));R.rows.push([l+' 추정('+(y1>=2e8?'1년 2억':'2년 5억')+' 기준: 못 밝힌 금액 − min('+fmt(base)+'×20%, 2억))','+ '+fmt(p)]);pr+=p}
+   const base=y1>=IH.guess[0]?y1:y2>=IH.guess[1]?y2:0;if(!base){below.push(l);continue}
+   const p=Math.max(0,Math.min(u0,base)-Math.min(base*IH.guessFree.r,IH.guessFree.max));R.rows.push([l+' 추정('+(y1>=IH.guess[0]?'1년 2억':'2년 5억')+' 기준: 못 밝힌 금액 − min('+fmt(base)+'×20%, 2억))','+ '+fmt(p)]);pr+=p}
   if(pr>0){R.risks.push('돌아가시기 전에 꺼내거나 판 재산·낸 빚 중 쓴 곳을 못 밝힌 돈은 상속재산으로 봐요. 통장·영수증으로 쓴 곳을 밝혀 두세요.');R.checks.push('사망 전 인출·처분 재산과 채무의 사용처 소명 자료(재산 종류별)')}
   if(below.length)R.notes.push(below.join('·')+'은(는) 종류별로 1년 안 2억·2년 안 5억 기준에 못 미쳐 추정 대상이 아니에요. 종류를 합쳐서 보지 않아요.')}
- const gv=Math.max(0,amt+a.i_prior+pr-5e6);
+ const gv=Math.max(0,amt+a.i_prior+pr-IH.funeral);
  R.rows.push(['세금 매길 재산(미리 준 것·쓴 곳 모를 돈 더하고 장례비 500만원 뺌) ⟦상속세 과세가액⟧',fmt(gv)]);
- const per=Math.max(5e8,2e8+5e7*n);R.rows.push([per>5e8?'기본·자녀 몫으로 빼 주는 돈 ⟦기초·자녀공제⟧':'한꺼번에 빼 주는 5억 ⟦일괄공제⟧','− '+fmt(per)]);
- let sp=0;if(a.i_sp==='y'){const lg=amt*1.5/(1.5+n);sp=a.i_share==='min'?5e8:Math.max(5e8,Math.min(lg,30e8));R.rows.push(['배우자 몫으로 빼 주는 돈 ⟦배우자 상속공제⟧','− '+fmt(sp)])}
- const f=a.i_fin,fd=f<=2e7?f:Math.min(Math.max(f*.2,2e7),2e8);if(fd>0)R.rows.push(['예금·주식이라 빼 주는 돈 ⟦금융재산 상속공제⟧','− '+fmt(fd)]);
- const cd=a.i_co==='y'?Math.min(a.i_house,6e8):0;if(cd>0)R.rows.push(['같이 산 집이라 빼 주는 돈 ⟦동거주택 상속공제⟧','− '+fmt(cd)]);
+ const per=Math.max(IH.all,IH.base+IH.kid*n);R.rows.push([per>IH.all?'기본·자녀 몫으로 빼 주는 돈 ⟦기초·자녀공제⟧':'한꺼번에 빼 주는 5억 ⟦일괄공제⟧','− '+fmt(per)]);
+ let sp=0;if(a.i_sp==='y'){const lg=amt*IH.share/(IH.share+n);sp=a.i_share==='min'?IH.sp[0]:Math.max(IH.sp[0],Math.min(lg,IH.sp[1]));R.rows.push(['배우자 몫으로 빼 주는 돈 ⟦배우자 상속공제⟧','− '+fmt(sp)])}
+ const f=a.i_fin,fd=f<=IH.fin.lo?f:Math.min(Math.max(f*IH.fin.r,IH.fin.lo),IH.fin.hi);if(fd>0)R.rows.push(['예금·주식이라 빼 주는 돈 ⟦금융재산 상속공제⟧','− '+fmt(fd)]);
+ const cd=a.i_co==='y'?Math.min(a.i_house,IH.house):0;if(cd>0)R.rows.push(['같이 산 집이라 빼 주는 돈 ⟦동거주택 상속공제⟧','− '+fmt(cd)]);
  if(a.i_co==='y'){R.notes.push('같이 산 집으로 빼 주려면 돌아가신 날에도 같이 살고 있어야 해요 ⟦동거주택 상속공제⟧. 결혼 등으로 따로 나가 살았으면 받을 수 없어요.');R.checks.push('동거주택 상속공제 요건(10년 동거·1세대1주택·무주택 상속인·사망일 현재 동거)')}
  const gsk=a.i_gs==='ad'||a.i_gs==='mi',gs=gsk?Math.min(a.i_gsamt,amt):0;
  let dsum=per+sp+fd+cd;
  if(gsk){const lim=Math.max(0,gv-gs);if(dsum>lim){R.rows.push(['손주 몫만큼 빼 주는 한도가 줄어요 ⟦상속공제 한도⟧','− '+fmt(dsum-lim)]);dsum=lim}}
  const base=Math.max(0,gv-dsum);R.rows.push(['세금을 매기는 금액 ⟦과세표준⟧',fmt(base)]);
  let raw=prog(base,GIFT);
- if(gsk&&gs>0){const rr=a.i_gs==='mi'&&gs>20e8?.4:.3,tot=amt+a.i_prior+pr,add=raw*gs/tot*rr;R.rows.push(['세대생략 할증('+pct(rr)+' × 손주 몫 '+pct(gs/tot)+')','+ '+fmt(add)]);raw+=add;R.risks.push('손주가 자녀를 건너뛰어 받으면 그 몫의 상속세가 '+pct(rr)+' 더 붙고 상속공제 한도도 줄어요.');R.checks.push('세대생략 할증과 상속공제 한도(상증법 제24조) 계산')}
+ if(gsk&&gs>0){const rr=a.i_gs==='mi'&&gs>H.gf.skipLine?H.gf.skip[1]:H.gf.skip[0],tot=amt+a.i_prior+pr,add=raw*gs/tot*rr;R.rows.push(['세대생략 할증('+pct(rr)+' × 손주 몫 '+pct(gs/tot)+')','+ '+fmt(add)]);raw+=add;R.risks.push('손주가 자녀를 건너뛰어 받으면 그 몫의 상속세가 '+pct(rr)+' 더 붙고 상속공제 한도도 줄어요.');R.checks.push('세대생략 할증과 상속공제 한도(상증법 제24조) 계산')}
  if(a.i_gs==='sub')R.notes.push('부모가 먼저 돌아가셔서 손주가 대신 받으면 ⟦대습상속⟧ 더 붙는 몫이 없어요 ⟦세대생략 할증⟧.');
- const tax=raw*.97;R.rows.push(['기한 안 신고 3% 깎음 ⟦신고세액공제⟧','']);
+ const tax=raw*(1-H.gf.file);R.rows.push(['기한 안 신고 3% 깎음 ⟦신고세액공제⟧','']);
  R.main=tax;R.mainLabel='상속세';
  R.notes.push('미리 준 재산 때문에 빼 주는 한도가 줄어드는 것, 미성년·65세 이상·장애인 몫으로 더 빼 주는 돈, 배우자에게 10년 안에 준 재산은 계산에 넣지 않았어요.');
  if(a.i_prior>0)R.checks.push('사전증여가 있을 때 상속공제 한도가 얼마나 줄어드는지');
  if(a.i_sp==='y')R.checks.push('배우자 상속분을 신고기한 다음날부터 9개월 안에 실제로 나눠 등기해야 배우자공제가 인정되는지');
  return R};
-const ptax=(b,sp)=>sp?(b<=6e7?b*.0005:b<=15e7?3e4+(b-6e7)*.001:b<=3e8?12e4+(b-15e7)*.002:42e4+(b-3e8)*.0035):(b<=6e7?b*.001:b<=15e7?6e4+(b-6e7)*.0015:b<=3e8?195e3+(b-15e7)*.0025:57e4+(b-3e8)*.004);
-const JB2=[[3e8,.005],[6e8,.007],[12e8,.01],[25e8,.013],[50e8,.015],[94e8,.02],[Infinity,.027]],JB3=[[3e8,.005],[6e8,.007],[12e8,.01],[25e8,.02],[50e8,.03],[94e8,.04],[Infinity,.05]],JB2_27=[[3e8,.005],[6e8,.007],[12e8,.013],[25e8,.015],[50e8,.02],[94e8,.027],[Infinity,.035]],JB3_27=[[3e8,.005],[6e8,.007],[12e8,.013],[25e8,.02],[50e8,.03],[94e8,.04],[Infinity,.05]];
+const ptax=(x,sp)=>{const[,r,lo,b]=(sp?H.pt.low:H.pt.rate).find(([u])=>x<=u);return b+(x-lo)*r};
+const at=(l,k)=>{const h=l.find(([x])=>String(x)===k);return h?h[1]:0};
 const pw=(x,t)=>{let s=0,lo=0;for(const[u,r]of t){if(x<=lo)break;s+=(Math.min(x,u)-lo)*r;lo=u}return s};
 C.hold=a=>{
  const R={rows:[],risks:[],notes:[],checks:[]};const v=a.h_val,one=a.h_homes==='1',yr=+a.h_year,live=a.h_live!=='n',liv2=a.h_liv2!=='n';
  const inhx=a.h_homes==='2'&&a.h_inh!=='n';
  let pt=0;
- if(one){const sp=v<=9e8,fr=yr===2027?.6:v<=3e8?.43:v<=6e8?.44:.45;const b=v*fr;const t=ptax(b,sp&&yr===2026);
-  R.rows.push(['재산세 매기는 금액(공시가 × '+pct(fr)+(yr===2027?'':', 1주택 비율')+')',fmt(b)],['재산세'+(sp&&yr===2026?'(1주택 특례세율)':''),fmt(t)],['함께 내는 세금: 지방교육세 20% + 도시지역분 0.14%',fmt(t*.2+b*.0014)]);
-  if(yr===2027)R.notes.push('한 채만 가진 사람의 낮은 세율과 공시가에 곱하는 비율 ⟦공정시장가액비율⟧(43~45%)은 조문상 2026년분까지만이에요. 2027년은 일반 세율과 일반 비율 60%로 계산했어요(지방세법 시행령 제109조①2호 현행 조문).');
-  pt=t*1.2+b*.0014;R.notes.push('재산세 과표상한(전년 대비 5%)과 세부담 상한은 전년 금액을 몰라 반영하지 않았어요.')}
+ if(one){const lowY=yr<=H.pt.lowTo,sp=v<=H.pt.lowLine,fr=lowY?H.pt.one.find(([u])=>v<=u)[1]:H.pt.fmv;const b=v*fr;const t=ptax(b,sp&&lowY);
+  R.rows.push(['재산세 매기는 금액(공시가 × '+pct(fr)+(lowY?', 1주택 비율':'')+')',fmt(b)],['재산세'+(sp&&lowY?'(1주택 특례세율)':''),fmt(t)],['함께 내는 세금: 지방교육세 20% + 도시지역분 0.14%',fmt(t*H.pt.edu+b*H.pt.city)]);
+  if(!lowY)R.notes.push('한 채만 가진 사람의 낮은 세율과 공시가에 곱하는 비율 ⟦공정시장가액비율⟧(43~45%)은 조문상 2026년분까지만이에요. 2027년은 일반 세율과 일반 비율 60%로 계산했어요(지방세법 시행령 제109조①2호 현행 조문).');
+  pt=t*(1+H.pt.edu)+b*H.pt.city;R.notes.push('재산세 과표상한(전년 대비 5%)과 세부담 상한은 전년 금액을 몰라 반영하지 않았어요.')}
  else R.notes.push('재산세는 집마다 공시가로 따로 계산해야 해서 여기서는 합계를 내지 않아요.');
  /* 2027년~: 종부세법 제7조①(내는 사람)·제8조①(빼 주는 금액), 법률 제22153호 */
- const y7=yr===2027,lv=y7&&!one&&!inhx&&liv2?Math.min(a.h_livv||0,v):0;
- const dd=one?(y7?(live?14e8:12e8):12e8):inhx?(y7&&liv2?14e8:12e8):y7?4e8+5e8*lv/v:9e8,th=y7?(one?14e8:9e8):dd;
+ const y7=yr===2027,J=H.jt[yr],J26=H.jt[2026],J27=H.jt[2027],lv=y7&&!one&&!inhx&&liv2?Math.min(a.h_livv||0,v):0;
+ const dd=one?(y7?J27.one[live?0:1]:J26.one[0]):inhx?(y7&&liv2?J27.one[0]:J26.one[0]):y7?J27.ded[0]+J27.ded[1]*lv/v:J26.ded[0],th=y7?(one?J27.lineOne:J27.lineMany):dd;
  R.rows.push(['종부세 빼 주는 기본 금액 ⟦종부세 기본공제⟧',fmt(dd)+(y7?(one||inhx?' (2027년 개정)':' (2027년 개정: 4억 + 5억 × 사는 집 몫 '+pct(lv/v)+')'):'')+(inhx?' (상속주택 특례)':'')]);
  let jt=0;
  if(v>dd&&v>th){
   {
-   const y27=yr===2027,fv=y27?.7:.6,base=(v-dd)*fv,raw=pw(base,y27?(a.h_homes==='3'?JB3_27:JB2_27):(a.h_homes==='3'?JB3:JB2)),pc=(v-dd)*fv*(one&&!y27?.45:.6)*.004;
+   const y27=yr===2027,fv=J.fmv,base=(v-dd)*fv,raw=pw(base,a.h_homes==='3'?J.many:J.two),pc=(v-dd)*fv*(one&&!y27?J.dupOne:H.pt.fmv)*H.pt.rate[H.pt.rate.length-1][1];
    let t=Math.max(0,raw-pc);
-   R.rows.push(['종부세 매기는 금액((공시가 − 공제) × '+(y27?'70':'60')+'%) ⟦과세표준⟧',fmt(base)],['산출세액('+(a.h_homes==='3'?'3주택 이상 ':'2주택 이하 ')+'세율표)',fmt(raw)],['재산세와 겹치는 부분 빼기 ⟦재산세 공제⟧','− '+fmt(pc)]);
-   if(one){const ag={lt60:0,'60':.2,'65':.3,'70':.4}[a.h_age],hy={lt5:0,'5':.2,'10':.4,'15':.5}[a.h_yrs],ho={lt5:0,'5':.1,'10':.2,'15':.25}[a.h_yrs];
-    const per=y27?(live?Math.max(hy,ho):ho):hy,cr=Math.min(.8,ag+per);
-    if(cr>0){let cut=t*cr;if(y27&&cut>8e6){cut=8e6;R.notes.push('2027년 세액공제는 한도 800만원까지만 깎는 것으로 계산했어요. ⟦종합부동산세법 제9조⑤⟧')}R.rows.push(['나이·오래 가져서 깎는 몫 '+pct(cr)+(y27?'(최대 800만원)':'')+' ⟦고령자·장기보유 세액공제⟧','− '+fmt(cut)]);t-=cut}
-    if(y27)R.notes.push('2027년 세액공제는 가진 기간(보유) 몫과 산 기간(거주) 몫 중 큰 쪽을 써요. 직접 산다면 산 기간이 가진 기간과 같다고 보고 계산했어요.')}
+   R.rows.push(['종부세 매기는 금액((공시가 − 공제) × '+Math.round(fv*100)+'%) ⟦과세표준⟧',fmt(base)],['산출세액('+(a.h_homes==='3'?'3주택 이상 ':'2주택 이하 ')+'세율표)',fmt(raw)],['재산세와 겹치는 부분 빼기 ⟦재산세 공제⟧','− '+fmt(pc)]);
+   if(one){const ag=at(H.jt.age,a.h_age),hy=at(y27?J.live:J.hold,a.h_yrs),ho=at(J27.hold,a.h_yrs);
+    const per=y27?(live?Math.max(hy,ho):ho):hy,cr=Math.min(H.jt.max,ag+per);
+    if(cr>0){let cut=t*cr;if(y27&&cut>J.cut){cut=J.cut;R.notes.push('2027년 세액공제는 한도 800만원까지만 깎는 것으로 계산했어요. ⟦종합부동산세법 제9조⑤⟧')}R.rows.push(['나이·오래 가져서 깎는 몫 '+pct(cr)+(y27?'(최대 800만원)':'')+' ⟦고령자·장기보유 세액공제⟧','− '+fmt(cut)]);t-=cut}
+    if(y27)R.notes.push('2027년 세액공제는 가진 기간(보유) 몫과 산 기간(거주) 몫 중 큰 쪽을 써요. 직접 산다면 산 기간이 가진 기간과 같다고 보고 계산했어요.','이 기간 몫은 저절로 안 깎아 줘요. 9월 16일부터 30일 사이에 세무서에 신청해야 해요. 나이 몫은 이 신청과 상관없어요.','2028년부터는 산 기간만 보고, 깎아 주는 한도도 600만원으로 줄어요. 세율은 집 수와 상관없이 하나가 돼요. ⟦종합부동산세법 제9조⟧')}
    if(inhx)R.notes.push('상속받은 집 혜택을 받아도, 나이·오래 가진 몫으로 깎아 주는 건 원래 집 몫에만 돼요 ⟦세액공제⟧. 여기서는 깎는 몫 없이 계산했어요.');
-   R.rows.push(['종부세'+(y27?'(2027년 개정 세율)':''),fmt(t)],['함께 내는 세금: 농어촌특별세 20%',fmt(t*.2)]);jt=t*1.2;
+   R.rows.push(['종부세'+(y27?'(2027년 개정 세율)':''),fmt(t)],['함께 내는 세금: 농어촌특별세 20%',fmt(t*H.jt.farm)]);jt=t*(1+H.jt.farm);
    if(y27)R.notes.push('2027년 세율과 빼 주는 금액은 26.12.22 공포된 종합부동산세법대로예요. 공시가에 곱하는 비율은 법에서 정한 70~100% 중 가장 낮은 70%로 봤어요. 시행령에서 더 높게 정하면 세금이 늘어요.');
    R.notes.push('종부세 세부담 상한(전년 보유세의 150%)과 합산배제 임대주택은 반영하지 않았어요.');
    R.checks.push('종부세 세부담 상한·합산배제·공동명의 특례 적용 여부')}
@@ -683,16 +687,17 @@ C.rent=a=>{
  const hi1=a.r_high1!=='n',hc=a.r_high2==='?'?'2':a.r_high2;
  const mon=h==='1'?(hi1?a.r_month:0):a.r_month;
  let dm=0;
- if(h==='3'&&a.r_dep>3e8)dm=(a.r_dep-3e8)*.6*.031;
- else if(h==='2'){if(hc==='2'&&a.r_dep>12e8)dm=(a.r_dep-3e8)*.6*.031;else if(hc!=='2'&&a.r_dep>12e8)R.notes.push('기준시가 12억 원 이하 집은 보증금에 세금을 매길 때 집 수에서 빠져요(2026년 소득부터). 그래서 보증금에는 세금이 없어요.')}
+ if(h==='3'&&a.r_dep>H.rn.free)dm=(a.r_dep-H.rn.free)*H.rn.part*H.rn.rate;
+ else if(h==='2'){if(hc==='2'&&a.r_dep>H.rn.two)dm=(a.r_dep-H.rn.free)*H.rn.part*H.rn.rate;else if(hc!=='2'&&a.r_dep>H.rn.two)R.notes.push('기준시가 12억 원 이하 집은 보증금에 세금을 매길 때 집 수에서 빠져요(2026년 소득부터). 그래서 보증금에는 세금이 없어요.')}
  R.rows.push(['세금 붙는 월세',fmt(mon)],['보증금을 월세처럼 쳐 준 돈 ⟦간주임대료⟧',fmt(dm)]);
  const inc=mon+dm;
  if(inc<=0){R.main=0;R.mainLabel='월세 세금이 없을 것 같아요 ⟦임대소득세⟧';if(h==='1')R.notes.push('부부가 합쳐 한 채고 기준시가가 12억 이하면 월세에도 세금이 없어요 ⟦비과세⟧.');return R}
- if(inc>2e7){R.main=null;R.mainLabel='2천만원이 넘어 다른 소득과 합쳐 계산해요 ⟦종합과세⟧';R.notes.push('다른 소득과 합쳐 6~45%로 계산해야 해서 여기서는 세액을 내지 않아요.');R.checks.push('임대소득 종합과세 세액과 필요경비 처리');return R}
- const reg=a.r_reg==='y',ex=reg?.6:.5,bd=a.r_other==='n'?0:(reg?4e6:2e6);
- const base=Math.max(0,inc*(1-ex)-bd),tax=base*.14;
+ if(inc>H.rn.sep){R.main=null;R.mainLabel='2천만원이 넘어 다른 소득과 합쳐 계산해요 ⟦종합과세⟧';R.notes.push('다른 소득과 합쳐 6~45%로 계산해야 해서 여기서는 세액을 내지 않아요.');R.checks.push('임대소득 종합과세 세액과 필요경비 처리');return R}
+ const reg=a.r_reg==='y',ex=H.rn.cost[reg?1:0],bd=a.r_other==='n'?0:H.rn.ded[reg?1:0];
+ const base=Math.max(0,inc*(1-ex)-bd),tax=base*H.rn.tax;
  R.rows.push(['쓴 돈으로 쳐 주는 몫 '+pct(ex)+' ⟦필요경비율⟧','− '+fmt(inc*ex)],['기본으로 빼 주는 돈 ⟦기본공제⟧','− '+fmt(bd)],['세금을 매기는 금액 ⟦과세표준⟧',fmt(base)],['다른 소득과 따로 14% ⟦분리과세⟧',fmt(tax)]);
- R.main=tax*1.1;R.mainLabel='월세 세금(따로 계산을 고를 때, 지방세 포함) ⟦임대소득 분리과세⟧';
+ R.main=tax*full;R.mainLabel='월세 세금(따로 계산을 고를 때, 지방세 포함) ⟦임대소득 분리과세⟧';
+ R.notes.push((reg?'등록한 집은':'등록하면 세금은 줄지만')+' 10년 동안 팔거나 직접 살 수 없고(어기면 과태료 3,000만원까지), 세를 한 번에 5%까지만 올릴 수 있어요. 10년을 못 채우면 덜 낸 세금과 이자를 돌려내요. 아파트는 새로 10년 등록을 할 수 없어요(민간임대주택법 제2조·제43조·제67조).');
  if(reg)R.notes.push('등록 임대주택은 세액감면(단기 30%·장기 75% 등)이 더 있을 수 있는데 반영하지 않았어요.');
  R.notes.push('다른 소득과 따로 계산할지 ⟦분리과세⟧, 합쳐서 계산할지 ⟦종합과세⟧ 유리한 쪽을 고를 수 있어요.');
  return R};
@@ -710,7 +715,7 @@ C.multi=a=>{
  const same=a.m_sched==='same';
  const one=(X,left)=>{const tmp=left===2&&a.m_tmp===X;const b={...a,s_price:a['m'+X+'_price'],s_cost:a['m'+X+'_cost'],s_exp:0,s_hold:a['m'+X+'_hold'],s_live:a['m'+X+'_live'],s_homes:left>=3?'3':String(left),s_temp:tmp?'y':'n',s_tdead:'2',s_tadj:'n',s_spec:'n',s_adj_buy:a['m'+X+'_adjb'],s_adj_now:a['m'+X+'_adjs'],s_hexc:'n',s_year:a.m_year,s_gift:'n'};return sellCore(b,{cost:b.s_cost,exp:0,hold:b.s_hold})};
  const res=perms(hs).map(o=>{const rs=o.map((X,i)=>one(X,hs.length-i)),parts=rs.map(r=>r.main);let tot=parts.reduce((s,x)=>s+x,0);
-  if(same){const tx=rs.filter(r=>r.main>0);if(tx.length>1){const sumRaw=tx.reduce((s,r)=>s+r.raw,0),whole=prog(Math.max(0,sumRaw-25e5),INC);let first=true;const each=tx.reduce((s,r)=>{const b=Math.max(0,r.raw-(first?25e5:0));first=false;return s+Math.max(prog(b,INC)+r.add*b,b*r.shortR)},0);tot=Math.max(whole,each)*1.1}}
+  if(same){const tx=rs.filter(r=>r.main>0);if(tx.length>1){const sumRaw=tx.reduce((s,r)=>s+r.raw,0),whole=prog(Math.max(0,sumRaw-CG.basic),INC);let first=true;const each=tx.reduce((s,r)=>{const b=Math.max(0,r.raw-(first?CG.basic:0));first=false;return s+Math.max(prog(b,INC)+r.add*b,b*r.shortR)},0);tot=Math.max(whole,each)*full}}
   return{o,parts,tot}}).sort((x,y)=>x.tot-y.tot);
  R.orders=res;
  for(const r of res)R.rows.push([r.o.join(' → ')+'  ('+r.parts.map((v,i)=>r.o[i]+' '+fmt(v)).join(', ')+')',fmt(r.tot)]);
@@ -725,7 +730,7 @@ const TW={
  sell:[['2년 이상 살면',a=>a.s_live<2?{...a,s_live:2}:null],['옛 집을 2년 안에 팔면',a=>a.s_homes==='2'&&a.s_temp==='y'&&a.s_tdead!=='2'?{...a,s_tdead:'2'}:null],['2027년에 팔면',a=>a.s_year!=='2027'?{...a,s_year:'2027'}:null],['2028년에 팔면',a=>a.s_year!=='2028'?{...a,s_year:'2028'}:null],['2029년 이후에 팔면',a=>a.s_year!=='2029'?{...a,s_year:'2029'}:null]],
  buy:[['돈을 계좌로 보낸 기록을 남기면',a=>a.b_type==='cheap'&&a.b_paid==='n'?{...a,b_paid:'y'}:null],['옛 집을 기한 안에 팔면',a=>a.b_homes==='2'&&a.b_temp==='n'?{...a,b_temp:'y'}:null]],
  gift:[['기한 안에 신고하면',a=>a.g_file==='n'?{...a,g_file:'y'}:null],['혼인·출산 공제를 쓰면',a=>isFam(a)&&a.g_marry==='n'?{...a,g_marry:'y'}:null],['빚 없이 집만 주면',a=>a.g_asset==='house'&&a.g_debt>0?{...a,g_debt:0}:null],['받는 사람이 증여세를 직접 내면',a=>a.g_payer==='giver'?{...a,g_payer:'self'}:null]],
- loan:[['4.6% 이자를 실제로 주면',a=>(a.l_rate!=='0.046'||a.l_paid!=='y')?{...a,l_rate:'0.046',l_paid:'y'}:null],['원금을 2억 1천만원으로 줄이면',a=>a.l_amt>21e7?{...a,l_amt:21e7}:null]],
+ loan:[[pct(H.ln.rate)+' 이자를 실제로 주면',a=>(a.l_rate!==String(H.ln.rate)||a.l_paid!=='y')?{...a,l_rate:String(H.ln.rate),l_paid:'y'}:null],['원금을 2억 1천만원으로 줄이면',a=>a.l_amt>21e7?{...a,l_amt:21e7}:null]],
  multi:[['해를 나눠 한 채씩 팔면',a=>a.m_sched==='same'?{...a,m_sched:'sep'}:null],['같은 해에 모두 팔면',a=>a.m_sched==='sep'?{...a,m_sched:'same'}:null]],
  inh:[['손주 몫을 자녀가 받으면',a=>a.i_gs==='ad'||a.i_gs==='mi'?{...a,i_gs:'n'}:null],['배우자가 법정 지분만큼 받으면',a=>a.i_sp==='y'&&a.i_share==='min'?{...a,i_share:'legal'}:null],['꺼낸 돈의 쓴 곳을 모두 밝히면',a=>a.i_wdk==='y'&&['cash','re','etc','debt'].some(k=>a['i_w_'+k+'u']>0)?{...a,i_w_cashu:0,i_w_reu:0,i_w_etcu:0,i_w_debtu:0}:null]],
  hold:[['15년 이상 가지면(장기보유 세액공제 50%)',a=>a.h_homes==='1'&&a.h_year==='2026'&&a.h_yrs!=='15'?{...a,h_yrs:'15'}:null],['상속주택 특례 요건을 맞추면',a=>a.h_homes==='2'&&a.h_inh==='n'?{...a,h_inh:'y'}:null]],
