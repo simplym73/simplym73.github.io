@@ -2,9 +2,9 @@
  * 화면 글은 easy-ui.js, 셈은 지금 엔진 그대로. 여기서는 셈을 돌려 비교만 하고 아무 값도 바꾸지 않는다.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.FirstLines = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./credit.js'));
+  else root.FirstLines = factory(root.Credit);
+})(typeof self !== 'undefined' ? self : this, function (Credit) {
   'use strict';
   const WORK = { work: 1000000, workYears: 3 };           // 「퇴직 뒤 3년, 월 100만원 벌기」(세금·보험료를 뗀 돈)
   const mw = (w) => Math.round(w / 1e4);                   // 만원 단위
@@ -39,7 +39,7 @@
       if (!a.work) levers.push({ key: 'work', picks: WORK, age: dep(run(WORK).r, hz) });
     }
     const days = Math.round((new Date(Y, 11, 31) - new Date(Y, o.today.getMonth(), o.today.getDate())) / 864e5);
-    const cap = E.pick('PEN_CREDIT_CAP', `${Y}-12-31`).rows.find(r => r.name.includes('합산')).rate, better = levers.filter(l => l.age > dep(res, hz)).sort((x, y) => y.age - x.age);
+    const cap = Credit.most(E, cur.profile, Y).put, better = levers.filter(l => l.age > dep(res, hz)).sort((x, y) => y.age - x.age);
     const cashAge = s.cashShortYear && s.cashShortYear !== s.depletionYear ? s.cashShortYear - by : null;
     const dr = s.depletionYear && res.rows.find(r => r.year === s.depletionYear), tight = !retired && !!dr && dr.wage > 0;   // 월급을 받는 동안에 돈이 떨어짐: 통장에 넣으라고 권하지 않음(판 1.1)
     out.sum = { tight, age: s.depletionAge, gapYears: s.depletionAge === null ? 0 : hz - s.depletionAge, cashAge, levers: better,

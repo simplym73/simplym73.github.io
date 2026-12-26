@@ -222,21 +222,21 @@
     }
 
     // ISA 만기 돈을 연금계좌로 옮길 때(소득세법 제59조의3③④): 옮긴 돈의 10%와 300만원 중 적은 금액만큼 공제 한도가 커짐
-    //  used: 그해 이미 공제 한도에 들어간 납입액, prior: 앞서 옮겨 이미 쓴 추가 한도(2026년까지는 직전 1년, 2027년부터 직전 2년 합계)
-    function transferCredit({ used = 0, amount, prior = 0, date, lowIncome = false }) {
+    //  room: 그해 아직 남은 소득세(이보다 많이는 못 돌려받음), used: 그해 이미 공제 한도에 들어간 납입액, prior: 앞서 옮겨 이미 쓴 추가 한도(2026년까지는 직전 1년, 2027년부터 직전 2년 합계)
+    function transferCredit({ used = 0, amount, prior = 0, date, lowIncome = false, room = Infinity }) {
       const t = newTrace(), r = one('ISA_TRANSFER', date, t), caps = pick('PEN_CREDIT_CAP', date, t).rows, capAll = caps.find(x => x.name.includes('합산')).rate;
       const rate = pick('PEN_CREDIT_RATE', date).rows.find(x => x.seq === (lowIncome ? 1 : 2)); t.add(rate.id);
       const extra = Math.max(0, Math.min(Math.floor(amount * r.rate), r.hi - prior));
-      const more = Math.max(0, Math.min(used + amount, capAll + extra) - used), loc = one('LOCAL_TAX', date, t).rate;
+      const want = Math.max(0, Math.min(used + amount, capAll + extra) - used), more = room === Infinity ? want : Math.min(want, Math.floor(room / rate.rate)), loc = one('LOCAL_TAX', date, t).rate;
       return { extra, extraRate: r.rate, extraCap: r.hi, capAll, rate: rate.rate, loc, more, non: amount - more, refund: Math.floor(more * rate.rate * (1 + loc)), used: t.list() };
     }
 
-    // 지난해까지 공제 못 받은 납입액을 올해 낸 것으로 바꾸기(시행령 제118조의3): 올해 남은 공제 자리와 올해 납입 한도 안에서만
-    function carryCredit({ ps = 0, irp = 0, amount, inPs = true, date, lowIncome = false }) {
+    // 지난해까지 공제 못 받은 납입액을 올해 낸 것으로 바꾸기(시행령 제118조의3): 올해 남은 공제 자리와 올해 납입 한도, 아직 남은 소득세(tax) 안에서만
+    function carryCredit({ ps = 0, irp = 0, amount, inPs = true, date, lowIncome = false, tax = Infinity }) {
       const t = newTrace(), caps = pick('PEN_CREDIT_CAP', date, t).rows, capAll = caps.find(x => x.name.includes('합산')).rate, capPs = caps.find(x => x.name.includes('연금저축')).rate;
       const payCap = one('PEN_PAY_CAP', date, t).rate, rate = pick('PEN_CREDIT_RATE', date).rows.find(x => x.seq === (lowIncome ? 1 : 2)); t.add(rate.id);
       const usedPs = Math.min(ps, capPs), usedAll = Math.min(usedPs + irp, capAll);
-      const room = Math.max(0, Math.min(inPs ? capPs - usedPs : Infinity, capAll - usedAll, payCap - ps - irp)), moved = Math.min(amount, room), loc = one('LOCAL_TAX', date, t).rate;
+      const room = Math.max(0, Math.min(inPs ? capPs - usedPs : Infinity, capAll - usedAll, payCap - ps - irp, tax === Infinity ? Infinity : Math.floor(tax / rate.rate))), moved = Math.min(amount, room), loc = one('LOCAL_TAX', date, t).rate;
       return { capPs, capAll, payCap, usedAll, room, moved, left: amount - moved, years: room > 0 ? Math.ceil(amount / room) : null, rate: rate.rate, loc, refund: Math.floor(moved * rate.rate * (1 + loc)), used: t.list() };
     }
 

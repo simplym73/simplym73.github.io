@@ -68,6 +68,7 @@
     const bal = (prof.accounts || []).reduce((t, x) => t + (x.balance || 0), 0), days = F.sum.days, lim = F.sum.cap;
     if (retired) put('acct', bal ? 'more' : 'keep', { bal, why: bal ? 'take' : 'late' });
     else if (picks.contrib > D.contrib) onCard('acct', run(wo('contrib')), { bal, act: picks.contrib });
+    else if (lim <= 0) put('acct', 'keep', { bal, why: 'notax' });   // 올해 낼 세금이 거의 없어 돌려받을 것이 없음(판 1.7.1)
     else if (a.contrib >= lim) put('acct', 'keep', { bal, why: 'full' });
     else { const r = tight ? null : run({ ...picks, contrib: lim }); r && noWorse(r) && cost(res) - cost(r) + r.summary.refund - s.refund + basicOf(r) - basicOf(res) > 0 ? put('acct', 'save', { bal, act: lim, add: lim - a.contrib, days, from: A, to: dep(r), gain: cap(dep(r)) - cap(A) }) : put('acct', 'keep', { bal, why: 'cash' }); }
 

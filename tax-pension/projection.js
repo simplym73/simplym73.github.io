@@ -10,6 +10,7 @@
 
   const houseLib = () => typeof module === 'object' && module.exports ? require('./house-plan.js') : self.TaxPensionHouse;   // 집 세금 셈
   const basicLib = () => typeof module === 'object' && module.exports ? require('./basic.js') : self.TaxPensionBasic;   // 기초연금
+  const creditLib = () => typeof module === 'object' && module.exports ? require('./credit.js') : self.Credit;   // 그해 돌려받을 수 있는 세금의 끝
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const yearOf = (d) => Number(String(d).slice(0, 4));
   // 해마다 표 「숫자 근거」 팝업용 글(그해 숫자로 만든다. 사람 숫자는 코드에 적지 않음)
@@ -40,7 +41,7 @@
       person: '세금을 셈할 때 나 한 사람 몫(150만원)만 빼 줘요. 가족 몫은 안 넣었어요',
       fin: '모아 둔 돈이 불어난 몫은 모두 이자·배당이에요. 한 해 2천만원을 넘을 때 더 내는 세금은 표시만 해요',
       spread: '연금통장은 해마다 비슷하게 나눠 꺼내요',
-      credit: '돌려받을 만큼 세금을 이미 냈다고 봐요. 낸 세금보다 많이 돌려받을 수는 없어요',
+      credit: '낸 세금보다 많이 돌려받을 수는 없어요. 낸 세금은 월급으로 어림했고, 카드나 병원비 같은 다른 공제는 안 넣었어요',
       contrib: '연금통장에는 계획대로 해마다 넣어요',
       sev: '퇴직금은 적힌 금액이나 지금 월급으로 어림한 값이고, 실제로는 그만둘 때 월급으로 정해져요',
       big: '큰돈은 적어 둔 해에 적어 둔 금액 그대로 나가요. 물가만큼 올리지 않아요',
@@ -153,21 +154,22 @@
     const contribOf = (c, y) => !c || y < c.from || y > c.to ? 0 : (c.byYear && c.byYear[y] != null) ? c.byYear[y] : c.annual;
     const paidOf = (c, y) => c && c.paid && c.paid.year === y ? c.paid.amount : 0;   // 잔액 기준일까지 이미 넣은 돈
     const refundOf = (y) => {
-      const d = `${y}-12-31`, parts = []; let refund = 0, creditedUsed = 0, used = [];
+      const C = creditLib(), d = `${y}-12-31`, parts = [], ok = {}, owe = C.room(E, p, y); let refund = 0, creditedUsed = 0, used = [], left = owe;   // left: 그해 아직 남은 소득세(이보다 많이는 못 돌려받음)
       for (const a of [...accounts].sort((x, z) => (x.id === 'irp') - (z.id === 'irp'))) {
         const amt = Math.max(contribOf(a.contrib, y), paidOf(a.contrib, y));
         if (!amt) continue;
         const caps = E.pick('PEN_CREDIT_CAP', d).rows, capAll = caps.find(r => r.name.includes('합산')).rate;
         const cap = a.id === 'irp' ? capAll - creditedUsed : Math.min(caps.find(r => r.name.includes('연금저축')).rate, capAll - creditedUsed);
-        creditedUsed += Math.min(amt, cap);
+        const want = Math.min(amt, cap); creditedUsed += want;
         const rate = E.pick('PEN_CREDIT_RATE', d).rows.find(r => r.seq === (p.lowIncome ? 1 : 2)).rate, loc = E.pick('LOCAL_TAX', d).rows[0].rate;
-        refund += Math.floor(Math.min(amt, cap) * rate * (1 + loc));
-        parts.push(`${y}년 넣은 ${won(amt)} 중 공제 한도 ${won(cap)}까지 × ${pct(rate)} × (1 + 지방소득세 ${pct(loc)})`);
+        const can = ok[a.id] = C.usable(left, want, rate); if (left !== Infinity) left = Math.max(0, left - Math.floor(can * rate));
+        refund += Math.floor(can * rate * (1 + loc));
+        parts.push(`${y}년 넣은 ${won(amt)} 중 공제 한도 ${won(cap)}까지` + (can < want ? `지만, 그해 낼 소득세가 ${won(owe)}쯤이라 ${won(can)}만` : '') + ` × ${pct(rate)} × (1 + 지방소득세 ${pct(loc)})`);
         used = used.concat(E.pick('PEN_CREDIT_CAP', d).rows, E.pick('PEN_CREDIT_RATE', d).rows);
       }
-      return { refund, creditedUsed, parts, used };
+      return { refund, creditedUsed, parts, used, ok, left };
     };
-    const refundWhy = (r) => ({ title: '세액공제 돌려받음', rule: lawsOf(r.used), assume: asm('contrib', 'credit', 'law'), formula: r.parts.join('\n') + `\n다음 해에 ${won(r.refund)} 돌려받아요`, source: basisSrc(r.used) });
+    const refundWhy = (r) => ({ title: '세액공제 돌려받음', rule: lawsOf(r.used) + '\n' + creditLib().LAW, assume: asm('contrib', 'credit', 'law'), formula: r.parts.join('\n') + `\n다음 해에 ${won(r.refund)} 돌려받아요`, source: basisSrc(r.used) });
     let refundNext = 0, refundWhyNext = null;
     // 잔액이 2월 전 값이면 지난해 넣은 돈의 환급은 아직 안 들어온 것으로 봄
     if (p.asOf && p.asOf < `${startYear}-03-01`) { const r = refundOf(startYear - 1); if (r.refund) { refundNext = r.refund; refundWhyNext = refundWhy(r); } }
@@ -226,12 +228,13 @@
       for (const a of [...accounts].sort((x, y) => (x.id === 'irp') - (y.id === 'irp'))) {
         const plan = contribOf(a.contrib, year), paid = part ? Math.min(plan, paidOf(a.contrib, year)) : 0, amt = plan - paid;
         if (!amt) continue;
-        a.balance += amt; a.credited += amt; row.contrib += amt;
+        const non = Math.min(amt, Math.max(0, Math.max(plan, paidOf(a.contrib, year)) - (rf.ok[a.id] || 0)));   // 세금을 못 돌려받은 몫은 나중에 꺼낼 때도 세금이 없음(제61조③)
+        a.balance += amt; a.credited += amt - non; a.nonCredited += non; row.contrib += amt;
         contribParts.push(`${a.name || a.id} ` + (paid ? `${year}년 계획 ${won(plan)} − 이미 넣은 ${won(paid)} = ` : '') + won(amt));
       }
       // ISA 만기 돈 옮기기(꺼내기 탭 비교에서만 켜짐): 공제받는 몫은 세액공제 받은 돈, 나머지는 세액공제 안 받은 원금으로 쌓임
       if (p.transfer && p.transfer.year === year) {
-        const a = accounts.find(x => x.id === p.transfer.id) || accounts[0], tr = E.transferCredit({ used: creditedUsed, amount: p.transfer.amount, prior: p.transfer.prior || 0, date, lowIncome: p.lowIncome });
+        const a = accounts.find(x => x.id === p.transfer.id) || accounts[0], tr = E.transferCredit({ used: creditedUsed, amount: p.transfer.amount, prior: p.transfer.prior || 0, date, lowIncome: p.lowIncome, room: rf.left });
         if (a) { a.balance += p.transfer.amount; a.credited += tr.more; a.nonCredited += tr.non; row.contrib += p.transfer.amount; refundNext += tr.refund; row.transfer = tr;
           contribParts.push(`ISA에서 ${a.name || a.id}로 옮김 ${won(p.transfer.amount)}`);
           refundParts.push(`ISA에서 옮긴 ${won(p.transfer.amount)} 중 ${won(tr.more)} × ${pct(tr.rate)} × (1 + 지방소득세 ${pct(tr.loc)})`); refundUsed = refundUsed.concat(tr.used); }
