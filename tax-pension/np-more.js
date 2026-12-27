@@ -16,7 +16,8 @@
   function plan(E, p, { who, nowYear, back = 0 }) {
     const infl = (p.assume && p.assume.inflation) || 0, real = (p.np && p.np.realGrow) || 0, date = `${nowYear}-12-31`; let from, to, start, extra = 0;
     if (who === 'me') {
-      const by = yearOf(p.birth); if (p.npName || !p.np || !(p.np.monthlyAtStart > 0) || p.np.forceStart) return { ok: false, why: 'none' };
+      const by = yearOf(p.birth); if (p.np && p.np.short && !p.npName && !(p.np.monthlyAtStart > 0) && !p.np.forceStart) return fill(E, p, by, nowYear);
+      if (p.npName || !p.np || !(p.np.monthlyAtStart > 0) || p.np.forceStart) return { ok: false, why: 'none' };
       const s0 = by + E.npStartAge(by, `${Math.max(by + 60, 2008)}-01-01`).age + Math.round(((p.np.deferMonths || 0) - (p.np.earlyMonths || 0)) / 12);
       start = s0; from = Math.max(by + END, nowYear + 1); to = Math.min(by + LAST, s0); back = 0; if (to <= from) return { ok: false, why: 'late' };
     } else {
@@ -35,10 +36,21 @@
     return { ok: true, who, from, to, start, years, back, extra, base: b0, month: Math.round(b0 * rate(from)), add: s.loss, perMonth: s.perMonth, aValue: s.aValue, mult: s.mult, step: s.add, pays, total: pays.reduce((t, x) => t + x.amount, 0),
       now: pays.reduce((t, x) => t + x.amount / Math.pow(1 + infl, x.year - nowYear), 0) };
   }
+  // 10년을 못 채우는 사람: 그만둔 다음 해부터(60세가 지나 일하면 60세부터) 모자란 햇수를 채울 때까지, 늦어도 65세가 되기 전까지 냄(제10조·제13조)
+  function fill(E, p, by, nowYear) {
+    const { years, pay, till, ahead } = p.np.short, infl = (p.assume && p.assume.inflation) || 0, real = p.np.realGrow || 0, date = `${nowYear}-12-31`, R = yearOf(p.retire.final.date), lim = (y) => Math.min(y, by + END - 1), y0 = Math.max(0, years - Math.max(0, lim(till) - lim(R)) * ahead);
+    const need = Math.ceil(MIN - y0 - 1e-9), from = Math.max(nowYear + 1, Math.min(R + 1, by + END)), to = from + need, refund = by + END > nowYear ? { year: by + END, amount: Math.round(y0 * 12 * pay * E.pick('NP_CONTRIB', date).rows[0].rate / 1e5) * 1e5 } : null;
+    if (to > by + LAST) return { ok: false, why: 'lack', need, room: Math.max(0, by + LAST - from), have: y0 };
+    const b0 = N.n('NP_VOL_BASE'), grow = (y) => Math.pow((1 + infl) * (1 + real), y - nowYear), rate = (y) => E.pick('NP_CONTRIB', `${y}-12-31`).rows[0].rate, all = y0 + need, std = by + E.npStartAge(by, `${Math.max(by + 60, 2008)}-01-01`).age, start = Math.max(std, to);
+    const s = E.npShortfall({ months: Math.round(all * 12), fullPay: (y0 * pay + need * b0) / all, date }), pays = [];
+    for (let y = from; y < to; y++) pays.push({ year: y, amount: Math.round(b0 * grow(y) * rate(y) * 12) });
+    return { ok: true, who: 'me', fill: true, from, to, start, late: start > std, years: need, have: y0, all, back: 0, extra: 0, base: b0, month: Math.round(b0 * rate(from)), add: s.loss, perMonth: s.perMonth, aValue: s.aValue, mult: s.mult, step: s.add, pays, total: pays.reduce((t, x) => t + x.amount, 0), refund,
+      now: pays.reduce((t, x) => t + x.amount / Math.pow(1 + infl, x.year - nowYear), 0) };
+  }
   // 셈에 넣기: 연금을 늘리고, 내는 돈은 그해 큰돈으로 뺌
   function put(p, x, nowYear) {
     const infl = (p.assume && p.assume.inflation) || 0, real = (p.np && p.np.realGrow) || 0, k = (o, ref) => o.baseYear ? Math.pow(1 + infl, o.baseYear - nowYear) : Math.pow((1 + infl) * (1 + real), ref - nowYear);
-    if (x.who === 'me') { p.np.monthlyAtStart = Math.round(p.np.monthlyAtStart + x.add * k(p.np, x.start)); if (p.np.years) p.np.years += x.years; p.np.more = x; }
+    if (x.who === 'me') { p.np.monthlyAtStart = Math.round(p.np.monthlyAtStart + x.add * k(p.np, x.start)); if (x.fill) { p.np.years = Math.round(x.all); if (x.late) p.np.forceStart = x.start; } else if (p.np.years) p.np.years += x.years; p.np.more = x; }
     else if (p.spouseNp) p.spouseNp = { ...p.spouseNp, monthly: Math.round(p.spouseNp.monthly + x.add * k(p.spouseNp, x.start)), ...(p.spouseNp.years ? { years: p.spouseNp.years + x.years } : {}), more: x };
     else p.spouseNp = { startYear: x.start, startMonth: 1, monthly: x.add, baseYear: nowYear, years: x.years, more: x };
     p.big = [...(p.big || []), ...x.pays.map(q => ({ year: q.year, amount: q.amount, name: x.who === 'me' ? '국민연금 더 내는 돈' : '배우자 국민연금 내는 돈', auto: true }))];

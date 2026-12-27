@@ -124,6 +124,9 @@
         else put('np', 'keep', { ...v, why: 'gov', could: mx });
       }
     }
+    else if (!will && a.npState === 'none' && (prof.np.short || picks.npKeep && prof.np.more && prof.np.more.fill)) {   // 10년을 못 채운 사람: 몇 년 더 내면 되는지
+      const x = prof.np.more ? null : NM.plan(E, prof, { who: 'me', nowYear: Y }); put('np', 'more', { why: x && !x.ok ? 'lack' : 'short', have: x ? x.have : prof.np.more.have, need: x ? x.need : prof.np.more.years });
+    }
     else if (!will) put('np', a.npState === 'now' && prof.np.monthlyAtStart > 0 ? 'keep' : 'more', { why: a.npState === 'now' ? 'now' : 'none' });
     else {
       let e = 0; while (e < 5 && !N.earlyBlock(base, f, a, -(e + 1))) e++;
@@ -141,14 +144,18 @@
     // 국민연금 더 내기: 소득 없는 배우자가 들기, 60세 뒤에도 내기. 돈이 더 오래 갈 때만 권하고, 나머지는 카드 안에서 견줘 줌
     { const M = [], ing = [], infl = (prof.assume && prof.assume.inflation) || 0;
       for (const [who, key] of [['sp', 'npSp'], ['me', 'npKeep']]) {
-        if (picks[key]) { const x = who === 'me' ? prof.np.more : prof.spouseNp && prof.spouseNp.more; if (x) ing.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start }); continue; }
-        if (who === 'me' && a.npState !== 'will') continue;
+        if (picks[key]) { const x = who === 'me' ? prof.np.more : prof.spouseNp && prof.spouseNp.more; if (x) ing.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start, fill: !!x.fill, from: x.from - F.by, get: x.start - F.by }); continue; }
+        if (who === 'me' && a.npState !== 'will' && !(prof.np.short && a.npState === 'none')) continue;
         const x = NM.plan(E, prof, { who, nowYear: Y }); if (!x.ok) continue;
-        const r = run({ ...picks, [key]: true }); M.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start, extra: x.extra, dep: dep(r), ok: noWorse(r) });
+        const r = run({ ...picks, [key]: true }); let lump = null;
+        if (x.fill && x.refund) {   // 안 내면 60세에 돌려받을 돈(반환일시금)까지 더한 계획보다도 오래 갈 때만 권함
+          const c = N.apply(base, picks, E, Y), h0 = HP.apply(c.profile, tries, Y).profile, h = { ...h0, big: [...(h0.big || []), { year: x.refund.year, amount: -x.refund.amount, name: '한 번에 돌려받는 돈', auto: true }] }; lump = { won: x.refund.amount, dep: dep(P.run(E, h, { quiet: true })) };
+        }
+        M.push({ who, key, month: x.month, add: x.add, years: x.years, total: x.now, start: x.start, extra: x.extra, dep: dep(r), ok: noWorse(r) && !(lump && dep(r) <= lump.dep), ...(x.fill ? { fill: true, have: x.have, from: x.from - F.by, get: x.start - F.by, lump } : {}) });
       }
       const top = M.filter(x => x.ok && x.dep > A && !(x.who === 'sp' && a.spouse !== 'dep')).sort((x, y) => y.dep - x.dep)[0];
       if (ing.length && C.np.st !== 'on') onCard('np', run(wo('npSp', 'npKeep', 'npBack')), (({ start, ref, month, opt, flip, rows, why }) => ({ start, ref, month, opt, flip, rows, why, ing }))(C.np));
-      else if (top && C.np.why !== 'gov' && (C.np.st === 'keep' || C.np.st === 'long' && top.dep > C.np.to)) put('np', 'long', { ...C.np, st: 'long', act: undefined, n: undefined, more: top, from: A, to: top.dep, gain: cap(top.dep) - cap(A), pick: { [top.key]: true } });
+      else if (top && C.np.why !== 'gov' && (C.np.st === 'keep' || C.np.why === 'short' || C.np.st === 'long' && top.dep > C.np.to)) put('np', 'long', { ...C.np, st: 'long', act: undefined, n: undefined, more: top, from: A, to: top.dep, gain: cap(top.dep) - cap(A), pick: { [top.key]: true } });
       if (M.length) C.np.moreOpt = M; if (ing.length) C.np.ing = ing;
       // 한 사람이 먼저 떠난 뒤: 내가, 배우자가 먼저인 두 경우
       if (a.spouse !== 'none' && a.alone === 'no' && Y - F.by < a.aloneAge) C.np.alone = ['me', 'sp'].map(who => { const r = run({ ...picks, alone: who }), z = r.rows.find(q => q.age === a.aloneAge + 1), k = z ? Math.pow(1 + infl, z.year - Y) * 12e4 : 1;

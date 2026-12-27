@@ -45,8 +45,8 @@ const PickUI = (() => {
     return '<h3>모아 둔 돈 가운데 ISA에 든 돈</h3>' + slide('isa', 'ISA 잔액', Math.min(a.isa, top), 0, top, 1000000, FMT.isa) + `<p class="small">만기가 되면 ${NUM.T.isaDays}일 안에 연금통장으로 옮겨서 세금을 더 돌려받을 수 있어요. 넣으면 「연금」에서 얼마인지 볼 수 있어요.</p>`; };
   // 국민연금 더 내기: 60세 뒤에도, 소득 없는 배우자도. 처음 차례에는 안 물음
   const npMore = (a, f) => { if (S.mode === 'wizard' || !S.cur) return ''; const p = S.cur.profile, me = p.np && p.np.more, sp = p.spouseNp && p.spouseNp.more, tell = (x) => `월 ${mw(x.month)}원부터 ${x.years}년 내고, 평생 월 ${mw(x.add)}원을 더 받아요(지금 돈).`;
-    const canMe = a.npState === 'will' && f.npBase + a.npShift - f.by > 60, canSp = a.spouse === 'dep' || a.spouse === 'regional'; if (!canMe && !canSp) return '';
-    return '<h3>더 내서 더 받을까요?</h3>' + (canMe ? tog('npKeep', '60세가 지나도 계속 내요', a, { sub: me ? tell(me) : '연금을 받기 전까지, 65세 전까지 낼 수 있어요' }) : '')
+    const fill = a.npState === 'none' && S.base.np && S.base.np.short, canMe = fill || a.npState === 'will' && f.npBase + a.npShift - f.by > 60, canSp = a.spouse === 'dep' || a.spouse === 'regional'; if (!canMe && !canSp) return '';
+    return '<h3>더 내서 더 받을까요?</h3>' + (canMe ? tog('npKeep', fill ? '더 내서 10년을 채워요' : '60세가 지나도 계속 내요', a, { sub: me ? fill ? tell(me).replace('을 더 받아요', '을 받아요') : tell(me) : fill ? '10년을 채워야 다달이 받아요. 65세가 되기 전까지 낼 수 있어요' : '연금을 받기 전까지, 65세 전까지 낼 수 있어요' }) : '')
       + (canSp ? tog('npSp', '배우자도 국민연금을 내요', a, { sub: sp ? tell(sp) : '소득이 없어도 60세 전이면 들 수 있어요' }) + (a.npSp ? `<div class="pk-in"><h3>배우자가 예전에 못 낸 기간도 한꺼번에</h3>${seg('npBack', a, [[0, '안 내요'], [3, '3년'], [5, '5년'], [9, '9년']])}<p class="small">예전에 한 번이라도 낸 적이 있고, 그 뒤로 쉰 기간만 돼요. 10년 미만까지 낼 수 있어요.</p></div>` : '') : '')
       + '<p class="small">내는 돈은 가장 적은 기준으로 셈했어요. 배우자 나이를 모르면 나와 같은 나이로 봐요.</p>'; };
   // 주택연금: 받을지, 몇 살부터 받을지
@@ -81,7 +81,7 @@ const PickUI = (() => {
     np: (a, f, D) => { const s = a.npShift, y = f.npBase + s, B = S.base;
       const min = (() => { let k = 0; while (k > -5 && !S.N.earlyBlock(B, f, a, k - 1)) k--; return k; })();
       const why = min > -5 ? S.N.earlyBlock(B, f, a, min - 1) : '';
-      return { t: '국민연금은 언제부터 받을까요?', short: (a.npState === 'none' ? '없음' : a.npState === 'now' ? '받는 중' : s === 0 ? `${y - f.by}세부터` : `${y - f.by}세부터 (${Math.abs(s)}년 ${s < 0 ? '일찍' : '늦게'})`) + (a.npSp ? ' · 배우자도 내기' : '') + (a.npKeep ? ' · 60세 뒤에도 내기' : ''),
+      return { t: '국민연금은 언제부터 받을까요?', short: (a.npState === 'none' ? a.npKeep && S.base.np && S.base.np.short ? '더 내서 10년 채우기' : '없음' : a.npState === 'now' ? '받는 중' : s === 0 ? `${y - f.by}세부터` : `${y - f.by}세부터 (${Math.abs(s)}년 ${s < 0 ? '일찍' : '늦게'})`) + (a.npSp ? ' · 배우자도 내기' : '') + (a.npKeep && a.npState !== 'none' ? ' · 60세 뒤에도 내기' : ''),
         b: (a.npState === 'will' ? `<div class="pk-big num">${y}년 <small>${y - f.by}세부터</small></div>` + step('npShift', '받기 시작', s === 0 ? '제때' : `${Math.abs(s)}년 ${s < 0 ? '일찍' : '늦게'}`, s, min, 5)
             + `<p class="small">${s < 0 ? `다달이 ${-s * NUM.T.npEarly}% 줄어요.` : s > 0 ? `다달이 ${(s * NUM.T.npDefer).toFixed(1)}% 늘어요.` : `1년 일찍마다 ${NUM.T.npEarly}% 줄고, 1년 늦게마다 ${NUM.T.npDefer}% 늘어요.`}</p>` + (why ? `<p class="note warn">${-min + 1}년 일찍은 ${h(why)}</p>` : '') : '')
           + (a.npState !== 'none' && B.src === 'sheet' ? `<h3>적어 둔 금액은 어느 때 돈인가요?</h3>` + seg('npMoney', a, [['start', '처음 받는 해 금액'], ['now', '지금 돈']]) + '<p class="small">공단 앱에서 그 금액 옆에 「현재가치」라고 적혀 있으면 지금 돈이에요. 아직 확인 전이라 적게 받는 쪽으로 봤어요.</p>' : '')

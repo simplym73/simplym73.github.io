@@ -274,8 +274,8 @@
     if (a.kidHi) p.kidHealth = { from: f.by + a.kidAge };
 
     // 국민연금 더 내기(np-more.js): 못 하는 까닭이 있으면 안 넣고 알려 줌
-    for (const [on, who] of [[a.npKeep && a.npState === 'will', 'me'], [a.npSp, 'sp']]) if (on) { const x = NM.plan(E, p, { who, nowYear, back: who === 'sp' ? a.npBack : 0 }); if (x.ok) NM.put(p, x, nowYear);
-      else notes.push({ q: 'np', text: x.why === 'short' ? `배우자가 65세까지 내도 10년을 못 채워서 연금을 못 받아요. 빈 기간을 한꺼번에 내면 될 수도 있어요.` : who === 'me' ? '60세 뒤에 더 낼 기간이 없어서 안 넣었어요.' : '배우자가 더 낼 기간이 없어서 안 넣었어요.' }); }
+    for (const [on, who] of [[a.npKeep && (a.npState === 'will' || a.npState === 'none' && !!p.np.short), 'me'], [a.npSp, 'sp']]) if (on) { const x = NM.plan(E, p, { who, nowYear, back: who === 'sp' ? a.npBack : 0 }); if (x.ok) NM.put(p, x, nowYear);
+      else notes.push({ q: 'np', text: x.why === 'short' ? `배우자가 65세까지 내도 10년을 못 채워서 연금을 못 받아요. 빈 기간을 한꺼번에 내면 될 수도 있어요.` : x.why === 'lack' ? '65세가 되기 전까지 내도 10년을 못 채워서 안 넣었어요.' : who === 'me' ? '60세 뒤에 더 낼 기간이 없어서 안 넣었어요.' : '배우자가 더 낼 기간이 없어서 안 넣었어요.' }); }
     // 한 사람이 먼저 떠난 뒤(projection.js)
     if (a.alone !== 'no' && p.spouse !== 'none' && f.by + a.aloneAge > nowYear) p.alone = { year: f.by + a.aloneAge, who: a.alone, living: a.aloneLiv / 100 };
 

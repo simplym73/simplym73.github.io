@@ -260,8 +260,8 @@ footer{padding:12px max(4vw,20px) 44px;color:var(--mute2);font-size:13px;max-wid
 <div class="bar" id="bar"><span id="bartx">결과</span><a href="#res">결과 보기</a></div>
 <footer>참고: 세무 강의. 공식 근거: 소득세법, 상속세 및 증여세법, 지방세법, 종합부동산세법, 국세청 안내, 국회 의안정보(통과 개정안 원문), 국토교통부 규제지역 발표. 이 페이지는 입력값을 어디에도 보내지 않아요.</footer>
 
-<script src="numbers.js?v=20261227a"></script>
-<script src="numbers-read.js?v=20261227a"></script>
+<script src="numbers.js?v=20261227b"></script>
+<script src="numbers-read.js?v=20261227b"></script>
 <script>
 {
 const D=typeof document!=='undefined';
@@ -486,6 +486,20 @@ fin:{l:'소득세법 제14조·제64조의4',k:'—'},
 multi:{l:'소득세법 제89조·제95조·제104조, 시행령 제154조·제167조의10',k:L71+' 양도세 사례'}};
 
 const BLINKS={sell:[['소득세법','제89조'],['소득세법','제95조'],['소득세법','제97조의2'],['소득세법','제104조'],['소득세법 시행령','제155조'],['소득세법 시행령','제167조의10']],buy:[['지방세법','제7조'],['지방세법','제10조의2'],['지방세법','제11조'],['지방세법','제13조의2']],gift:[['상속세 및 증여세법','제47조'],['상속세 및 증여세법','제53조'],['상속세 및 증여세법','제53조의2'],['상속세 및 증여세법','제57조'],['상속세 및 증여세법','제69조'],['소득세법','제88조']],loan:[['상속세 및 증여세법','제41조의4'],['상속세 및 증여세법 시행령','제31조의4'],['소득세법','제129조']],inh:[['상속세 및 증여세법','제13조'],['상속세 및 증여세법','제14조'],['상속세 및 증여세법','제15조'],['상속세 및 증여세법','제18조'],['상속세 및 증여세법','제19조'],['상속세 및 증여세법','제20조'],['상속세 및 증여세법','제21조'],['상속세 및 증여세법','제22조'],['상속세 및 증여세법','제23조'],['상속세 및 증여세법','제23조의2']],hold:[['지방세법','제111조'],['지방세법','제111조의2'],['지방세법 시행령','제109조'],['종합부동산세법','제7조'],['종합부동산세법','제8조'],['종합부동산세법','제9조'],['종합부동산세법 시행령','제4조의2'],['종합부동산세법 시행령','제4조의3']],rent:[['소득세법','제12조'],['소득세법','제25조'],['소득세법','제64조의2']],fin:[['소득세법','제14조'],['소득세법','제64조의4']],multi:[['소득세법','제89조'],['소득세법','제95조'],['소득세법','제104조'],['소득세법 시행령','제154조'],['소득세법 시행령','제167조의10']]};
+/* 접어 두는 안내(26.12.27): 셈은 안 함. [언제·어떤 집, 할 일] */
+const MORE={inh:{t:'상속이 생기면 날짜 순서대로 할 일',l:'민법 제1019조·제1026조, 지방세법 제7조⑬·제15조①·제20조, 상증법 제4조③·제19조·제67조, 국민연금법 제115조. 안심상속은 하남시 누리집, 주택연금은 한국주택금융공사 누리집(26.12.27 확인)',x:[
+['바로','주민센터에서 사망신고를 할 때 「안심상속 원스톱서비스」를 함께 신청해요. 예금, 빚, 땅, 세금, 연금을 한 번에 찾아 줘요. 늦어도 떠난 달의 끝에서 1년 안에 해요.'],
+['3개월 안','받을 재산보다 빚이 많으면 가정법원에 상속 포기나 한정승인(받은 재산만큼만 빚 갚기)을 신청해요. 그냥 지나면 빚까지 이어받아요. 그 전에 돌아가신 분의 재산을 팔거나 처분하면 포기를 못 할 수 있어요. 빚이 많은 것을 나중에야 알았으면 안 날부터 3개월 안에 한정승인을 신청할 수 있어요.'],
+['6개월 안','떠난 달의 끝에서 6개월이에요. 누가 무엇을 가질지 정해 이름을 바꾸고, 취득세와 상속세를 신고해요. 이름을 바꾼 뒤에 다시 나누면 서로 준 것으로 봐서 세금이 또 나와요. 이 6개월 안에 다시 나누고 이름까지 바꾸면 괜찮아요.'],
+['집을 받을 사람','집이 없던 가족이 물려받아 한 채가 되면 취득세가 2%포인트 낮아요. 이름을 바꾸기 전에 정해요.'],
+['배우자 몫','배우자가 받은 만큼(5억~30억원) 상속세에서 빼는 것은, 신고 기한이 지나고 9개월 안에 배우자 이름으로 바꾼 재산만 돼요.'],
+['연금','주택연금은 6개월 안에 배우자가 이어받는 절차를 끝내요. 국민연금의 유족연금은 5년 안에 신청해요.']]},
+sell:{t:'이런 집이면 팔기 전에 먼저 확인',l:'소득세법 제88조·제89조①4호, 시행령 제154조⑤⑧·제155조②·제155조의3, 도시 및 주거환경정비법 제39조②',x:[
+['재건축·재개발하는 집','「관리처분」 허가가 난 날부터는 집이 아니라 새 아파트를 받을 권리를 파는 것으로 봐요. 그날에 세금 없는 집의 조건을 채웠고 다른 집이나 분양권이 없으면 권리도 12억원까지 세금이 없어요. 투기과열지구의 재건축은 조합이 세워진 뒤에 산 사람이 새 아파트를 못 받는 것이 보통이라 팔기 어려워져요. 조합이 세워지기 전에 물어봐요.'],
+['전세를 5% 안으로 올려 다시 준 집','26년 12월 31일까지 그렇게 계약하고 2년 넘게 세를 줬으면(상생임대), 안 살았어도 살아야 하는 조건을 안 따져요. 앞의 세입자도 1년 6개월 넘게 살았어야 해요. 그 임대가 끝나고 1년 안, 늦어도 29년 12월 31일까지 팔아요(26년에 이미 끝났으면 27년 12월 31일까지). 27년부터 맺는 계약은 안 돼요.'],
+['함께 살던 부모님께 물려받은 집','함께 산 기간과 가진 기간을 이어서 세요. 대신 내 집이 따로 있으면 두 채로 보는 것이 보통이에요. 부모님을 모시려고 집을 합친 때는 달라요.'],
+['빈집','서류보다 실제로 살 수 있게 쓰는 건물인지로 봐요. 못 쓰는 집이면 집 수에서 빠질 수도 있어요. 헐거나 고치기 전에 사진과 전기·수도 기록을 남기고 물어봐요.'],
+['가게나 사무실을 집으로 바꾼 건물','가진 기간은 집으로 쓰기 시작한 날부터 다시 세요. 오피스텔도 살면서 쓰면 집으로 쳐요.']]}};
 /* ---------- 세목별 계산 ---------- */
 const C={};
 function sellCore(a,o){
@@ -817,6 +831,9 @@ const plain=s=>String(s).replace(/\s*⟦(.+?)⟧/g,'($1)');
 const esc=s=>esc0(s).replace(/\s*⟦(.+?)⟧/g,' <small class="tm">$1</small>');
 const escA=s=>esc0(plain(s));
 const op=id=>S.open.has(id)?' open':'';
+const moreBox=sid=>{const M=MORE[sid];return M?`<details class="fold" id="rm-${sid}"${op('rm-'+sid)}><summary>${esc(M.t)}</summary><div class="fb">${M.x.map(([a,b])=>`<p class="note"><b>${esc(a)}</b><br>${esc(b)}</p>`).join('')}<p class="note">집마다 달라요. 정하기 전에 세무사나 국세청(126)에 확인해요.<br>근거: ${esc(M.l)}</p></div></details>`:''};
+/* 상생임대 한 줄: 조정대상지역에서 샀고 2년을 안 산 사람에게만 */
+const lease=a=>+a.s_live<2&&['y','?'].includes(a.s_adj_buy)&&a.s_homes!=='3'?`<p class="note"><b>안 살았어도 되는 길이 하나 있어요.</b> 26년 12월 31일까지 전세를 5% 안으로만 올려 다시 계약한 집이면, 아래 「이런 집이면 팔기 전에 먼저 확인」을 봐요.</p>`:'';
 const sty=sid=>`style="--c:${SM[sid][4]};--a:${SM[sid][5]}"`;
 function dispVal(q){const v=S.a[q.id];if(S.blank.has(q.id))return'아직 안 넣음';if(PQ[q.id])return fmt(v);return q.type==='money'?fmt(v):q.type==='num'?(v+q.unit):optL(q,v)}
 function rSits(){$('sits').innerHTML=SITS.map(([id,n,t,e,c,ac])=>`<button class="sit" type="button" data-s="${id}" aria-pressed="${S.on.has(id)}" style="--c:${c};--a:${ac}"><span class="emo" aria-hidden="true">${e}</span><b>${n}</b><small>${t}</small></button>`).join('');$('tbs').innerHTML=SITS.map(([id,n,t,e,c,ac,sh])=>`<button class="mini" type="button" data-s="${id}" aria-pressed="${S.on.has(id)}" style="--a:${ac}" title="${n}"><span class="me" aria-hidden="true">${e}</span>${sh}</button>`).join('')}
@@ -859,6 +876,7 @@ function rOut(){
   h+=R.risks.map(x=>`<div class="risk"><b>주의</b> ${esc(x)}</div>`).join('');
   if(!o.cases&&R.main!=null&&TW[sid]){const it=TW[sid].map(([l,f])=>{const na=f(S.a);if(!na)return'';const r2=C[sid](na);if(r2.main==null)return'';const d=r2.main-R.main;if(Math.abs(d)<1)return`<div><span>${esc(l)}</span><span>변화 없음</span></div>`;return`<div><span>${esc(l)}</span><span class="${d<0?'dn':'up'}">${d<0?'− ':'+ '}${fmt(Math.abs(d))}</span></div>`}).join('');if(it)h+=`<div class="wi"><h4>💡 바꿔 볼 수 있는 것</h4>${it}</div>`}
   else if(o.cases&&TW[sid])h+=`<p class="note">모르는 칸을 채우면 '바꿔 볼 수 있는 것'이 나와요.</p>`;
+  if(sid==='sell')h+=lease(S.a);h+=moreBox(sid);
   if(!o.cases)h+=`<details class="fold" id="rc-${sid}"${op('rc-'+sid)}><summary>계산 과정</summary><div class="fb"><table class="rows">${R.rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></details>`;
   if(R.notes.length)h+=`<details class="fold" id="rn-${sid}"${op('rn-'+sid)}><summary>주석 ${R.notes.length}개</summary><div class="fb">${R.notes.map(x=>`<p class="note">· ${esc(x)}</p>`).join('')}</div></details>`;
   h+=`<details class="fold" id="rd-${sid}"${op('rd-'+sid)}><summary>언제, 어디서 신고하나요</summary><div class="fb">${DUE[sid].map(x=>`<p class="note">· ${esc(x)}</p>`).join('')}<p class="note">정해진 기한을 넘기면 가산세가 붙어요. 사정에 따라 기한이 달라질 수 있어 신고 전에 세무사나 국세청(126)에 확인해요.</p></div></details>`;
