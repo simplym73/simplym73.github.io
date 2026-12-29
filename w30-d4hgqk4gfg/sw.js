@@ -1,10 +1,11 @@
 // 하루 30분 바디트레이닝 · with JESSICA 홈 화면 앱 — 오프라인 장치
 // 화면 파일은 설치할 때 휴대폰에 저장하고, 강사 영상은 앱의 「영상 받기」를 누르면 저장해요.
 // 기록은 여기 없어요. 휴대폰 안(localStorage)에만 있어요.
-var SHELL = 'w30-shell-v6';
+var SHELL = 'w30-shell-v7';
 var CLIPS = 'w30-clips-v1';
+var FIGS = 'w30-figs-v1'; // 움직이는 동작 그림(화면이 뜬 뒤 뒤에서 저장)
 var MARK = '/w30-d4hgqk4gfg/sw.js'; // 진짜 앱 화면에만 들어 있는 글자
-var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './coach.jpg'];
+var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './coach.jpg', './figs/thumbs.webp?v=1229'];
 
 // 설치할 때 휴대폰 브라우저에 남은 옛 파일 말고 늘 서버의 새 파일을 받는다
 self.addEventListener('install', function (e) {
@@ -12,7 +13,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k.indexOf('w30-') === 0 && k !== SHELL && k !== CLIPS; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k.indexOf('w30-') === 0 && k !== SHELL && k !== CLIPS && k !== FIGS; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -57,6 +58,19 @@ function page() {
   });
 }
 
+// 동작 그림: 저장돼 있으면 그대로, 없으면 받아서 저장
+function fig(req) {
+  return caches.open(FIGS).then(function (c) {
+    return c.match(req.url).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && res.ok && !res.redirected && /^image\//.test(res.headers.get('content-type') || '')) c.put(req.url, res.clone());
+        return res;
+      });
+    });
+  });
+}
+
 // 영상: 저장돼 있으면 휴대폰에서, 아이폰이 요구하는 「부분 요청(Range)」에도 답한다
 function clip(req) {
   var url = new URL(req.url);
@@ -86,6 +100,7 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(req.url);
   if (u.origin !== self.location.origin || u.pathname.indexOf('/w30-d4hgqk4gfg/') !== 0) return;
   if (u.pathname.indexOf('/w30-d4hgqk4gfg/clips/') === 0) { e.respondWith(clip(req)); return; }
+  if (u.pathname.indexOf('/w30-d4hgqk4gfg/figs/') === 0 && u.pathname.indexOf('thumbs.webp') < 0) { e.respondWith(fig(req)); return; }
   if (req.mode === 'navigate') { e.respondWith(page()); return; }
   e.respondWith(shell(req, req));
 });

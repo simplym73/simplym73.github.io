@@ -41,6 +41,12 @@ svg{width:100%;height:auto;display:block}
 .fig .far{opacity:.4}
 .fig circle.head{fill:var(--fg)}
 .prop{stroke:var(--ac);stroke-width:4;fill:none}
+canvas.fig{display:block;width:100%;height:auto;aspect-ratio:8/5}
+.ring canvas.fig{left:8%;top:13%;width:84%}
+.item canvas.fig{width:84px;flex:none}
+.nextline canvas.fig{width:56px;flex:none}.nextline.soon canvas.fig{width:96px}
+.fleg{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 4px;font-size:14px}.fleg dt{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap;align-self:start}.fleg dt i{width:12px;height:12px;border-radius:3px}.fleg dd{margin:0}
+.fleg .hot{background:#12b886}.fleg .warm{background:#86bfae}.fleg .lig{background:#e8940a}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
 .cal div{border:1px solid var(--line);border-radius:6px;padding:5px 0}.cal .done{background:var(--ac);color:#fff}.cal .rest{color:var(--sub)}
 .warn{color:var(--warn);font-weight:700}
@@ -201,6 +207,8 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
     <div class="row" style="justify-content:space-between"><button id="dBack">← 목록</button><span class="sub" id="dTags"></span></div>
     <h1 id="dName" style="margin-top:8px"></h1><div class="sub" id="dDesc"></div>
     <svg class="fig" id="dFig" viewBox="0 0 240 150" aria-label="동작 그림"></svg>
+    <dl class="fleg" id="dLeg"></dl>
+    <p class="sub" id="dLegNote">색은 근육과 인대가 있는 자리를 보여 주는 안내입니다. 인대를 단련하거나 치료한다는 뜻은 아닙니다.</p>
     <h2>효과</h2><p id="dEffect" style="margin-top:0"></p>
     <h2>유의사항</h2><p id="dCaution" style="margin-top:0"></p>
     <h2>강사 영상 속 유의사항</h2><p id="dCoach" class="sub" style="margin-top:0"></p>
@@ -308,9 +316,12 @@ body.noTip #tip{display:none}body.noNext #nextLine{display:none!important}body.n
       <li><b>기록은 이 휴대폰에만 있습니다.</b> 앱은 이름이나 연락처를 묻지 않고, 운동 기록을 다른 곳으로 보내지 않습니다. 앱이나 브라우저 데이터를 지우면 기록도 지워집니다. 아침 호흡의 유튜브 영상을 열 때는 유튜브에 접속합니다.</li>
       <li><b>주소는 동기끼리만 나눠 주세요.</b> 주소를 아는 사람은 누구나 열 수 있습니다.</li>
     </ul>
+    <h2>동작 그림의 출처</h2>
+    <p>인체 모형은 BodyParts3D(© The Database Center for Life Science, CC BY 4.0)를 바탕으로 한 Z-Anatomy(CC BY-SA 4.0)를 Svitylo 3D Anatomy Atlas가 정리한 자료입니다. 여기에 자세·움직임·색을 입히고 도구를 새로 만들어 그렸습니다. 그림(figs 폴더)은 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a>으로 쓸 수 있습니다.</p>
+    <p>근육·인대 표시는 공개된 연구와 해부학 자료를 참고한 일반 안내이며, 강사님이나 의료진의 확인을 거치지 않았습니다.</p>
     <h2>고칠 점이 있으면</h2>
     <p>75기 단톡방에서 강용문에게 알려 주세요.</p>
-    <p class="sub">판 26.12.14</p>
+    <p class="sub">판 26.12.29</p>
   </div>
   <div id="pCoach" class="info" hidden>
     
@@ -710,11 +721,56 @@ function drawGraph(log) {
   g.innerHTML = h;
 }
 
+// 인체 그림: 동작마다 24장을 한 장에 모은 그림(가로 4칸, 한 칸 600x375). 못 읽으면 아래 막대 그림을 그대로 쓴다
+const FIG_LEG = {"march":[["hot","주로 쓰는 근육","엉덩허리근(장요근), 넙다리곧은근(대퇴직근)"],["warm","함께 돕는 근육","중간볼기근(중둔근), 장딴지근(비복근)"],["lig","관련 인대","엉덩넙다리인대 (엉덩관절 앞)"]],"circle":[["hot","주로 쓰는 근육","어깨세모근(삼각근), 가시위근(극상근)"],["warm","함께 돕는 근육","위·가운데 등세모근(승모근), 앞톱니근(전거근)"],["lig","관련 인대","부리봉우리인대, 봉우리빗장인대 (어깨 위)"]],"reach":[["hot","늘어나는 근육","넓은등근(광배근), 큰원근(대원근)"],["lig","관련 인대","아래오목위팔인대 (어깨관절 아래)"]],"chest":[["hot","풀어 주는 근육","큰가슴근(대흉근), 작은가슴근(소흉근)"],["warm","함께 풀리는 근육","앞쪽 어깨세모근(삼각근)"],["lig","관련 인대","앞복장빗장인대 (빗장뼈 안쪽)"]],"arm":[["hot","풀어 주는 근육","아래팔 앞쪽의 손목·손가락 굽힘근"],["lig","관련 인대","안쪽곁인대 (팔꿈치 안쪽)"]],"bshldr":[["hot","주로 쓰는 근육","어깨세모근(삼각근), 가시위근(극상근)"],["warm","함께 돕는 근육","위 등세모근(승모근), 앞톱니근(전거근)"],["lig","관련 인대","부리봉우리인대, 봉우리빗장인대 (어깨 위)"]],"row":[["hot","주로 쓰는 근육","넓은등근(광배근), 가운데·아래 등세모근(승모근), 마름근(능형근)"],["warm","함께 돕는 근육","뒤쪽 어깨세모근(삼각근), 위팔두갈래근(이두근)"],["lig","관련 인대","봉우리빗장인대, 부리빗장인대 (어깨 위)"]],"raise":[["hot","주로 쓰는 근육","어깨세모근(삼각근), 아래 등세모근(승모근), 가시위근(극상근)"],["warm","함께 돕는 근육","위 등세모근(승모근), 앞톱니근(전거근)"],["lig","관련 인대","부리봉우리인대, 봉우리빗장인대 (어깨 위)"]],"bopen":[["hot","주로 쓰는 근육","뒤쪽 어깨세모근(삼각근), 가운데 등세모근(승모근), 마름근(능형근)"],["warm","함께 돕는 근육","가시아래근(극하근), 작은원근(소원근), 아래 등세모근"],["lig","관련 인대","봉우리빗장인대, 부리빗장인대 (어깨 위)"]],"behind":[["hot","주로 쓰는 근육","넓은등근(광배근), 가운데·아래 등세모근(승모근), 마름근(능형근)"],["warm","함께 돕는 근육","큰원근(대원근), 위팔두갈래근(이두근)"],["lig","관련 인대","봉우리빗장인대, 부리빗장인대 (어깨 위)"]],"superm":[["hot","주로 쓰는 근육","척추세움근(기립근), 큰볼기근(대둔근)"],["warm","함께 돕는 근육","넙다리 뒤 근육(햄스트링), 아래 등세모근(승모근)"],["lig","관련 인대","가시끝인대 (등뼈 뒤), 뒤엉치엉덩인대 (골반 뒤)"]],"dbug":[["hot","주로 쓰는 근육","배곧은근(복직근), 배빗근(복사근), 배가로근(복횡근)"],["warm","함께 돕는 근육","엉덩허리근(장요근), 넙다리곧은근(대퇴직근)"],["lig","관련 인대","엉덩허리인대 (허리와 골반 사이)"]],"push":[["hot","주로 쓰는 근육","큰가슴근(대흉근), 위팔세갈래근(삼두근)"],["warm","함께 돕는 근육","앞쪽 어깨세모근(삼각근), 앞톱니근(전거근)"],["lig","관련 인대","안쪽·가쪽 곁인대 (팔꿈치 양옆)"]],"bdog":[["hot","주로 쓰는 근육","척추세움근(기립근), 뭇갈래근(다열근), 큰볼기근(대둔근)"],["warm","함께 돕는 근육","배바깥빗근(외복사근), 어깨세모근(삼각근), 넙다리 뒤 근육(햄스트링)"],["lig","관련 인대","가시끝인대 (등뼈 뒤), 뒤엉치엉덩인대 (골반 뒤)"]],"calfr":[["hot","풀어 주는 근육","장딴지근(비복근), 가자미근"],["lig","관련 힘줄","아킬레스힘줄 (여기는 누르지 않아요)"]],"sole":[["hot","풀어 주는 근육","짧은발가락굽힘근, 엄지벌림근 (발바닥 속)"],["lig","관련 힘줄막","발바닥널힘줄(족저근막)"]],"hip":[["hot","주로 쓰는 근육","중간볼기근(중둔근), 작은볼기근(소둔근)"],["warm","함께 돕는 근육","궁둥구멍근(이상근), 큰볼기근(대둔근), 넙다리근막긴장근"],["lig","관련 인대","엉덩넙다리인대 (엉덩관절 앞)"]],"ham":[["hot","풀어 주는 근육","넙다리 뒤 근육(햄스트링): 넙다리두갈래근, 반힘줄근, 반막근"],["lig","관련 인대","엉치결절인대 (엉덩이 아래쪽)"]],"bridge":[["hot","주로 쓰는 근육","큰볼기근(대둔근), 넙다리 뒤 근육(햄스트링)"],["warm","함께 돕는 근육","척추세움근(기립근)"],["lig","관련 인대","엉덩넙다리인대 (엉덩관절 앞)"]],"side":[["hot","주로 쓰는 근육","중간볼기근(중둔근), 작은볼기근(소둔근), 큰볼기근(대둔근)"],["warm","함께 돕는 근육","궁둥구멍근(이상근), 넙다리근막긴장근"],["lig","관련 인대","엉덩넙다리인대 (엉덩관절 앞)"]],"stand":[["hot","주로 쓰는 근육","넙다리네갈래근(대퇴사두근), 큰볼기근(대둔근)"],["warm","함께 돕는 근육","넙다리 뒤 근육(햄스트링), 가자미근"],["lig","관련 인대","안쪽·가쪽 곁인대 (무릎 양옆)"]],"half":[["hot","주로 쓰는 근육","넙다리네갈래근(대퇴사두근), 큰볼기근(대둔근)"],["warm","함께 돕는 근육","넙다리 뒤 근육(햄스트링), 가자미근"],["lig","관련 인대","안쪽·가쪽 곁인대 (무릎 양옆)"]],"heel":[["hot","주로 쓰는 근육","장딴지근(비복근), 가자미근"],["warm","함께 돕는 근육","뒤정강근(후경골근), 긴·짧은 종아리근(비골근)"],["lig","관련 힘줄","아킬레스힘줄"]],"calm":[["hot","주로 쓰는 근육","가로막(횡격막), 바깥갈비사이근(외늑간근)"]],"breath":[["hot","주로 쓰는 근육","가로막(횡격막), 바깥갈비사이근(외늑간근)"]],"belly":[["hot","주로 쓰는 근육","가로막(횡격막)"],["warm","함께 움직이는 근육","배곧은근(복직근), 배바깥빗근(외복사근)"]],"wall":[["hot","주로 쓰는 근육","목 앞 깊은 근육: 긴목근, 긴머리근"],["warm","함께 돕는 근육","배곧은근(복직근), 배바깥빗근(외복사근)"],["lig","관련 인대","목덜미인대 (목 뒤)"]],"catcow":[["hot","번갈아 늘고 줄어드는 근육","척추세움근(기립근), 뭇갈래근(다열근)"],["warm","함께 움직이는 근육","배곧은근(복직근), 배바깥빗근(외복사근)"],["lig","관련 인대","가시끝인대 (등뼈 뒤)"]]};
+const FIG_IDS = Object.keys(FIG_LEG), FIG_N = 24, FIG_SAME = { row2: 'row', calfr2: 'calfr', boxb: 'breath', sigh: 'breath' }, FIG_V = '1229';
+const figOf = id => { const f = FIG_SAME[id] || id; return FIG_LEG[f] ? f : ''; };
+const figSheets = new Map(), figWait = new Set();
+let figThumb = null;
+function figImg(src, ok) { const im = new Image(); im.onload = () => { im.ok = true; ok && ok(); figWait.forEach(el => { if (el._last) draw(el, ...el._last); }); }; im.onerror = () => { im.bad = true; }; im.src = src; return im; }
+// 큰 그림은 한 번에 3장까지만 들고 있는다(휴대폰 메모리)
+function figSheet(f) {
+  let im = figSheets.get(f);
+  if (im && im.bad && Date.now() - im.at > 15000) { figSheets.delete(f); im = null; }
+  if (im) { figSheets.delete(f); figSheets.set(f, im); return im; }
+  im = figImg(`figs/${f}.webp?v=${FIG_V}`); im.at = Date.now(); figSheets.set(f, im);
+  while (figSheets.size > 3) { const k = figSheets.keys().next().value; figSheets.delete(k); }
+  return im;
+}
+function figDraw(el, id, t, k) {
+  const f = figOf(id); if (!f) return false;
+  el._last = [id, t];
+  if (!figThumb) figThumb = figImg(`figs/thumbs.webp?v=${FIG_V}`);
+  const big = el.id === 'fig' || el.id === 'dFig', sh = big ? figSheet(f) : null;
+  const ready = sh && sh.ok, th = figThumb.ok;
+  if (!ready) figWait.add(el); else figWait.delete(el);
+  if (!ready && !th) return false;
+  if (!big) figWait.delete(el);
+  let cv = el._cv;
+  if (!cv) {
+    cv = el._cv = document.createElement('canvas'); cv.className = 'fig'; cv.width = big ? 600 : 240; cv.height = big ? 375 : 150;
+    if (el.getAttribute('aria-label')) { cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', el.getAttribute('aria-label')); } else cv.setAttribute('aria-hidden', 'true');
+    el.after(cv);
+  }
+  el.style.display = 'none'; cv.style.display = '';
+  const n = !ready ? -1 : f === 'circle' ? Math.floor((t / EX[id][7] % 1) * FIG_N) % FIG_N : Math.round(k * (FIG_N - 1));
+  const br = EX[id][4] === 'breath' && big, key = f + n + (br ? k.toFixed(3) : '');
+  if (cv._key === key) return true;
+  cv._key = key;
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+  if (ready) c.drawImage(sh, (n % 4) * 600, Math.floor(n / 4) * 375, 600, 375, 0, 0, W, H);
+  else { const i = FIG_IDS.indexOf(f); c.drawImage(figThumb, (i % 4) * 240, Math.floor(i / 4) * 150, 240, 150, 0, 0, W, H); }
+  if (br) { const s = W / 240; c.strokeStyle = getComputedStyle(cv).getPropertyValue('--ac') || '#1f7a5a'; c.lineWidth = 4 * s; c.beginPath(); c.arc(196 * s, 72 * s, (12 + 26 * k) * s, 0, 2 * Math.PI); c.stroke(); }
+  return true;
+}
+
 // 자세 그리기
 function draw(el, id, t) {
   const e = EX[id], a = P(e[2]), b = P(e[3]);
   const bk = e[4] === 'breath' ? brAt(id, t) : null;
   const k = bk ? bk.k : (1 - Math.cos(2 * Math.PI * t / e[7])) / 2;
+  if (figDraw(el, id, t, k)) return;
+  if (el._cv) { el._cv.style.display = 'none'; el.style.display = ''; }
   const q = a.map((p, i) => [p[0] + (b[i][0] - p[0]) * k, p[1] + (b[i][1] - p[1]) * k]);
   const [head, sh, hip, el1, ha1, kn1, ft1, el2, ha2, kn2, ft2] = q;
   const pl = (pts, cls = '') => `<polyline class="${cls}" points="${pts.map(p => p.join(',')).join(' ')}"/>`;
@@ -838,7 +894,7 @@ function enter() {
   $('restAdj').hidden = s.type !== 'rest';
   $('nextLine').classList.remove('soon');
   if (!$('orderSheet').hidden) renderOrder();
-  if (n) draw($('nextFig'), n.id, 0); else $('nextFig').innerHTML = '';
+  if (n) { draw($('nextFig'), n.id, 0); if (figOf(n.id)) figSheet(figOf(n.id)); } else { $('nextFig').innerHTML = ''; if ($('nextFig')._cv) { $('nextFig')._cv.style.display = 'none'; $('nextFig')._cv._key = ''; } }
   setVideo(se[5]);
   if (s.type === 'rest') say(coming ? `${s.sec}초 쉬세요. 다음은 ${se[0]}` : '마지막 휴식입니다');
   else say(s.set === 1 && s.kind !== '호흡' ? `${e[0]} 시작. ${point(s.id)}` : `${e[0]} 시작`);
@@ -1052,6 +1108,7 @@ function openDetail(id) {
   const m = META[id]; libOpen = id;
   $('dName').textContent = EX[id][0];
   $('dDesc').textContent = EX[id][1];
+  { const L = FIG_LEG[figOf(id)] || []; $('dLeg').innerHTML = L.map(l => `<dt><i class="${l[0]}"></i>${esc(l[1])}</dt><dd>${esc(l[2])}</dd>`).join(''); $('dLegNote').hidden = !L.length; }
   $('dTags').textContent = `${m[0]} · ${m[1]} · ${m[2]}` + (GEAR[id] ? ` · 준비물 ${GEAR[id].join(', ')}` : '');
   $('dEffect').textContent = m[3];
   $('dCaution').textContent = m[4];
@@ -1266,6 +1323,19 @@ $('importFile').onchange = e => {
   const r = new FileReader(); r.onload = () => importText(r.result); r.onerror = () => moveNote('파일을 읽지 못했습니다.'); r.readAsText(f);
 };
 
+// ── 동작 그림 미리 저장: 인터넷 없이도 움직이는 그림이 보이게, 화면이 뜬 뒤 뒤에서 조용히 받는다 ──
+const FIG_CACHE = 'w30-figs-v1';
+async function getFigs() {
+  if (!('caches' in window)) return;
+  try {
+    const c = await caches.open(FIG_CACHE), want = FIG_IDS.map(f => `figs/${f}.webp?v=${FIG_V}`), keep = new Set(want.map(p => new URL(p, location.href).href));
+    for (const p of want) { if (await c.match(p)) continue; try { const r = await fetch(p); if (r.ok) await c.put(p, r); } catch { return; } }
+    for (const r of await c.keys()) if (!keep.has(r.url)) await c.delete(r); // 옛 판 그림 정리
+  } catch {}
+}
+// 데이터 절약 모드이거나 이동통신망이면 자동으로 받지 않는다(볼 때마다 저장되고, 「영상 받기」를 누르면 함께 받는다)
+{ const n = navigator.connection; if (!(n && (n.saveData || n.type === 'cellular'))) setTimeout(getFigs, 4000); }
+
 // ── 강사 영상 미리 받기: 이 휴대폰에 저장해 인터넷 없이도 보이게 ──
 const CLIP_CACHE = 'w30-clips-v1';
 const clipList = Object.keys(VIDEO).map(k => `clips/${k}.mp4`);
@@ -1311,7 +1381,8 @@ async function getClips() {
   clipErr = fail ? `${fail}개는 받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.` : '';
   renderClips();
 }
-$('clipBtn').onclick = getClips; $('clipBtn2').onclick = getClips;
+const getAll = () => { getFigs(); getClips(); };
+$('clipBtn').onclick = getAll; $('clipBtn2').onclick = getAll;
 countClips().then(n => { clipHave = n; renderClips(); });
 $('copy').onclick = () => {
   const t = $('out').value;
