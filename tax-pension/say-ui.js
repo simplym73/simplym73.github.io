@@ -268,7 +268,7 @@ function saySave() {
 // ---------- 시트가 이어진 폰: 시트 값을 같은 문장으로 ----------
 // 시트에 저장되는 것은 모아 둔 돈뿐이라, 다른 칸은 누르면 시트의 어느 줄인지와 연습하는 곳을 알려 줌
 function openSheetSay() {
-  const p = baseProfile, Y = nowYear(), by = Number(p.birth.slice(0, 4)), R = Number(p.retire.final.date.slice(0, 4)), wage = p.wageNet[Y] || 0, dual = !!p.spouseInsuredUntil && p.spouseInsuredUntil >= Y, ps = (p.accounts || []).reduce((s, a) => s + a.balance, 0);
+  const p = base0, Y = nowYear(), by = Number(p.birth.slice(0, 4)), R = Number(p.retire.final.date.slice(0, 4)), wage = p.wageNet[Y] || 0, dual = !!p.spouseInsuredUntil && p.spouseInsuredUntil >= Y, ps = (p.accounts || []).reduce((s, a) => s + a.balance, 0);
   const big = (p.big || []).filter(b => b.year >= Y).reduce((s, b) => s + b.amount, 0), sev = ['mid', 'final'].reduce((s, k) => s + (p.retire[k] ? p.retire[k].amount : 0), 0), etc = [p.house && (p.house.year > Y ? '집 살 계획' : '내 집'), (p.retire.peakRates || []).length && '임금피크', p.legacy && p.legacy.name, p.housing && '주택연금'].filter(Boolean), etcName = etc.length > 2 ? `${etc[0]} 말고도 ${etc.length - 1}가지` : etc.join(', ');
   const b = (k, t) => `<span class="sy-w"><button class="sy-b" data-sh="${k}">${t}</button></span>`;
   const WHERE = { by: ['birth_self', '태어난 날', 'stage'], fam: ['spouse_insured_until', '배우자 건강보험', 'spouse'], pay: ['wage_net', '월급', null], living: ['living', '생활비', 'living'], big: ['big', '큰돈', null], quit: ['retire_date', '그만두는 날', 'quit'], sev: ['retire_plan', '퇴직금', 'sev'], np: ['np_self', '국민연금', 'np'], etc: ['house_buy', '집, 임금피크, 개인연금', 'home'], spNp: ['np_spouse', '배우자 국민연금', null] };

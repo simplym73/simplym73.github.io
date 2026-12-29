@@ -72,7 +72,7 @@ const asmPill = () => `<button class="ez-asm" onclick="assumeSheet()"><em>가정
 // 숫자마다 뜨는 「가정」 칸과 같은 말(projection.js의 assumptions)에서, 지금 이 사람에게 해당하는 것만
 function assumeList() {
   const p = profile, A = P.assumptions(p), acc = (p.accounts || []).length > 0 || res.rows.some(r => r.privatePension > 0), work = Object.values(p.wageNet || {}).some(v => v > 0), home = !!(p.house || p.homeNow || res.rows.some(r => r.taxHouse > 0)), con = (p.accounts || []).some(a => a.contrib);
-  const ks = ['infl', 'ret', 'living', work && 'wage', work && 'wageNet', work && 'work', p.np.monthlyAtStart && 'np', p.occ && 'occ', p.np.monthlyAtStart && (p.np.isNet ? 'npNet' : 'npShare'), A.basic && 'basic', A.estate && 'estate', A.dep && 'dep', A.spSev && 'spSev', 'person', 'fin', acc && 'spread', con && 'contrib', con && 'credit', p.np.monthlyAtStart && res.rows.some(r => r.np > 0 && (r.wage > 0 || r.file.includes('biz') || r.file.includes('work'))) && 'merge', res.rows.some(r => r.npCut > 0) && 'npCut', p.kidHealth && 'kid', p.retire.final.amount && 'sev', (p.big || []).length && 'big', p.housing && 'housing', p.legacy && 'legacy', p.other && 'other', p.spouseNp && 'spouseNp', (p.extraIncome || []).length && 'extra', home && 'prop', home && !p.estate && 'house', 'spouse', p.alone && 'alone', p.spouseWage && 'spouseWage', p.ending && 'ending', 'law', 'horizon'];
+  const ks = ['infl', 'ret', 'living', work && 'wage', work && 'wageNet', work && 'work', p.np.monthlyAtStart && 'np', p.occ && 'occ', p.np.monthlyAtStart && (p.np.isNet ? 'npNet' : 'npShare'), A.basic && 'basic', A.flowIn && 'flowIn', A.flowOut && 'flowOut', A.estate && 'estate', A.dep && 'dep', A.spSev && 'spSev', 'person', 'fin', acc && 'spread', con && 'contrib', con && 'credit', p.np.monthlyAtStart && res.rows.some(r => r.np > 0 && (r.wage > 0 || r.file.includes('biz') || r.file.includes('work'))) && 'merge', res.rows.some(r => r.npCut > 0) && 'npCut', p.kidHealth && 'kid', p.retire.final.amount && 'sev', (p.big || []).length && 'big', p.housing && 'housing', p.legacy && 'legacy', p.other && 'other', p.spouseNp && 'spouseNp', (p.extraIncome || []).length && 'extra', home && 'prop', home && !p.estate && 'house', 'spouse', p.alone && 'alone', p.spouseWage && 'spouseWage', p.ending && 'ending', 'law', 'horizon'];
   return [...ks.filter(Boolean).map(k => A[k]), ...assumed.map(easy), ...(home ? [`집 파는 비용은 집값의 ${NUM.T.sell}%예요`] : [])];
 }
 // 가정 하나만 바꿔 다시 셈한 나이
@@ -140,7 +140,7 @@ function putSheet() {
 // 요약(첫 화면)과 부문 카드는 parts-ui.js
 let orig = { base: null, r: {} };
 // 바꿔 보기 전 결과. 넣은 숫자(baseProfile)가 바뀌면 다시 셈함. list를 []로 주면 집 줄이기 같은 넣어 본 일도 뺀 값
-function origRes(list = tries) { if (orig.base !== baseProfile) orig = { base: baseProfile, r: {} }; const key = JSON.stringify(list); return orig.r[key] || (orig.r[key] = P.run(E, withTries(TaxPensionScenario.apply(baseProfile, {}, E, nowYear()).profile, list).profile, { quiet: true })); }
+function origRes(list = tries) { if (orig.base !== base0) orig = { base: base0, r: {} }; const key = JSON.stringify(list); return orig.r[key] || (orig.r[key] = P.run(E, withTries(TaxPensionScenario.apply(base0, {}, E, nowYear()).profile, list).profile, { quiet: true })); }
 const origLine = () => { const age = origRes([]).summary.depletionAge; return FirstLines.before(age, baseProfile.assume.horizonAge || 100, isOwn && (age === null ? !!estTop() : ownB.est.length > 0)); };
 // 아래로 내리면: 평생 모아 보기, 인생 시간축
 function lifeCards() {
@@ -162,7 +162,7 @@ function lifeCards() {
 
 // ---------- 해마다 ----------
 const occFrom = () => { const r = profile.occ && profile.occ.me && profile.occ.me.st !== 'now' && res.rows.find(x => x.occ > 0); return r ? r.year : null; };   // 공무원·군인연금이 나오기 시작하는 해
-const once = (r) => (r.big || 0) + (r.taxRetire || 0), regIn = (r) => r.inflow - r.lump - r.houseSale;
+const once = (r) => (r.big || 0) - (r.moreMon || 0) + (r.taxRetire || 0), regIn = (r) => r.inflow - r.lump - r.houseSale;
 const broke = (r) => res.summary.depletionYear !== null && r.year >= res.summary.depletionYear;   // 모아 둔 돈까지 다 떨어진 해부터
 function yearChart(rows) {
   const W = 296, H = 132, bw = W / rows.length, mx = Math.max(...rows.map(r => Math.max(regIn(r), r.outflow - once(r)))) || 1, h = (v) => v / mx * (H - 12); let g = '';

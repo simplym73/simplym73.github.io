@@ -195,7 +195,7 @@ const EstateUI = (() => {
   const WAY = [[null, '둘을 같이'], ['me', '내 것 먼저'], ['sp', '배우자 것 먼저']]; let wk = '', wv = null;
   function orders() {
     if (!isOwn || !own.a.spPs || !own.a.ps) return null; const k = JSON.stringify([own, picks, tries]); if (k === wk) return wv; wk = k;
-    return wv = WAY.map(([w, t]) => { const b = OwnProfile.build({ ...own.a, psWay: w }, E, own.at, HP).profile, s = P.run(E, TaxPensionScenario.apply(b, picks, E, Y()).profile, { quiet: true }).summary; return { w, t, cost: s.tax + s.health, d: s.depletionAge }; });
+    return wv = WAY.map(([w, t]) => { const b = AllUI.fromOwn({ ...own.a, psWay: w }), s = P.run(E, TaxPensionScenario.apply(b, picks, E, Y()).profile, { quiet: true }).summary; return { w, t, cost: s.tax + s.health, d: s.depletionAge }; });
   }
   function orderBox() {
     if (!isOwn) return ''; const l = orders(); if (!l) return own.a.spouse && own.a.spouse !== 'none' && own.a.ps ? '<button class="chip" id="psAdd">배우자 연금통장도 넣어 견주기</button>' : '';

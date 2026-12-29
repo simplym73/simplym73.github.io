@@ -75,7 +75,7 @@ const FutureUI = (() => {
   function note() {
     if (old === null || isSample) return ''; const fut = isOwn && !has(SEEN), bp = !has(SEEN2), sp = isOwn && !has(SEEN3) && !!(baseProfile.spouseNp && baseProfile.spouseNp.guess); if (!fut && !bp && !sp) { old = null; return ''; }
     if (old === undefined) { const keep = { ...Fut.RATE }; if (fut) Object.assign(Fut.RATE, Fut.OLD);
-      try { const c = { ...here(), ...(isOwn ? { base: OwnProfile.build(own.a, E, own.at, HP).profile } : {}) }; if (bp) c.base = { ...c.base, basic: false }; if (sp) c.base = { ...c.base, spouseNp: null }; old = { d: age(c, picks) }; } catch (e) { old = null; } finally { Object.assign(Fut.RATE, keep); } }
+      try { const c = { ...here(), ...(isOwn ? { base: AllUI.fromOwn(own.a) } : {}) }; if (bp) c.base = { ...c.base, basic: false }; if (sp) c.base = { ...c.base, spouseNp: null }; old = { d: age(c, picks) }; } catch (e) { old = null; } finally { Object.assign(Fut.RATE, keep); } }
     const now = cached().mid, hz = hzOf(baseProfile); if (!old || old.d === now) { seen(); return ''; }
     const why = [bp && res.summary.basicFrom ? `${res.summary.basicFrom}세부터 받는 기초연금을 셈에 넣었어요.` : '', sp ? '배우자가 받을 국민연금을 어림해서 넣었어요.' : '', fut ? `${baseProfile.wageReal && baseProfile.future.job !== 'self' ? '월급은 나이에 따라 달라지고, ' : ''}국민연금은 받기 전까지 물가보다 조금 더 오른다고 가정을 바꿨어요.` : ''].filter(Boolean).join(' ');
     return `<div class="note ok fu-note"><span><b>예전에는 ${old.d ?? hz}세까지, 지금은 ${now ?? hz}세까지예요.</b> ${isOwn ? '넣은 숫자' : '시트 숫자'}는 그대로예요. ${why}${isOwn && own.a.big === null ? ' 자녀 결혼이나 차처럼 크게 나갈 돈은 아직 안 넣었어요. 「숫자 고치기」에서 넣으면 더 맞아요.' : ''}</span><button class="chip" id="fuSeen">알겠어요</button></div>`;

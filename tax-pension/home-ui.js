@@ -44,7 +44,8 @@ const HomeUI = (() => {
       ${fine ? `<details class="card pt-more" id="hpCmp"${cmpOpen ? ' open' : ''}><summary><span>그래도 견줘 보기<small>주택연금과 작은 집을 나란히 봐요</small></span></summary>${table(h, null)}${no ? `<p class="small">${no}</p>` : ''}${NOTE(h)}</details>` : cmp}
       ${d}${go}${link.length ? `<div class="chips">${link.map(([id, t]) => `<button class="chip" id="${id}">${t}</button>`).join('')}</div>` : ''}
       ${rec && !fine ? `<details class="card pt-more"><summary><span>조심할 것</span></summary><p>${BUT[rec](h)}</p></details>` : ''}
-      ${tipsBox('home')}<p class="small" style="text-align:center;margin:0">눌러도 진짜 돈은 안 움직여요</p></div>`;
+      ${tipsBox('home')}<button class="chip" id="ptAllNum">이 숫자 자세히</button><p class="small" style="text-align:center;margin:0">눌러도 진짜 돈은 안 움직여요</p></div>`;
+    on_('ptAllNum', () => AllUI.open({ groups: AllUI.GROUPS('home') }));
     const redo = () => { savePicks(); saveTries(); recompute(); renderAll(); window.scrollTo(0, 0); }, clean = () => { const q = { ...picks }; delete q.hpOn; delete q.hpAge; return q; }, noMove = () => tries.filter(t => t.id === 'gift'), put = (t) => [...noMove(), { id: 'down', on: true, a: { ...t.a } }];
     on_('ptBack', closePart); box.querySelectorAll('[data-stay]').forEach(b => b.onclick = () => { ls.set(pickKey() + '_stay', b.dataset.stay); renderSummary(); renderHouse(); });
     on_('hpGo', () => { if (rec === 'B') { picks = { ...clean(), ...h.B.pick }; tries = noMove(); } else { picks = clean(); tries = put(h.C); } redo(); });

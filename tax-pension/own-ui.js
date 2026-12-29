@@ -6,12 +6,13 @@
 let own = null, ownB = null;                 // own: {a: 답, at: 넣은 날}, ownB: OwnProfile.build 결과
 let ownView = '';                            // 지금 열린 화면: notice(저장 안내), q(빈칸 채우기), mine(숫자 고치기)
 const whoName = () => ({ mom: '어머니', dad: '아버지' }[own && own.a.who] || '');
-const OWN_KEY = 'tp_own', OWN_KEYS = ['tp_own', 'tp_pick_own', 'tp_pick_own_seen', 'tp_try_own'];
+const OWN_KEY = 'tp_own', OWN_KEYS = ['tp_own', 'tp_pick_own', 'tp_pick_own_seen', 'tp_try_own', 'tp_more_own'];
 const loadOwn = () => { try { const o = JSON.parse(localStorage.getItem(OWN_KEY) || 'null'), a = o && OwnProfile.clean(o.a); return a && OwnProfile.dateOk(o.at) ? { a, at: o.at } : null; } catch (e) { return null; } };
 const saveOwn = () => { try { localStorage.setItem(OWN_KEY, JSON.stringify(own)); return true; } catch (e) { return false; } };
-const useOwn = () => { ownB = OwnProfile.build(own.a, E, own.at, HP); NAME.legacy = '연금보험'; NAME.np = '국민연금'; PART.np[1] = ownB.profile.occ && ownB.profile.occ.me && !(ownB.profile.np.monthlyAtStart > 0) ? Occ.PEN[ownB.profile.occ.me.kind] : '국민연금'; profile = ownB.profile; assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; };
+const useOwn = () => { ownB = ownB0 = OwnProfile.build(own.a, E, own.at, HP); NAME.legacy = '연금보험'; NAME.np = '국민연금'; PART.np[1] = ownB.profile.occ && ownB.profile.occ.me && !(ownB.profile.np.monthlyAtStart > 0) ? Occ.PEN[ownB.profile.occ.me.kind] : '국민연금'; profile = ownB.profile; assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; };
 // 답을 바꾼 뒤 처음부터 다시 셈함
-function ownChanged() { saveOwn(); useOwn(); selectedYear = undefined; taxY = null; calYear = null; planSel = null; baseProfile = profile; baseWhy = why; recompute(); renderAll(); }
+let ownWas = null;   // 앞에 셈한 답(진짜 숫자를 고친 칸을 알아내려고)
+function ownChanged() { if (ownWas) AllUI.realChanged(ownWas, own.a); ownWas = own.a; saveOwn(); useOwn(); selectedYear = undefined; taxY = null; calYear = null; planSel = null; base0 = baseProfile = profile; base0Why = baseWhy = why; recompute(); renderAll(); }
 
 // ---------- 넣기 전: 어디에 저장되는지 ----------
 const full = (html) => { const el = document.getElementById('own'); el.innerHTML = html; el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; const b = el.querySelector('.pk-body'); if (b) b.scrollTop = 0; return el; };
@@ -45,13 +46,13 @@ const softBox = (k, txt) => isSoft(k) ? `<div class="note warn ow-soft"><span>�
 // 어림이 틀리면 답이 얼마나 바뀌는지: 칸마다 있을 법한 다른 값으로 다시 셈함
 function estEffect(k) {
   const a = own.a, g = ownB.guess, r10 = (v) => Math.round(v / 1e5) * 1e5, w = Rough.A.wide, alt = { big: { big: [{ k: 'etc', amt: 5e7, y: nowYear() + 5 }] }, gov: g.occ && g.occ.monthly ? { gov: Math.round(g.occ.monthly * (1 + w.npWorked[0]) / 5e4) * 5e4 } : null, spGov: ownB.profile.occ && ownB.profile.occ.sp && ownB.profile.occ.sp.monthly ? { spGov: Math.round(ownB.profile.occ.sp.monthly * (1 + w.npWorked[0]) / 5e4) * 5e4 } : null, spNp: { spNp: Math.round(g.spNp * (1 + w.npNone[0]) / 5e4) * 5e4 }, sev: { sev: g.easy ? Math.round(g.sev * (1 + (a.ten !== null ? w.sevTen : w.sevNow)[0]) / 1e6) * 1e6 : 0 }, quit: g.age > 80 ? null : { quit: Math.max(g.age, g.quit - 3) }, np: { np: Math.round((a.np ?? g.np) * (g.easyNp ? 1 + w.npWorked[0] : 0.75) / 5e4) * 5e4 }, pay: { pay: Math.max(1e5, r10(a.pay * 0.8)) }, assets: a.assets ? { assets: 0 } : null, living: { left: null, living: a.left !== null ? r10(a.living + w.left.won + w.left.rate * Math.abs(a.left)) : r10(a.living * 1.2) } }[k]; if (!alt) return null;
-  const q = OwnProfile.build({ ...a, ...alt }, E, own.at, HP).profile, hz = 100, dep = (p) => P.run(E, withTries(TaxPensionScenario.apply(p, picks, E, nowYear()).profile).profile, { quiet: true }).summary.depletionAge;
+  const q = AllUI.fromOwn({ ...a, ...alt }), hz = 100, dep = (p) => P.run(E, withTries(TaxPensionScenario.apply(p, picks, E, nowYear()).profile).profile, { quiet: true }).summary.depletionAge;
   const v = dep(q), now = res.summary.depletionAge, t = v === null ? `${hz}세까지 남아요` : `${v}세까지`, even = v === null;
   const c = { big: ['5년 뒤 5,000만원을 쓰면', '5년 뒤 5,000만원을 써도'], gov: [`월 ${man(alt.gov)}이면`, `월 ${man(alt.gov)}이어도`], spGov: [`월 ${man(alt.spGov)}이면`, `월 ${man(alt.spGov)}이어도`], spNp: [`월 ${man(alt.spNp)}이면`, `월 ${man(alt.spNp)}이어도`], sev: !alt.sev ? ['한 푼도 없으면', '한 푼도 없어도'] : [`${eokMan(alt.sev)}이면`, `${eokMan(alt.sev)}이어도`], assets: ['하나도 없으면', '하나도 없어도'], quit: [`${alt.quit}세면`, `${alt.quit}세여도`], np: [`월 ${man(alt.np)}이면`, `월 ${man(alt.np)}이어도`], pay: [`월 ${man(alt.pay)}이면`, `월 ${man(alt.pay)}이어도`], living: [`월 ${man(alt.living)}이면`, `월 ${man(alt.living)}이어도`] }[k];
   return { v, diff: Math.abs((v ?? hz + 1) - (now ?? hz + 1)), text: `${c[even ? 1 : 0]} ${t}` };
 }
 let estKey = '', estList = [];
-function ests() { const key = JSON.stringify([own, picks, tries]); if (key !== estKey) { estKey = key; estList = ownB.est.map(e => ({ ...e, ...(estEffect(e.k) || { diff: 0, text: e.how }) })).sort((x, y) => y.diff - x.diff); } return estList; }
+function ests() { const key = JSON.stringify([own, picks, tries, AllUI.get()]); if (key !== estKey) { estKey = key; estList = ownB.est.map(e => ({ ...e, ...(estEffect(e.k) || { diff: 0, text: e.how }) })).sort((x, y) => y.diff - x.diff); } return estList; }
 const estTop = () => { if (!isOwn) return null; const l = ests().filter(e => e.diff >= 1); return l[0] || null; };
 const ESTDO = { gov: ['내 연금부터 확인하기', '공무원연금공단, 사학연금공단, 국군재정관리단에서 예상 연금을 볼 수 있어요.'], spGov: ['배우자 연금부터 확인하기', '공무원연금공단, 사학연금공단, 국군재정관리단에서 예상 연금을 볼 수 있어요.'], spBy: ['배우자 나이부터 넣기', '연금을 받는 해가 달라져요.'], spSev: ['배우자 퇴직금 넣기', '다닌 햇수만 고르면 돼요.'], big: ['크게 나갈 돈부터 넣기', '자녀 결혼, 차, 집수리에 쓸 돈이에요.'], spNp: ['배우자 국민연금 확인하기', '배우자가 국민연금공단에서 「예상연금」을 볼 수 있어요.'], sev: ['퇴직금부터 확인하기', '회사 인사 담당자에게 예상 퇴직금을 물어봐요.'], quit: ['그만두는 때부터 정하기', '몇 살까지 일할지에 따라 가장 많이 바뀌어요.'], np: ['국민연금부터 확인하기', '국민연금공단에서 「예상연금」을 볼 수 있어요.'],
   pay: ['월급부터 고르기', '통장에 들어오는 돈을 골라요.'], assets: ['모아 둔 돈부터 고르기', '예금, 주식, 펀드를 더한 돈이에요.'], living: ['생활비부터 고르기', '집 전체가 한 달에 쓰는 돈이에요.'] };
@@ -88,14 +89,14 @@ function editEst(k) {
 const mineSeg = (now) => `<div class="pk-seg" role="group" aria-label="무엇을 고칠까요"><button aria-pressed="${now}" ${now ? '' : 'data-act="mine"'}>지금 숫자</button><button aria-pressed="${!now}" ${now ? 'id="owWhat"' : ''}>이렇게 해 보면</button></div>`;
 function exportSheet() {
   sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 메일에 올리지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 크게 나갈 돈, 집과 땅, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>새 폰에서 이 앱을 열고 「파일에서 가져오기」를 눌러요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
-    const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay(), AllUI.get())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     sheet('파일을 저장했어요', '<p>폰의 「다운로드」 폴더에서 찾아봐요. 안 보이면 크롬 같은 인터넷 앱에서 이 앱을 열고 다시 눌러 주세요.</p>'); }));
 }
 function pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'owFile'; i.style.display = 'none'; document.body.appendChild(i);
   i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (f.size > 100000) return importText(''); importText(await f.text()); }; i.click(); }
 function importText(text) {
   const r = OwnProfile.fromFile(text, TaxPensionScenario.GROUP, Object.keys(TRY)); if (r.error) return sheet('가져오지 못했어요', `<p>${r.error}</p>`);
-  const put = () => { own = r.own; isOwn = true; isSample = false; picks = r.picks; tries = r.tries; ls.set('tp_intro', '1'); try { sessionStorage.removeItem('tp_sample'); } catch (e) {} savePicks(); saveTries(); if (/"fut": ?1/.test(text)) FutureUI.seen(); ownChanged(); closeSheet(); closeFull(); switchTab('0'); };
+  const put = () => { own = r.own; isOwn = true; isSample = false; picks = r.picks; tries = r.tries; AllUI.put(r.more); ownWas = null; ls.set('tp_intro', '1'); try { sessionStorage.removeItem('tp_sample'); } catch (e) {} savePicks(); saveTries(); if (/"fut": ?1/.test(text)) FutureUI.seen(); ownChanged(); closeSheet(); closeFull(); switchTab('0'); };
   sheet('이 파일을 가져올까요?', `<p>${r.savedAt ? dot(r.savedAt) + '에 저장한 파일이에요. ' : ''}${r.own.a.by}년생의 숫자가 들어 있어요.</p>${own ? '<p class="note warn">지금 이 폰에 있는 내 숫자는 이 파일의 숫자로 바뀌어요.</p>' : ''}<button class="primary ow-c" id="owPut">가져오기</button>`, () => on('owPut', put));
 }
 function wipeSheet() {

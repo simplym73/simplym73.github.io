@@ -12,7 +12,7 @@
   const KEYS = ['living', 'home', 'work', 'sev', 'acct', 'health', 'np', 'basic', 'gift'];
   const late = (v) => (v === null || v === undefined ? Infinity : v);
   const cost = (r) => r.summary.tax + r.summary.health, basicOf = (r) => (r.summary.income && r.summary.income.basic) || 0;
-  const flow = (r) => ({ in: r.inflow - (r.lump || 0) - (r.houseSale || 0), out: r.outflow - (r.big || 0) - (r.taxRetire || 0) });   // 한 번뿐인 돈은 뺌
+  const flow = (r) => ({ in: r.inflow - (r.lump || 0) - (r.houseSale || 0), out: r.outflow - (r.big || 0) + (r.moreMon || 0) - (r.taxRetire || 0) });   // 한 번뿐인 돈은 뺌
 
   // 왜 그런지: 월급이 끊긴 뒤(국민연금을 받는 동안) 한 달에 들어오는 돈과 쓰는 돈의 평균(지금 물가로, 만원)
   function whyRow(res, o) {

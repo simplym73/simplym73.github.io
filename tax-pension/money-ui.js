@@ -10,7 +10,7 @@ const MoneyUI = (() => {
   const FLD = () => isOwn ? { total: '모은 돈', ps: '그중 연금통장' } : { total: '모아 둔 돈', ...(S.was.isa !== null ? { isa: '그중 ISA' } : {}), ...(S.was.nh !== null ? { nh: '따로 세는 연금저축' } : {}) };
 
   // ---------- 첫 화면 한 줄 ----------
-  const shown = () => isOwn ? own.a.assets + own.a.ps : profile.assets;
+  const shown = () => { const a = AllUI.ans(); return a ? a.assets + a.ps : profile.assets; };
   function row() {
     if (!canEdit()) return '';
     return `<button class="mn-row" id="moneyBtn"><i aria-hidden="true">🐖</i><span><small>${isOwn ? `${whoName() ? whoName() + ' ' : ''}모은 돈${own.a.ps || own.a.mixed ? '(연금통장까지)' : ''}` : '지금 모아 둔 돈'}${profile.asOf ? ` · ${dot(profile.asOf)} 기준` : ''}</small><b class="num">${shown() ? eokMan(shown()) : '없어요'}</b></span><em>고치기</em></button>${viewOnly ? '<p class="note warn mn-only">지금만 이 금액으로 보고 있어요. 시트에는 저장 안 했어요.</p>' : ''}`;
@@ -28,7 +28,7 @@ const MoneyUI = (() => {
   const rowsNew = () => Money.apply(toolRows, Money.toSet(S.v, S.was), localDay());
   // 고친 금액으로 처음부터 다시 셈한 나이(저장 전 미리 보기)
   function ageNew() {
-    const p = isOwn ? OwnProfile.build(ownAns(), E, localDay(), HP).profile : SheetProfile.build(rowsNew(), { today: localDay() }).profile;
+    const p = isOwn ? AllUI.fromOwn(ownAns()) : AllUI.fromRows(rowsNew());
     return { p, age: P.run(E, withTries(TaxPensionScenario.apply(p, picksNew(), E, nowYear()).profile).profile, { quiet: true }).summary.depletionAge };
   }
   // 「내 상황 바꾸기」에서 연금저축 잔액을 연습으로 바꿔 둔 것은 진짜 잔액을 고치면 뺌
@@ -82,7 +82,7 @@ const MoneyUI = (() => {
   // ---------- 저장 ----------
   const PREV = 'tp_money_prev', ownPrev = () => { try { const o = JSON.parse(localStorage.getItem(PREV) || 'null'), a = o && OwnProfile.clean(o.a); return a && OwnProfile.dateOk(o.at) ? { a, at: o.at } : null; } catch (e) { return null; } };
   // 새 시트 줄로 처음부터 다시 셈해 모든 탭을 다시 그림
-  function useRows(rows) { const b = SheetProfile.build(rows, { today: localDay() }); toolRows = rows; profile = b.profile; assumed = b.assumed; why = b.why || []; selectedYear = undefined; taxY = null; calYear = null; planSel = null; baseProfile = profile; baseWhy = why; recompute(); renderAll(); }
+  function useRows(rows) { const b = SheetProfile.build(rows, { today: localDay() }); if (toolRows) AllUI.realChanged(toolRows, rows); toolRows = rows; profile = b.profile; assumed = b.assumed; why = b.why || []; selectedYear = undefined; taxY = null; calYear = null; planSel = null; base0 = baseProfile = profile; base0Why = baseWhy = why; recompute(); renderAll(); }
   const keepPicks = () => { const n = picksNew(); if (n !== picks) { picks = n; savePicks(); } };
   const done = (t) => { S = null; closeSheet(); if (currentTab !== '0') switchTab('0'); const c = document.querySelector('#tab-0 .ez-col'); if (c && t) { c.insertAdjacentHTML('afterbegin', `<div class="note ok" id="mnDone" role="status">${t}</div>`); window.scrollTo(0, 0); } };
   const EW = { changed: '그사이 시트의 금액이 바뀌었어요. 새 금액을 불러왔으니 다시 봐 주세요.', value: '금액이 이상해서 저장하지 않았어요. 다시 적어 주세요.', nothing: '되돌릴 금액이 없어요.', busy: '시트가 바빠서 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.' };

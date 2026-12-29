@@ -182,7 +182,7 @@
 
   // ---- 파일로 옮기기 ----
   const KIND = 'tax-pension-own';
-  function toFile(s, picks, tries, today) { return JSON.stringify({ kind: KIND, v: 1, fut: 1, savedAt: today, own: { a: clean(s.a), at: s.at }, picks: picks || {}, tries: tries || [] }, null, 1); }
+  function toFile(s, picks, tries, today, more) { return JSON.stringify({ kind: KIND, v: 1, fut: 1, savedAt: today, own: { a: clean(s.a), at: s.at }, picks: picks || {}, tries: tries || [], ...(more ? { more } : {}) }, null, 1); }   // more: 「모든 숫자」에서 바꿔 본 것(all-numbers.js). 옛 판은 이 칸을 모르고 지나감
   // 바꿔 본 답은 아는 칸의 숫자·참거짓·짧은 낱말만 받음(남이 만든 파일에 다른 것이 들어 있어도 화면에 안 나감)
   const plainOk = (v) => v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && /^[\w-]{1,20}$/.test(v));
   function cleanPicks(o, GROUP) { const r = {}; if (!o || typeof o !== 'object') return r;
@@ -194,7 +194,7 @@
     let j; try { j = JSON.parse(text); } catch (e) { return { error: '이 앱에서 저장한 파일이 아니에요.' }; }
     if (!j || j.kind !== KIND || !j.own) return { error: '이 앱에서 저장한 파일이 아니에요.' };
     const a = clean(j.own.a); if (!a || !dateOk(j.own.at)) return { error: '파일이 망가졌거나 값이 이상해서 안 가져왔어요.' };
-    return { own: { a, at: j.own.at }, picks: cleanPicks(j.picks, GROUP), tries: cleanTries(j.tries, ids), savedAt: dateOk(j.savedAt) ? j.savedAt : null };
+    return { own: { a, at: j.own.at }, picks: cleanPicks(j.picks, GROUP), tries: cleanTries(j.tries, ids), savedAt: dateOk(j.savedAt) ? j.savedAt : null, more: j.more && typeof j.more === 'object' ? j.more : null };
   }
-  return { BIG, PK, depName, bigSum, nameOf, namesOf, cleanProp, RULE, START, SOFT, clean, dateOk, guess, occSt, occOf, build, toFile, fromFile, cleanPicks, cleanTries };
+  return { BIG, PK, depName, bigSum, nameOf, namesOf, cleanProp, RULE, START, SOFT, NEED, clean, dateOk, guess, occSt, occOf, build, toFile, fromFile, cleanPicks, cleanTries };
 });

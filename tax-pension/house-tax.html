@@ -260,8 +260,8 @@ footer{padding:12px max(4vw,20px) 44px;color:var(--mute2);font-size:13px;max-wid
 <div class="bar" id="bar"><span id="bartx">결과</span><a href="#res">결과 보기</a></div>
 <footer>참고: 세무 강의. 공식 근거: 소득세법, 상속세 및 증여세법, 지방세법, 종합부동산세법, 국세청 안내, 국회 의안정보(통과 개정안 원문), 국토교통부 규제지역 발표. 이 페이지는 입력값을 어디에도 보내지 않아요.</footer>
 
-<script src="numbers.js?v=20261227b"></script>
-<script src="numbers-read.js?v=20261227b"></script>
+<script src="numbers.js?v=20261229a"></script>
+<script src="numbers-read.js?v=20261229a"></script>
 <script>
 {
 const D=typeof document!=='undefined';
@@ -839,7 +839,7 @@ function dispVal(q){const v=S.a[q.id];if(S.blank.has(q.id))return'아직 안 넣
 function rSits(){$('sits').innerHTML=SITS.map(([id,n,t,e,c,ac])=>`<button class="sit" type="button" data-s="${id}" aria-pressed="${S.on.has(id)}" style="--c:${c};--a:${ac}"><span class="emo" aria-hidden="true">${e}</span><b>${n}</b><small>${t}</small></button>`).join('');$('tbs').innerHTML=SITS.map(([id,n,t,e,c,ac,sh])=>`<button class="mini" type="button" data-s="${id}" aria-pressed="${S.on.has(id)}" style="--a:${ac}" title="${n}"><span class="me" aria-hidden="true">${e}</span>${sh}</button>`).join('')}
 const isM=q=>q.type==='money';
 const toBox=(q,v)=>isM(q)?String(Math.round(v/1e4)/100):String(v);
-function ctl(q,al){const m=isM(q),u=m?'백만원':q.unit;return`<div class="vrow"><input class="num" type="number" inputmode="decimal" id="n-${q.id}" data-n="${q.id}" step="${m?'0.01':'1'}" min="${m?0:q.min}" value="${S.blank.has(q.id)?'':toBox(q,S.a[q.id])}"${S.blank.has(q.id)?' placeholder="넣어 주세요"':''} aria-label="${escA(al)} (${u})"><span class="u">${u}</span>${m?`<span class="val" id="v-${q.id}">= ${dispVal(q)}</span>`:''}</div><div class="mrow"><button type="button" class="pm" data-pm="${q.id}" data-d="-1" aria-label="줄이기">−</button><input type="range" id="r-${q.id}" data-r="${q.id}" min="${q.min}" max="${q.max}" step="${m?1e4:q.step}" value="${S.a[q.id]}" aria-label="${esc(al)}"><button type="button" class="pm" data-pm="${q.id}" data-d="1" aria-label="늘리기">+</button></div>`}
+function ctl(q,al){const m=isM(q),u=m?'백만원':q.unit;return`<div class="vrow"><input class="num" type="number" inputmode="decimal" id="n-${q.id}" data-n="${q.id}" step="${m?'0.01':'1'}" min="${m?0:q.min}" value="${S.blank.has(q.id)?'':toBox(q,S.a[q.id])}"${S.blank.has(q.id)?' placeholder="넣어 주세요"':''} aria-label="${escA(al)} (${u})"><span class="u">${u}</span>${m?`<span class="val" id="v-${q.id}">= ${dispVal(q)}</span>`:''}</div><div class="mrow"><button type="button" class="pm" data-pm="${q.id}" data-d="-1" aria-label="줄이기">−</button><input type="range" id="r-${q.id}" data-r="${q.id}" min="${q.min}" max="${q.max}" step="${m?1e4:q.step}" value="${S.a[q.id]}" aria-label="${escA(al)}"><button type="button" class="pm" data-pm="${q.id}" data-d="1" aria-label="늘리기">+</button></div>`}
 function infoHTML(q){const I=INFO[q.id];if(!I)return'';const it=[['용어',I.t],['법령',I.l],['강의',I.k]].filter(x=>x[1]);return`<details class="more" id="i-${q.id}"${op('i-'+q.id)}><summary>용어·법령·강의</summary><dl class="info">${it.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}${I.r?'<div><dt>참고</dt><dd><a class="rl" href="#ref-map" data-open="ref-map">기준 시점 지도</a> · <a class="rl" href="#ref-hist" data-open="ref-hist">조정대상지역 이력</a></dd></div>':''}</dl></details>`}
 function rQs(){
  let h='';

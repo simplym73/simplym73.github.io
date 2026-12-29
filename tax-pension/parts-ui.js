@@ -13,7 +13,7 @@ const npFillBut = (x) => `${x.lump ? `안 채우면 60세에 그동안 낸 돈�
 const yrW = (v) => `${Math.floor(v + 1e-9)}년${Math.round((v % 1) * 12) ? ` ${Math.round((v % 1) * 12)}달` : ''}`;
 const PT_CTA = { living: () => ({ living: 1 }), work: () => ({ work: 1, workYears: 1 }), sev: () => ({ sevWay: 1, leave: 1 }), acct: () => ({ contrib: 1 }), np: () => ({ npShift: 1, occE: 1, npKeep: 1, npSp: 1, npBack: 1 }), home: () => ({ hpOn: 1, hpAge: 1 }), basic: () => ({ bpOut: 1 }), health: () => ({ keepHi: 1, kidHi: 1, kidAge: 1 }) };
 function computeParts() {
-  const key = JSON.stringify([isOwn ? own : isSample, picks, tries, localDay(), homeStay()]); if (PV && key === pvKey) return; pvKey = key;
+  const key = JSON.stringify([isOwn ? own : isSample, picks, tries, localDay(), homeStay(), AllUI.get()]); if (PV && key === pvKey) return; pvKey = key;
   const homeAsk = isOwn && picks.home === undefined && ownB.est.some(e => e.k === 'home');
   PV = Parts.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, res, today: new Date(), F, est: isOwn ? ownB.est.map(e => e.k) : [], homeAsk, stay: homeStay() }); PV.homeAsk = homeAsk;
 }
@@ -214,10 +214,12 @@ function partView(c) {
     ${can ? '<button class="primary ow-c try" id="ptOff">원래대로 되돌리기</button>' : go ? `<button class="primary ow-c${go[2] === 2 || c.st === 'keep' ? ' try' : ''}" id="ptGo">${go[0]}</button>` : ''}
     ${I.link && !can ? `<button class="chip" id="ptLink">${I.link[0]}</button>` : ''}
     ${tipsBox(c.k)}
+    <button class="chip" id="ptAllNum">이 숫자 자세히</button>
     <p class="small" style="text-align:center;margin:0">눌러도 진짜 돈은 안 움직여요</p></div>`;
 }
 function bindPart(c) {
   const I = partInfo(c);
+  on('ptAllNum', () => AllUI.open({ groups: AllUI.GROUPS(c.k) }));
   on('ptUiOff', () => { const q = { ...picks }; delete q.leave; picks = q; savePicks(); recompute(); renderAll(); window.scrollTo(0, 0); });
   on('ptUi', () => { picks = { ...picks, leave: 'firm' }; savePicks(); recompute(); renderAll(); window.scrollTo(0, 0); });
   on('ptBack', closePart); on('ptGo', I.go && I.go[1]); on('ptLink', I.link && I.link[1]);
