@@ -2,7 +2,7 @@
  * - 모르기 쉬운 세 칸(생활비·퇴직금·국민연금)은 금액 단추 밑에 「몰라요」를 두고, 누르면 쉬운 질문 하나로 어림한다(셈은 rough.js).
  * - 판 1.7: 「앞으로 크게 나갈 돈」(big)과 「이 중에 있는 것만」(etc) 두 칸. 있는 것만 누르면 그 금액만 묻는다.
  * - 판 1.9: 배우자가 있으면 태어난 해, 맞벌이면 퇴직금까지 한 번씩만 더 누른다. 세 준 집·땅·상가·주식은 있는 사람만 카드로 하나씩 넣는다(estate-ui.js).
- * - 시트가 이어진 폰은 시트 값을 같은 문장으로 보여 준다(openSheetSay). 여기서 시트에 저장되는 것은 모아 둔 돈뿐이다.
+ * - 시트가 이어진 폰은 시트 값을 같은 문장으로 보여 준다(openSheetSay). 시트 프로그램이 v4면 누른 칸을 「모든 숫자」에서 고쳐 시트에 저장하고, 옛것이면 모아 둔 돈만 저장된다.
  * - 처음 넣을 때(q)와 다시 와서 고칠 때(mine)가 같은 화면이다. 답은 이 폰에만 둔다. own-ui.js·index.html의 함수를 함께 쓴다.
  */
 'use strict';
@@ -85,7 +85,7 @@ function sentence() {
 }
 
 // ---------- 결론의 폭 ----------
-const sayRun = (pk, tr) => (x) => { const c = TaxPensionScenario.apply(OwnProfile.build(x, E, localDay(), HP).profile, pk, E, nowYear()).profile; return P.run(E, tr && tr.length ? withTries(c).profile : c, { quiet: true }).summary.depletionAge ?? 101; };
+const sayRun = (pk, tr) => (x) => { const c = TaxPensionScenario.apply(AllUI.kept(OwnProfile.build(x, E, localDay(), HP).profile), pk, E, nowYear()).profile; return P.run(E, tr && tr.length ? withTries(c).profile : c, { quiet: true }).summary.depletionAge ?? 101; };
 function rangeOf(aIn, pk = {}, tr = []) { const a = OwnProfile.clean(aIn); if (!a) return null; const g = OwnProfile.guess(a, E, localDay()); return Rough.range(a, { living: a.living, sev: a.sev ?? g.sev, np: a.np ?? g.np, gov: g.occ ? g.occ.monthly : 0 }, sayRun(pk, tr)); }
 let rgT = 0, rgKey = '', rgVal = null;
 const rangeNow = (a) => { const k = JSON.stringify(a); if (k !== rgKey) { rgKey = k; rgVal = rangeOf(a); } return rgVal; };
@@ -279,9 +279,9 @@ function openSheetSay() {
     `그 밖에 ${b('etc', etc.length ? etcName : '없어요')}${etc.length ? `${tail(etcName) ? '이' : '가'} 있어요` : ''}.`, p.spouseNp ? `배우자 국민연금은 ${b('spNp', `월 ${man(p.spouseNp.monthly)}`)}이에요.` : ''];
   ownView = 'sheet';
   const el = full(`<div class="pk-head"><button class="pk-x" id="owBack" aria-label="닫기">✕</button><b>숫자 고치기</b><span></span></div>
-    <div class="pk-body sy">${mineSeg(true)}<p class="note ok">시트 숫자예요. ${sheetCan ? '모아 둔 돈만 여기서 시트에 저장돼요.' : '다른 숫자는 시트에서 고쳐요.'}</p><div class="card sy-s">${L.filter(Boolean).map(x => `<p>${x}</p>`).join('')}</div></div>`);
+    <div class="pk-body sy">${mineSeg(true)}<p class="note ok">시트 숫자예요. ${sheetAll ? '누르면 고치고 시트에 저장해요.' : sheetCan ? '모아 둔 돈만 여기서 시트에 저장돼요.' : '다른 숫자는 시트에서 고쳐요.'}</p><div class="card sy-s">${L.filter(Boolean).map(x => `<p>${x}</p>`).join('')}</div></div>`);
   const go = (f) => { closeFull(); f(); };
   on('owBack', closeFull); on('owWhat', () => go(() => openPick('hub')));
-  el.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { const k = x.dataset.sh; if (k === 'money') return go(() => MoneyUI.open()); const [key, name, step] = WHERE[k], r = (toolRows || []).find(z => z.key === key);
+  el.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { const k = x.dataset.sh; if (k === 'money') return go(() => MoneyUI.open()); if (sheetAll) { const l = AllNumbers.sheetItems(toolRows).items, f = { pay: 'wage_net|', living: 'living|월', by: 'birth_self', fam: 'spouse_insured_until', quit: 'retire_date', sev: 'retire_plan|정년', np: 'np_self|월', spNp: 'np_spouse|월' }[k], it = f && l.find(i => i.id.indexOf(f) === 0), g = it ? it.g : { big: 'big', etc: 'home' }[k] || 'me'; closeFull(); AllUI.open({ groups: [g] }); if (it) AllUI.edit(it.id); return; } const [key, name, step] = WHERE[k], r = (toolRows || []).find(z => z.key === key);
     sheet(`${name}${tail(name) ? '은' : '는'} 시트에서 고쳐요`, `<p>시트 「기본값」 탭에서 「앱 키」 칸이 <b>${key}</b>인 줄이에요.${r ? '' : ' 지금은 그 줄이 비어 있어요.'} 고친 뒤 앱을 다시 열면 바뀌어요.</p>${step ? '<button class="chip" id="shTry">시트는 두고 연습으로만 바꿔 보기</button>' : ''}`, () => on('shTry', () => { closeSheet(); go(() => openPick('one', step)); })); });
 }

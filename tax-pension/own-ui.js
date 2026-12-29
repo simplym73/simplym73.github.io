@@ -6,13 +6,13 @@
 let own = null, ownB = null;                 // own: {a: 답, at: 넣은 날}, ownB: OwnProfile.build 결과
 let ownView = '';                            // 지금 열린 화면: notice(저장 안내), q(빈칸 채우기), mine(숫자 고치기)
 const whoName = () => ({ mom: '어머니', dad: '아버지' }[own && own.a.who] || '');
-const OWN_KEY = 'tp_own', OWN_KEYS = ['tp_own', 'tp_pick_own', 'tp_pick_own_seen', 'tp_try_own', 'tp_more_own'];
+const OWN_KEY = 'tp_own', OWN_KEYS = ['tp_own', 'tp_pick_own', 'tp_pick_own_seen', 'tp_try_own', 'tp_more_own', 'tp_keep_own', 'tp_log_own'];
 const loadOwn = () => { try { const o = JSON.parse(localStorage.getItem(OWN_KEY) || 'null'), a = o && OwnProfile.clean(o.a); return a && OwnProfile.dateOk(o.at) ? { a, at: o.at } : null; } catch (e) { return null; } };
 const saveOwn = () => { try { localStorage.setItem(OWN_KEY, JSON.stringify(own)); return true; } catch (e) { return false; } };
-const useOwn = () => { ownB = ownB0 = OwnProfile.build(own.a, E, own.at, HP); NAME.legacy = '연금보험'; NAME.np = '국민연금'; PART.np[1] = ownB.profile.occ && ownB.profile.occ.me && !(ownB.profile.np.monthlyAtStart > 0) ? Occ.PEN[ownB.profile.occ.me.kind] : '국민연금'; profile = ownB.profile; assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; };
+const useOwn = () => { ownB = ownB0 = OwnProfile.build(own.a, E, own.at, HP); NAME.legacy = '연금보험'; NAME.np = '국민연금'; PART.np[1] = ownB.profile.occ && ownB.profile.occ.me && !(ownB.profile.np.monthlyAtStart > 0) ? Occ.PEN[ownB.profile.occ.me.kind] : '국민연금'; profile = AllUI.kept(ownB.profile); assumed = ownB.assumed; why = ownB.why; isSample = false; isOwn = true; srcText = own.a.who === 'try' ? `연습으로 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요` : `내가 눌러서 넣은 숫자 · ${dot(own.at)}에 넣음 · 이 폰에만 있어요`; if (!ownWas) { ownWas = own.a; AllUI.track('quiet'); } };
 // 답을 바꾼 뒤 처음부터 다시 셈함
 let ownWas = null;   // 앞에 셈한 답(진짜 숫자를 고친 칸을 알아내려고)
-function ownChanged() { if (ownWas) AllUI.realChanged(ownWas, own.a); ownWas = own.a; saveOwn(); useOwn(); selectedYear = undefined; taxY = null; calYear = null; planSel = null; base0 = baseProfile = profile; base0Why = baseWhy = why; recompute(); renderAll(); }
+function ownChanged() { if (ownWas) { AllUI.realChanged(ownWas, own.a); AllUI.track(); } else AllUI.track('new'); ownWas = own.a; saveOwn(); useOwn(); selectedYear = undefined; taxY = null; calYear = null; planSel = null; base0 = baseProfile = profile; base0Why = baseWhy = why; recompute(); renderAll(); }
 
 // ---------- 넣기 전: 어디에 저장되는지 ----------
 const full = (html) => { const el = document.getElementById('own'); el.innerHTML = html; el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; const b = el.querySelector('.pk-body'); if (b) b.scrollTop = 0; return el; };
@@ -89,14 +89,14 @@ function editEst(k) {
 const mineSeg = (now) => `<div class="pk-seg" role="group" aria-label="무엇을 고칠까요"><button aria-pressed="${now}" ${now ? '' : 'data-act="mine"'}>지금 숫자</button><button aria-pressed="${!now}" ${now ? 'id="owWhat"' : ''}>이렇게 해 보면</button></div>`;
 function exportSheet() {
   sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 메일에 올리지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 크게 나갈 돈, 집과 땅, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>새 폰에서 이 앱을 열고 「파일에서 가져오기」를 눌러요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
-    const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay(), AllUI.get())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay(), AllUI.get(), AllUI.keepGet())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     sheet('파일을 저장했어요', '<p>폰의 「다운로드」 폴더에서 찾아봐요. 안 보이면 크롬 같은 인터넷 앱에서 이 앱을 열고 다시 눌러 주세요.</p>'); }));
 }
 function pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'owFile'; i.style.display = 'none'; document.body.appendChild(i);
   i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (f.size > 100000) return importText(''); importText(await f.text()); }; i.click(); }
 function importText(text) {
   const r = OwnProfile.fromFile(text, TaxPensionScenario.GROUP, Object.keys(TRY)); if (r.error) return sheet('가져오지 못했어요', `<p>${r.error}</p>`);
-  const put = () => { own = r.own; isOwn = true; isSample = false; picks = r.picks; tries = r.tries; AllUI.put(r.more); ownWas = null; ls.set('tp_intro', '1'); try { sessionStorage.removeItem('tp_sample'); } catch (e) {} savePicks(); saveTries(); if (/"fut": ?1/.test(text)) FutureUI.seen(); ownChanged(); closeSheet(); closeFull(); switchTab('0'); };
+  const put = () => { own = r.own; isOwn = true; isSample = false; picks = r.picks; tries = r.tries; AllUI.put(r.more); AllUI.keepPut(r.keep); ownWas = null; ls.set('tp_intro', '1'); try { sessionStorage.removeItem('tp_sample'); } catch (e) {} savePicks(); saveTries(); if (/"fut": ?1/.test(text)) FutureUI.seen(); ownChanged(); closeSheet(); closeFull(); switchTab('0'); };
   sheet('이 파일을 가져올까요?', `<p>${r.savedAt ? dot(r.savedAt) + '에 저장한 파일이에요. ' : ''}${r.own.a.by}년생의 숫자가 들어 있어요.</p>${own ? '<p class="note warn">지금 이 폰에 있는 내 숫자는 이 파일의 숫자로 바뀌어요.</p>' : ''}<button class="primary ow-c" id="owPut">가져오기</button>`, () => on('owPut', put));
 }
 function wipeSheet() {

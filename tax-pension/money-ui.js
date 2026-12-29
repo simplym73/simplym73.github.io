@@ -3,6 +3,7 @@
  * 숫자판은 앱 안에 있어서 폰 자판이 결론을 가리지 않는다. index.html·easy-ui.js·own-ui.js의 함수를 함께 쓴다.
  */
 'use strict';
+let sheetAll = false;   // 시트 쪽 프로그램이 v4라서 모든 숫자를 저장하고 되돌릴 수 있는지
 let sheetCan = false, sheetUndo = null, viewOnly = false;   // sheetCan: 시트 쪽 프로그램이 저장을 받는지, sheetUndo: 되돌릴 수 있는 앞 금액, viewOnly: 저장 안 하고 보기만 하는 중
 const MoneyUI = (() => {
   const MAN = 10000; let S = null;
@@ -43,7 +44,7 @@ const MoneyUI = (() => {
     const l = []; if (isOwn) return l; let p; try { p = SheetProfile.build(rowsNew(), { today: localDay() }).profile; } catch (e) { return l; }
     const put = Money.toPut(p), big = (p.big || []).filter(b => b.year === p.startYear);
     if (put >= 1e6 && S.v.nh === S.was.nh) l.push(`올해 연금저축에 넣을 ${man(put)}은 아직 안 넣은 것으로 셈해요. 이미 넣었으면 <button class="mn-in" data-mnf="nh">연금저축 금액도 고쳐요</button>`);
-    l.push(...((p.money && p.money.notices) || []).map(esc)); if (big.length) l.push(`${p.startYear}년 ${esc(big.map(b => `${b.name || '큰돈'} ${man(b.amount)}`).join(', '))}은 아직 안 나간 것으로 셈해요. 이미 나갔으면 시트 큰돈 줄에서 그 해를 빼 주세요.`);
+    l.push(...((p.money && p.money.notices) || []).map(esc)); if (big.length) l.push(`${p.startYear}년 ${esc(big.map(b => `${b.label || b.name || '큰돈'} ${man(b.amount)}`).join(', '))}은 아직 안 나간 것으로 셈해요. 이미 나갔으면 시트 큰돈 줄에서 그 해를 빼 주세요.`);
     return l;
   }
   const where = () => isOwn ? '🔒 이 폰에만 저장돼요. 앱을 만든 사람도 못 봐요.' : sheetCan ? '📄 내 구글 시트에 저장돼요. 시트의 기준일도 오늘로 바뀌어요.' : '📄 시트를 이어 주는 프로그램을 아직 안 바꿔서 저장은 못 해요. 지금만 이 금액으로 볼 수 있어요.';
@@ -111,5 +112,5 @@ const MoneyUI = (() => {
     return post({ act: 'undo' }, () => `<b>${eokMan(profile.assets)}으로 되돌렸어요.</b> 시트도 전 금액과 전 기준일로 돌아갔어요.`);
   }
   const bindRow = () => on('moneyBtn', () => open());
-  return { row, bindRow, open, canEdit };
+  return { row, bindRow, open, canEdit, send, useRows };
 })();

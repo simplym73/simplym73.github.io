@@ -7,6 +7,7 @@
   else root.SheetProfile = factory(root.TaxPensionNumbers);
 })(typeof self !== 'undefined' ? self : this, function (NUM) {
   'use strict';
+  const allLib = () => typeof module === 'object' && module.exports ? require('./all-numbers.js') : self.AllNumbers;
 
   const num = (v) => Number(String(v).replace(/[,\s원]/g, ''));
   function pairs(v) {                       // "a:1;b:2" → {a:'1', b:'2'}
@@ -142,7 +143,7 @@
       const cost = Math.round(houseYear.amount * (1 + num(hb['부대'] || 0)) - num(kv['jeonse'] || 0));
       big.push({ year: houseYear.year, amount: cost, name: '집 구입(전세금 돌려받은 뒤)', house: true });
     }
-    yearMap(pairs(kv['big'])).forEach(b => big.push({ year: b.year, amount: b.amount, name: '큰돈' }));
+    const bigKv = pairs(kv['big']); yearMap(bigKv).forEach(b => big.push({ year: b.year, amount: b.amount, name: '큰돈', ...(bigKv['이름' + b.year] ? { label: String(bigKv['이름' + b.year]).slice(0, 14) } : {}) }));   // label: 시트에 적어 둔 이름. 시트가 이어진 폰에서만 보임
     const tv = pairs(kv['travel']);
     if (tv['격년홀수']) for (let y = startYear % 2 ? startYear : startYear + 1; y <= num(tv['끝'] || 2045); y += 2) big.push({ year: y, amount: num(tv['격년홀수']), name: '여행' });
     const hp = pairs(kv['housing_pension']);
@@ -171,7 +172,8 @@
       formula: `해마다 금융자산 × ${(profile.assume.returnRate * 100).toFixed(1)}%(세금 뗀 뒤)\n앱은 이것을 세금 떼기 전 값으로 바꾼 뒤 이자·배당 세금 ${NUM.T.fin}%와 지방소득세를 한 번만 빼요. 그래서 손에 남는 수익은 시트 값 그대로예요.\n건강보험료·종합과세 문턱은 세금 떼기 전 금액으로 봐요.\n연금계좌 안의 돈도 시트 값대로 불어나는 것으로 봐요.`,
       source: '시트 「기본값」 return_rate 줄' });
     if (asOf) assumed.push(`${short(asOf)} 잔액에서 시작해 그다음 날부터 셈함(그해 월급·생활비·수익은 남은 날만큼만)`);
-    return { profile, assumed, missing, src, why, notices };
+    // 시트에 저장한 더한 돈(앱 키 add_숫자). 없으면 그대로
+    return { profile: allLib().withKept(profile, rows, Number(((opt && opt.today) || asOf || '2026').slice(0, 4))), assumed, missing, src, why, notices };
   }
 
   return { build, pairs, dateOf };

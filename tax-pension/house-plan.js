@@ -106,7 +106,7 @@
   const valueAt = (h, y, g) => h.price * Math.pow(1 + g, Math.max(0, y - h.year));
   const minYear = (p, nowYear) => { const h = homeOf(p); return h ? Math.max(h.since + 2, nowYear + 1) : null; };
   // 자녀에게 줄 돈으로 바꿀 수 있는 큰돈(집·여행·간병은 뺌)
-  const bigLines = (p) => (p.big || []).filter(b => !b.house && !b.auto && b.name !== '여행' && b.name !== '부양·간병' && b.name !== '차').map(b => ({ year: b.year, amount: b.amount, name: b.name || '큰돈' }));
+  const bigLines = (p) => (p.big || []).filter(b => !b.house && !b.auto && b.name !== '여행' && b.name !== '부양·간병' && b.name !== '차').map(b => ({ year: b.year, amount: b.amount, name: b.label || b.name || '큰돈' }));
 
   function defaults(id, p, nowYear, short) {
     if (id === 'gift') { const l = bigLines(p); return { year: Math.max(nowYear + 1, l.length ? l[l.length - 1].year : nowYear + 5), amount: 100000000, from: null, marry: true, prior: 0, payer: 'child' }; }

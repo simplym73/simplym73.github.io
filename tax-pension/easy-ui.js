@@ -61,7 +61,7 @@ function renderTop() {
 }
 function srcSheet() {
   if (isOwn) return openMine();
-  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. 「모아 둔 돈」을 고치면 시트에 저장되고, 다른 것은 바꿔 봐도 시트는 그대로예요.'}</p>
+  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. ' + (sheetAll ? '「모든 숫자」에서 「시트에 저장」을 누른 것만 시트가 바뀌고, 「해 보기」로 바꿔 본 것은 시트가 그대로예요.' : '「모아 둔 돈」을 고치면 시트에 저장되고, 다른 것은 바꿔 봐도 시트는 그대로예요.')}</p>
     ${more('숫자를 어디서 읽었나요', esc(srcText), true)}${more('법과 세율은 언제 것인가요', `${numSay()} 줄마다 공포일과 확인한 날이 설정에 있어요.`, true)}${isSample && !hasSrc ? '<button class="primary ow-c" id="ezOwn">내 숫자 넣기</button>' : ''}<button class="chip" id="ezToSet">설정에서 모두 보기</button>`, () => { on('ezToSet', () => { closeSheet(); switchTab('set'); }); on('ezOwn', () => { closeSheet(); openNotice(); }); });
 }
 
