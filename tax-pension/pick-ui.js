@@ -10,7 +10,7 @@ const PickUI = (() => {
 
   const ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'occ', 'basic', 'spouse', 'alone', 'health', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
   const ICON = { stage: '🧭', quit: '🗓️', sev: '💼', acct: '🏦', np: '🪙', occ: '🎖️', basic: '👵', spouse: '💑', alone: '🕊️', health: '🏥', home: '🏠', work: '🧑‍🏭', living: '🍚', infl: '📈', plan: '📤', wage: '💵', spend: '🧓', ret: '🌱' };
-  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', occ: '공무원·교사 연금', basic: '기초연금', spouse: '배우자', alone: '먼저 떠난 뒤', health: '건강보험', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', wage: '앞으로 월급(가정)', spend: '나이 들면(가정)', ret: '굴리기(가정)', plan: '연금통장 꺼내기' };
+  const TILE = { stage: '지금', quit: '그만두는 때', sev: '퇴직금', acct: '연금통장', np: '국민연금', occ: '공무원·교사 연금', basic: '기초연금', spouse: '배우자', alone: '혼자 남은 뒤', health: '건강보험', home: '집', work: '퇴직 뒤 일', living: '생활비', infl: '물가(가정)', wage: '앞으로 월급(가정)', spend: '나이 들면(가정)', ret: '굴리기(가정)', plan: '연금통장 꺼내기' };
   const occNow = () => S.cur && S.cur.profile.occ && S.cur.profile.occ.me || S.base.occ && S.base.occ.me, occMax = () => { const o = occNow(); return o ? Occ.earlyMax(o) : 0; };   // 공무원·교사 연금을 일찍 받을 수 있는 햇수
   const legName = () => (S.base.legacy && S.base.legacy.name) || '옛 개인연금';
   const retired = (a) => a.stage === 'retired' || a.stage === 'pension';
@@ -64,7 +64,7 @@ const PickUI = (() => {
     quit: (a, f, D) => ({ t: '언제 그만둘 예정인가요?', short: (a.quit === D.quit ? `${a.quit}년 ${S.base.src === 'own' ? `(${a.quit - f.by}세)` : '정년'}` : `${a.quit}년 (${a.quit - f.by}세)`) + (a.leave === 'firm' ? ' · 실업급여' : ''),
       b: `<div class="pk-big num">${a.quit}년 말 <small>${a.quit - f.by}세</small></div>`
         + step('quit', '그만두는 해', a.quit === D.quit ? (S.base.src === 'own' ? '그대로' : '정년') : `${D.quit - a.quit}년 일찍`, a.quit, f.nowYear, D.quit)
-        + opt('quit', D.quit, S.base.src === 'own' ? `${D.quit - f.by}세까지 다녀요` : '정년까지 다녀요', a, { sub: S.base.src === 'own' ? '더 늦게 그만두면 「지금 숫자」에서 바꿔요' : '아직 모르면 이걸로 두세요' }) + leaveSeg(a, D),
+        + opt('quit', D.quit, S.base.src === 'own' ? `${D.quit - f.by}세까지 다녀요` : '정년까지 다녀요', a, { sub: S.base.src === 'own' ? '더 늦게 그만두면 「내 숫자」에서 바꿔요' : '아직 모르면 이걸로 두세요' }) + leaveSeg(a, D),
       i: { title: '일찍 그만두면 바뀌는 것', rule: '근로자퇴직급여 보장법 제8조①(퇴직금 = 1년에 30일분 평균임금) · 국민연금법 제51조①·제63조①(가입 기간에 따라 연금이 달라짐) · 제6조·제10조', formula: `월급이 그해 말에 끝나고, 퇴직금은 그날까지의 근속과 월급으로 다시 셈해요.\n연금계좌는 그만둔 다음 해부터 꺼내요(${NUM.T.age}세·가입 ${NUM.T.open}년 전이면 그 해까지 기다려요).\n국민연금은 만 ${NUM.T.npEnd}세까지 덜 내는 달만큼 줄여요. 시트 예상액은 만 ${NUM.T.npEnd}세까지 지금 월급으로 계속 낸다고 본 값이에요. 줄어든 계산은 「해마다」 탭 국민연금 줄에서 볼 수 있어요.\n그만둔 뒤에도 신청해서 보험료를 계속 내면(임의가입) 덜 줄어요. 앱은 그만둔 뒤 보험료를 안 내는 것으로 봤어요(앱 가정). 덜 내서 줄어드는 몫은 지금 돈으로 셈했어요(앱 가정).`, source: '정년 뒤로 늦추는 안(정년연장)은 법이 정해지면 넣어요' } }),
     sev: (a, f, D) => ({ t: retired(a) ? '퇴직금은 어떻게 받나요?' : '퇴직금은 어떻게 받을까요?', short: a.sevType === 'none' ? '없음' : ({ irp: 'IRP로 나눠', lump: '한 번에', mix: '일부만 한 번에' }[a.sevWay]) + (a.sevType === 'dc' ? ' · DC' : ''),
       b: (a.sevType === 'none' ? '' : opt('sevWay', 'irp', '나눠 받기', a, { sub: '연금통장(IRP)으로 옮겨요. 세금을 미루고 덜 내요' }) + opt('sevWay', 'lump', '한 번에 받기', a, { sub: '받을 때 세금을 다 내요' }) + (D.sevWay === 'mix' ? opt('sevWay', 'mix', '미리 받는 몫만 한 번에, 나머지는 나눠 받기', a) : ''))
@@ -97,17 +97,17 @@ const PickUI = (() => {
       b: opt('spouse', 'work', '있어요 · 직장에 다녀요', a, { sub: '은퇴 뒤 배우자 건강보험에 함께 오를 수 있어요' }) + opt('spouse', 'dep', '있어요 · 내 건강보험에 올라 있어요', a) + opt('spouse', 'regional', '있어요 · 건강보험료를 따로 내요', a) + opt('spouse', 'none', '없어요', a),
       i: { title: '배우자 건강보험에 함께 오르기(피부양자)', rule: '국민건강보험법 제5조② · 시행규칙 별표 1의2', formula: `소득이 연 ${NUM.T.depInc}원 이하이고 재산세 과세표준이 ${NUM.T.depA}원 이하면 보험료를 따로 안 내요(${NUM.T.depA}~${NUM.T.depB}원이면 소득 ${NUM.T.depSmall}원 이하).`, source: '앱 기준표 HI_DEP_INC · HI_DEP_PROP' } }),
     alone: (a, f) => { const lo = Math.max(60, S.N.quitYear(a, f) + 1 - f.by, f.age + 1), sum = S.res && S.res.rows.find(r => r.alone);
-      return { t: '한 사람이 먼저 떠난 뒤도 볼까요?', short: a.alone === 'no' ? '안 넣음' : `${a.alone === 'me' ? '내가' : '배우자가'} 먼저(내 나이 ${a.aloneAge}세)`,
-        b: opt('alone', 'no', '안 넣어요', a, { sub: '둘이 함께 사는 것으로 셈해요' }) + opt('alone', 'me', '내가 먼저 떠나면', a, { sub: '배우자가 남아요' }) + opt('alone', 'sp', '배우자가 먼저 떠나면', a, { sub: '내가 남아요' })
+      return { t: '부부 가운데 한 사람이 먼저 세상을 떠난 뒤도 볼까요?', short: a.alone === 'no' ? '안 넣음' : `${a.alone === 'me' ? '내가' : '배우자가'} 먼저(내 나이 ${a.aloneAge}세)`,
+        b: opt('alone', 'no', '안 넣어요', a, { sub: '둘이 함께 사는 것으로 셈해요' }) + opt('alone', 'me', '내가 먼저 세상을 떠나면', a, { sub: '배우자가 남아요' }) + opt('alone', 'sp', '배우자가 먼저 세상을 떠나면', a, { sub: '내가 남아요' })
           + (a.alone === 'no' ? '' : `<div class="pk-in">${step('aloneAge', '그때 내 나이', `${a.aloneAge}세`, a.aloneAge, Math.min(lo, a.aloneAge), 95)}<h3>남은 사람의 생활비는 둘이 살 때의</h3>${seg('aloneLiv', a, [[65, '65%'], [70, '70%'], [75, '75%']])}${sum ? `<p class="small">그해부터 유족연금은 한 해 ${mw(sum.survivor || 0)}원이에요(그때 돈).</p>` : ''}</div>`)
           + `<p class="small">${S.base.occ ? '공무원·교사는 다니던 때 결혼해 있던 배우자만 유족연금을 받아요. ' : ''}모아 둔 돈과 연금통장은 남은 사람이 이어받고, 상속세는 안 넣었어요.</p>`,
-        i: { title: '한 사람이 먼저 떠난 뒤', rule: NpMore.LAW.alone + (S.base.occ ? '\n' + Occ.LAW.left : ''), assume: ['생활비 비율은 앱이 정한 값이에요', '떠난 해 1월부터 혼자로 셈해요', '보험료를 낸 햇수를 모르면 20년이 넘은 것으로 봐요'], formula: '남은 사람의 국민연금 + 유족연금의 30%, 또는 유족연금만. 둘 가운데 많은 쪽을 받아요.\n기초연금은 혼자 기준으로 다시 봐요.', source: '숫자 표 NP_SURV · NP_SURV_ADD' } }; },
+        i: { title: '한 사람이 먼저 세상을 떠난 뒤', rule: NpMore.LAW.alone + (S.base.occ ? '\n' + Occ.LAW.left : ''), assume: ['생활비 비율은 앱이 정한 값이에요', '떠난 해 1월부터 혼자로 셈해요', '보험료를 낸 햇수를 모르면 20년이 넘은 것으로 봐요'], formula: '남은 사람의 국민연금 + 유족연금의 30%, 또는 유족연금만. 둘 가운데 많은 쪽을 받아요.\n기초연금은 혼자 기준으로 다시 봐요.', source: '숫자 표 NP_SURV · NP_SURV_ADD' } }; },
     health: (a, f, D) => { const job = !retired(a) && !(S.base.future && S.base.future.job && S.base.future.job !== 'work'), lo = Math.max(f.age, S.N.quitYear(a, f) + 1 - f.by);
       return { t: '그만둔 뒤 건강보험은 어떻게 할까요?', short: [a.keepHi && '다니던 때 보험료로', a.kidHi && `자녀 건강보험 ${a.kidAge}세부터`].filter(Boolean).join(' · ') || '그대로',
-        b: (job ? tog('keepHi', '3년까지 다니던 때 보험료로 내요', a, { sub: '혼자 내는 것보다 싼 해에만 쓰는 것으로 셈해요' }) : '')
+        b: (job ? tog('keepHi', '3년까지 다니던 때 보험료로 내요', a, { sub: '따로 내는 것보다 싼 해에만 쓰는 것으로 셈해요' }) : '')
           + tog('kidHi', '자녀 직장 건강보험에 올라요', a, { sub: '나와 배우자 모두 소득과 재산이 기준 안인 해에만 돼요' }) + (a.kidHi ? `<div class="pk-in">${step('kidAge', '오르기 시작', `${a.kidAge}세부터`, a.kidAge, Math.min(lo, a.kidAge), 90)}<p class="small">자녀가 직장에 다녀야 해요. 배우자 직장 건강보험에 오를 수 있는 해에는 그쪽을 먼저 써요.</p></div>` : '')
           + `<p class="small">${job ? '다니던 때 보험료는 그만두고 처음 받은 고지서의 내는 날에서 2개월 안에 신청해요. ' : ''}가족 건강보험은 그만둔 날부터 90일 안에 신고해요. 모르면 그대로 두세요.</p>`,
-        i: { title: '그만둔 뒤 건강보험', rule: '국민건강보험법 제5조②(직장에 다니는 배우자·자녀의 건강보험에 함께 오르기) · 시행규칙 제2조·별표 1의2(소득과 재산 기준, 90일 안 신고) · 제110조(다니던 때 보험료로 내기: 그만두기 전 18개월 가운데 1년 넘게 다닌 사람)', formula: `소득이 연 ${NUM.T.depInc}원 이하이고 재산세 과세표준이 ${NUM.T.depA}원 이하면 가족 건강보험에 올라 0원이에요.\n부부 가운데 한 사람이라도 소득 기준을 넘으면 둘 다 못 올라요. 배우자의 국민연금만 소득으로 봤어요(앱 가정).\n다니던 때 보험료는 그만두기 전 월급의 보험료에서 회사 몫만큼 깎은 금액이에요. 앱은 해마다 혼자 내는 금액과 견줘 싼 쪽으로 셈했어요.`, source: '숫자 표 HI_DEP_INC · HI_DEP_PROP · HI_KEEP_MONTHS' } }; },
+        i: { title: '그만둔 뒤 건강보험', rule: '국민건강보험법 제5조②(직장에 다니는 배우자·자녀의 건강보험에 함께 오르기) · 시행규칙 제2조·별표 1의2(소득과 재산 기준, 90일 안 신고) · 제110조(다니던 때 보험료로 내기: 그만두기 전 18개월 가운데 1년 넘게 다닌 사람)', formula: `소득이 연 ${NUM.T.depInc}원 이하이고 재산세 과세표준이 ${NUM.T.depA}원 이하면 가족 건강보험에 올라 0원이에요.\n부부 가운데 한 사람이라도 소득 기준을 넘으면 둘 다 못 올라요. 배우자의 국민연금만 소득으로 봤어요(앱 가정).\n다니던 때 보험료는 그만두기 전 월급의 보험료에서 회사 몫만큼 깎은 금액이에요. 앱은 해마다 따로 내는 금액과 견줘 싼 쪽으로 셈했어요.`, source: '숫자 표 HI_DEP_INC · HI_DEP_PROP · HI_KEEP_MONTHS' } }; },
     home: (a, f, D) => { const H = S.base.house;
       const none = S.base.src === 'own' && D.home === 'rent' && a.home === 'rent', blank = none && S.est.includes('home') && !a.deposit;
       return { t: '집은 어떻게 되나요?', short: blank ? '안 넣음' : { own: '내 집' + (a.own === 'half' ? ' · 부부 반반' : ''), rent: a.deposit ? `전세 ${mw(a.deposit)}` : '전세·월세', plan: `살 계획 ${mw(a.price)}` + (a.own === 'half' ? ' · 부부 반반' : '') }[a.home] + (a.hpOn && a.home !== 'rent' ? ` · 주택연금 ${a.hpAge}세` : ''),

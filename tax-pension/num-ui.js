@@ -16,7 +16,7 @@ const Num = (() => {
   const val = () => S.s === '' ? S.v || 0 : Number(S.s) * MAN;
   function draw() {
     const v = val(), low = v < S.lo;
-    dlg().innerHTML = `<div class="mn"><h2>${S.t || '얼마예요?'}</h2><div class="mn-v${S.s === '' ? ' fresh' : ''}" aria-live="polite"><b class="num" id="nmV">${v ? eokMan(v) : '0원'}</b><small${S.tip || low ? ' class="hot"' : ''}>${S.tip || (low ? `${eokMan(S.lo)}부터 넣을 수 있어요` : S.s === '' ? '만원 단위로 적어요. 1억원은 10000이에요' : '만원 단위예요')}</small></div>
+    dlg().innerHTML = `<div class="mn"><h2>${S.t || '얼마예요?'}</h2>${S.sub ? `<p class="small" style="margin:0 0 4px">${S.sub}</p>` : ''}<div class="mn-v${S.s === '' ? ' fresh' : ''}" aria-live="polite"><b class="num" id="nmV">${v ? eokMan(v) : '0원'}</b><small${S.tip || low ? ' class="hot"' : ''}>${S.tip || (low ? `${eokMan(S.lo)}부터 넣을 수 있어요` : S.s === '' ? '만원 단위로 적어요. 1억원은 10000이에요' : '만원 단위예요')}</small></div>
       <div class="mn-pad" role="group" aria-label="숫자판">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0].map(n => `<button data-nk="${n}">${n}</button>`).join('')}<button data-nk="x" aria-label="한 글자 지우기">⌫</button></div>
       <div class="nm-f"><button class="chip" id="nmNo">취소</button><button class="primary ow-c" id="nmOk" ${low ? 'disabled' : ''}>넣기</button></div></div>`;
     dlg().querySelectorAll('[data-nk]').forEach(b => b.onclick = () => key(b.dataset.nk)); on('nmNo', close); on('nmOk', ok); dlg().onclick = (e) => { if (e.target === dlg()) close(); };

@@ -113,6 +113,13 @@ const AllUI = (() => {
     if (!document.getElementById('whyDlg').hasAttribute('open')) return; const s = (h, v) => v ? `<h3>${h}</h3><p class="al-w">${esc(v)}</p>` : '';
     sheet(`${esc(name)}의 근거`, `${t ? s('시트의 어느 줄', t.item) + s('적어 둔 값', t.text) + s('근거와 출처', t.why) + s('상태와 기준일', [t.state, t.asOf].filter(Boolean).join(' · ')) : '<p>이 줄에는 적어 둔 근거가 없어요.</p>'}<p class="small">내 시트에서 지금 불러온 글이에요. 이 폰에 남기지 않아요.</p><button class="chip" id="wyBack">숫자로 돌아가기</button>`, () => on('wyBack', back));
   }
+  // 받은 파일로 채우기(file-ui.js)가 쓰는 곳: 시트에 한 번에 저장하고 됐는지 돌려줌, 고친 기록의 한 묶음을 되돌림
+  async function fill(x) {
+    x = A.clean({ ...x, at: localDay() }); if (busy || !isSheet() || !canSave()) return { ok: false, err: '지금은 저장할 수 없어요.' }; const c = A.commit(toolRows, x, localDay()), ks = Object.keys(c.set); if (!ks.length) return { ok: true, id: null };
+    c.say = Object.fromEntries(ks.map(k => [k, A.diff(k, c.was[k] || '', c.set[k]).map(dText).join(', ')])); await post({ act: 'save', ...c }, () => ''); const r = { ok: !msg.bad, err: msg.bad ? msg.t : '', id: msg.undo || null }; msg = null; return r;
+  }
+  const lastId = () => isOwn ? (ownLog()[0] || {}).id : info && info.log[0] ? info.log[0].id : null;
+  async function back(id) { const l = isOwn ? ownLog() : info && info.log; if (!l || !l.some(b => String(b.id) === String(id))) return false; const c = isOwn ? A.ownBack(copy(), l, id, 'one') : A.goBack(toolRows, l, id, 'one'); if (!c || c.stuck.length) return false; await goBack(c); const ok = !(msg && msg.bad); msg = null; return ok; }
   function open(o) { msg = null; S = { q: '', open: (o && o.groups) || [], from: (o && o.groups) || null }; ownView = 'all'; draw(true); }
   function draw(first) {
     if (ownView !== 'all') return; const { items: L, rest } = items(), live = L.filter(it => !offed(it)), off = L.filter(offed), ch = live.filter(edited), kpt = saved(), kTry = kpt.filter(z => z.try && z.x), kOff = kpt.filter(z => !z.x), kOn = kpt.filter(z => z.x), adds = m.add.filter(x => x.on !== false), addOff = m.add.filter(x => x.on === false), a1 = res.summary.depletionAge, a0 = A.empty(m) ? a1 : ageOfM(A.clean(null)), n = live.reduce((s, it) => s + it.f.length, 0) + kOn.length, nTry = ch.length + adds.length + kTry.length, nAll = nTry + off.length + kOff.length;
@@ -233,5 +240,5 @@ const AllUI = (() => {
       });
     }; go();
   }
-  return { kept, track, keepGet: () => A.noKeep(keep()) ? null : keep(), keepPut: (x) => { kp = A.cleanKeep(x); saveKeep(); snap = null; }, edit, load, save, base, ans, fromOwn, fromRows, realChanged, names, open, count: () => A.empty(m) ? 0 : names().length, get: () => A.empty(m) ? null : m, put: (x) => { m = A.clean(x); save(); }, GROUPS: (k) => A.CARD[k] };
+  return { fill, back, lastId, canSave, kept, track, keepGet: () => A.noKeep(keep()) ? null : keep(), keepPut: (x) => { kp = A.cleanKeep(x); saveKeep(); snap = null; }, edit, load, save, base, ans, fromOwn, fromRows, realChanged, names, open, count: () => A.empty(m) ? 0 : names().length, get: () => A.empty(m) ? null : m, put: (x) => { m = A.clean(x); save(); }, GROUPS: (k) => A.CARD[k] };
 })();

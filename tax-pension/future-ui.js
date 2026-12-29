@@ -6,7 +6,7 @@
 const FutureUI = (() => {
   const Fut = TaxPensionFuture, N = TaxPensionScenario;
   const css = document.createElement('style');
-  css.textContent = `.fu-line{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;border:0;border-radius:13px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;text-align:left}.fu-line b{color:var(--blueInk)}.fu-note{display:flex;flex-direction:column;gap:8px}.fu-line i,.fu-it i{flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-top:2px solid var(--mute);transform:rotate(45deg)}
+  css.textContent = `.fu-line{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;border:0;border-radius:13px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;text-align:left}.fu-line b{color:var(--ink);font-weight:800}.fu-note{display:flex;flex-direction:column;gap:8px}.fu-line i,.fu-it i{flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-top:2px solid var(--mute);transform:rotate(45deg)}
 .fu-tr{position:relative;height:18px}.fu-tr:before{content:"";position:absolute;left:0;right:0;top:4px;height:10px;border-radius:5px;background:var(--track)}.fu-tr i{position:absolute;top:4px;height:10px;border-radius:5px;background:var(--blue);opacity:.45;min-width:10px}.fu-tr i.g{background:#E8772E;opacity:.9}.fu-tr u{position:absolute;top:0;width:18px;height:18px;margin-left:-9px;border-radius:9px;background:var(--card);border:5px solid var(--blue);box-sizing:border-box}
 .fu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--track);color:var(--ink)}.fu-row:last-child{border-bottom:0}.fu-row span b{display:block;font-size:16px}.fu-row small{display:block;font-size:13px;line-height:1.45;color:var(--mute)}.fu-row>strong{flex:none;font-size:18px;font-weight:800}.fu-row.on span b,.fu-row.on>strong{color:var(--blueInk)}.fu-row.on>strong{font-size:21px}
 .fu-it{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:64px;border:0;border-bottom:1px solid var(--track);background:none;color:var(--ink);text-align:left;padding:8px 2px}.fu-it small{display:block;font-size:13px;line-height:1.45;color:var(--mute)}.fu-it b{font-size:16px}.fu-it em,.fu-op em{font-style:normal;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;background:var(--track);color:var(--mute);white-space:nowrap}.fu-it em.ch{background:light-dark(#E9EFFC,#1E2E55);color:var(--blueInk)}
@@ -62,10 +62,11 @@ const FutureUI = (() => {
   function cached() { const key = JSON.stringify([isOwn ? own : isSample, picks, tries, localDay()]); if (memo.key !== key || memo.p !== baseProfile) memo = { key, p: baseProfile, v: scenes(here()) }; return memo.v; }
   const n101 = (d, hz) => d === null ? hz + 1 : d;
   // 첫 화면 결론 칸의 나이는 「약 75세」와 「앞날에 따라 72~82세」 둘뿐. 내 숫자 때문에 달라지는 나이는 눌러 여는 화면에
-  function line() {
+  // now: 결론 나이(「약 59세」). 가정도 이 한 줄에 함께 적음
+  function line(now = '') {
     const s = cached(), hz = hzOf(baseProfile);
-    const f = s.bad === null ? `앞날이 빠듯해도 <b class="num">${hz}세까지</b> 남아요` : n101(s.bad, hz) === n101(s.good, hz) ? '앞날이 달라져도 같은 나이예요' : `앞날에 따라 <b class="num">${range(s.bad, s.good, hz)}</b>`;
-    return `<button class="fu-line" id="fuBtn"><span>${f}</span><i aria-hidden="true"></i></button>`;
+    const f = s.bad === null ? `물가가 더 올라도 <b class="num">${hz}세까지</b> 남아요` : n101(s.bad, hz) === n101(s.good, hz) ? `물가나 이자가 달라져도 <b class="num">${now || '같은 나이'}</b>예요` : `물가와 이자에 따라 <b class="num">${range(s.bad, s.good, hz)}</b>`;
+    return `<button class="fu-line" id="fuBtn"><span>${f}<small><em class="ez-k">가정</em> ${asmTxt()}</small></span><i aria-hidden="true"></i></button>`;
   }
   // 예전 판에서 넣은 사람: 가정이 바뀌어 결론이 달라졌으면 한 번만 까닭을 알림
   // 판 1.4에서 월급·국민연금 가정이, 판 1.5에서 기초연금이, 판 1.7에서 맞벌이 배우자의 국민연금 어림이 들어감
@@ -99,15 +100,15 @@ const FutureUI = (() => {
     const rough = isOwn ? ownB.est.filter(e => ['living', 'sev', 'np'].includes(e.k)).map(e => e.name) : [], c = here(), s = cached(), hz = hzOf(baseProfile), a0 = nowYear() - F.by, g = mainRange(), et = isOwn && !F.sum.tight && (estTop() || {}).v != null ? estTop() : null, i = profile.assume.inflation || 0, S = Fut.SCENE, r = profile.assume.returnRate, w = canWage(baseProfile), W = w && baseProfile.future.job === 'self' ? '버는 돈' : '월급';
     const row = (n, t, v, on) => `<div class="fu-row${on ? ' on' : ''}"><span><b>${n}</b><small>${t}</small></span><strong class="num">${short(v, hz)}</strong></div>`;
     const say = (x) => `물가 ${pc(Math.max(0, i + x.infl / 1000))}, 불어나는 비율 ${pc(r + x.ret)}${w ? `, ${W}은 보통보다 해마다 ${pc(Math.abs(x.wage))}p ${x.wage > 0 ? '더' : '덜'} 올라요` : ''}`;
-    sheet('앞날에 따라 달라져요', `<p>앞날은 아무도 몰라서, 나이 하나만 믿지 않게 셋으로 보여 드려요.</p>
+    sheet('물가와 이자에 따라 달라져요', `<p>앞날은 아무도 몰라서, 나이 하나만 믿지 않게 셋으로 보여 드려요.</p>
       <div>${track(s.bad, s.good, s.mid, hz, a0)}${axis(hz, a0)}</div>
       <div>${row('넉넉할 때', say(S.good), s.good)}${row('보통', `물가 ${pc(i)}, 불어나는 비율 ${pc(r)}`, s.mid, true)}${row('빠듯할 때', say(S.bad), s.bad)}</div>
       ${g && g.lo !== g.hi ? `<h3>나이가 달라지는 까닭은 두 가지예요</h3><div><div class="fu-row" style="border:0;padding-bottom:4px"><span><b>내 숫자가 조금 틀려서</b></span><strong class="num">${range(g.lo, g.hi, hz)}</strong></div>${track(cl(g.lo, hz), cl(g.hi, hz), undefined, hz, a0, 'g')}<p class="small">${rough.length ? `${rough.join(', ')}${tail(rough[rough.length - 1]) ? '을' : '를'} 어림했어요. 진짜 값을 넣으면 좁아져요.` : '생활비가 조금 달라도 나이가 바뀌어요.'}</p>${et ? `<button class="ez-if" id="fuEst" style="margin-top:8px"><span>${esc(et.name)}${tail(et.name) ? '이' : '가'} ${esc(et.text)}</span><i aria-hidden="true"></i></button>` : ''}</div><div><div class="fu-row" style="border:0;padding-bottom:4px"><span><b>앞날을 몰라서</b></span><strong class="num">${range(s.bad, s.good, hz)}</strong></div>${track(s.bad, s.good, undefined, hz, a0)}<p class="small">물가${w ? `와 ${W}` : '와 이자'}${w && W === '월급' ? '은' : w ? '은' : '는'} 아무도 몰라요. 해마다 다시 보면 돼요.</p></div>` : ''}
       <h3>내 생각대로 바꾸기</h3><p class="small">안 바꿔도 돼요. 바꾸면 결론이 바로 달라져요.</p><div>${keys(baseProfile).map(k => item(k, c)).join('')}</div>
       ${changed() ? '<button class="chip" id="fuReset">기본값으로 되돌리기</button>' : ''}
-      <p class="small"><em class="ez-k">가정</em> 넉넉할 때와 빠듯할 때는 지난 25년에 있었던 물가와 월급을 보고 앱이 정했어요. 그렇게 될 확률은 아니에요.</p>`, (d) => {
+      <p class="small"><em class="ez-k">가정</em> 넉넉할 때와 빠듯할 때는 지난 25년에 있었던 물가와 월급을 보고 앱이 정했어요. 그렇게 될 확률은 아니에요.</p><button class="chip" id="fuAsm">가정 모두 보기</button>`, (d) => {
       d.querySelectorAll('[data-fu]').forEach(b => b.onclick = () => b.dataset.fu === 'infl' ? inflSheet() : ask(b.dataset.fu));
-      if (et) on('fuEst', () => { closeSheet(); fixNum(et.k); });
+      on('fuAsm', assumeSheet); if (et) on('fuEst', () => { closeSheet(); fixNum(et.k); });
       on('fuReset', () => { const n = { ...picks }; for (const k of ['wage', 'spend', 'ret', 'infl']) delete n[k]; picks = n; save(); open(); });
     });
   }
@@ -119,5 +120,5 @@ const FutureUI = (() => {
       on('fuAll', open);
     });
   }
-  return { line, note, seen, bind, open, ask, step, canWage, scenes, range };
+  return { line, note, seen, bind, open, ask, step, canWage, scenes, scenesNow: () => cached(), range };
 })();

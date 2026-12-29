@@ -28,7 +28,7 @@
     // 판 2.0: 공무원·사학·군인연금. 갈래(gov 공무원·교사, mil 군인), 지금 상태(now 받는 중, job 다니는 중, left 그만두고 기다림), 들어간 해, 그만둔 해. gov(한 달 금액)가 비어 있으면 월급과 햇수로 어림. sp가 붙은 것은 배우자
     occ: ['s', ['gov', 'mil', null]], occSt: ['s', ['now', 'job', 'left', null]], occJoin: ['n?', 1950, 2100], occQuit: ['n?', 1970, 2100], spGov: ['n?', 0, MON], spOcc: ['s', ['gov', 'mil', null]], spOccSt: ['s', ['now', 'job', 'left', null]], spOccJoin: ['n?', 1950, 2100], spOccQuit: ['n?', 1970, 2100] };   // 판 1.3: 모르는 금액을 어림할 쉬운 답(다닌 햇수·지금까지 쌓인 퇴직금·일한 햇수·한 달에 남는 돈), mixed: 모은 돈에 연금통장이 들어 있음
   // 크게 나갈 돈의 갈래: [이름, 처음 골라 둘 금액, 몇 살쯤(없으면 몇 년 뒤)]
-  const BIG = { wed: { name: '자녀 결혼', amt: 5e7, age: 62 }, car: { name: '차 바꾸기', amt: 3e7, in: 3 }, buy: { name: '집 사기', amt: 1e8, in: 3 }, fix: { name: '집수리·큰 여행', amt: 2e7, in: 3 }, debt: { name: '한 번에 갚을 빚', amt: 5e7, in: 5 }, etc: { name: '그 밖의 큰돈', amt: 3e7, in: 5 } };
+  const BIG = { me: { name: '내 결혼', amt: 5e7, in: 3 }, wed: { name: '자녀 결혼', amt: 5e7, age: 62 }, move: { name: '이사', amt: 1e7, in: 2 }, edu: { name: '등록금', amt: 3e7, in: 3 }, car: { name: '차 바꾸기', amt: 3e7, in: 3 }, buy: { name: '집 사기', amt: 1e8, in: 3 }, fix: { name: '집수리·큰 여행', amt: 2e7, in: 3 }, debt: { name: '한 번에 갚을 빚', amt: 5e7, in: 5 }, etc: { name: '그 밖의 큰돈', amt: 3e7, in: 5 } };
   // 카드 한 장: 받아 주는 칸과 범위. k 갈래, v 지금 값, use 쓰임, dep 받은 보증금, rent 월세, loan 대출, move 들어가 사는 해, sell 파는 해, own·sh 누구 것과 내 몫(%), cost 산 값, buy 산 해, off 공시가격, farm8 8년 넘게 직접 농사
   const PK = { house: 1, farm: 2, land: 2, shop: 2, stock: 3, lend: 3, club: 3 }, PN = { v: [0, BAL], dep: [0, BAL], rent: [0, MON], loan: [0, BAL], move: [2026, 2100], sell: [2026, 2100], sh: [1, 99], cost: [0, BAL], buy: [1950, 2100], off: [0, BAL] };
   function cleanProp(x) {
@@ -49,7 +49,7 @@
     for (const k of Object.keys(F)) {
       const [t, a, b] = F[k], v = o[k]; if (v === undefined) continue;
       if (t === 'props') { if (v === null) { r[k] = null; continue; } if (!Array.isArray(v) || v.length > 12) return null; const l = v.map(cleanProp); if (l.some(x => !x)) return null; r[k] = l; }
-      else if (t === 'big') { if (v === null) { r[k] = null; continue; } if (!Array.isArray(v) || v.length > 6) return null; const l = [];
+      else if (t === 'big') { if (v === null) { r[k] = null; continue; } if (!Array.isArray(v) || v.length > 9) return null; const l = [];
         for (const x of v) { if (!x || !Object.prototype.hasOwnProperty.call(BIG, x.k) || l.some(z => z.k === x.k) || !Number.isFinite(x.amt) || x.amt < 0 || x.amt > BAL || !Number.isInteger(x.y) || x.y < 2026 || x.y > 2100) return null; l.push({ k: x.k, amt: Math.round(x.amt), y: x.y }); } r[k] = l; }
       else if (t === 's') { if (!a.includes(v)) return null; r[k] = v; }
       else if (v === null) { if (t !== 'n?') return null; r[k] = null; }

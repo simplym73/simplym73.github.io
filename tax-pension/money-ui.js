@@ -14,7 +14,7 @@ const MoneyUI = (() => {
   const shown = () => { const a = AllUI.ans(); return a ? a.assets + a.ps : profile.assets; };
   function row() {
     if (!canEdit()) return '';
-    return `<button class="mn-row" id="moneyBtn"><i aria-hidden="true">🐖</i><span><small>${isOwn ? `${whoName() ? whoName() + ' ' : ''}모은 돈${own.a.ps || own.a.mixed ? '(연금통장까지)' : ''}` : '지금 모아 둔 돈'}${profile.asOf ? ` · ${dot(profile.asOf)} 기준` : ''}</small><b class="num">${shown() ? eokMan(shown()) : '없어요'}</b></span><em>고치기</em></button>${viewOnly ? '<p class="note warn mn-only">지금만 이 금액으로 보고 있어요. 시트에는 저장 안 했어요.</p>' : ''}`;
+    return `<button class="mn-row" id="moneyBtn"><i aria-hidden="true">🐖</i><span><small>${isOwn ? `${whoName() ? whoName() + ' ' : ''}모은 돈${own.a.ps || own.a.mixed ? '(연금통장까지)' : ''}` : '지금 모아 둔 돈'}</small><b class="num">${shown() ? eokMan(shown()) : '없어요'}</b>${profile.asOf ? `<small>${dot(profile.asOf)} 기준</small>` : ''}</span><em>고치기</em></button>${viewOnly ? '<p class="note warn mn-only">지금만 이 금액으로 보고 있어요. 시트에는 저장 안 했어요.</p>' : ''}`;
   }
 
   // ---------- 고치는 창 ----------

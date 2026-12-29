@@ -66,16 +66,16 @@ function houseHome(h) {
   marks.sort((a, b) => (parseInt(a[0]) || 0) - (parseInt(b[0]) || 0)); marks.push(['나중에', '물려주기', 0]);
   const tile = (k, e, a, b, on) => `<button class="ez-tile${on ? ' on' : ''}" data-hs="${k}"><span aria-hidden="true">${e}</span><b>${a}</b><small>${b}</small></button>`, on = (id) => tries.some(t => t.id === id && t.on);
   return `<div class="ez-col">${houseTop()}${PriceUI.card(h)}
-    <h3 class="ez-h">무슨 일이 생기나요? 하나만 눌러 보세요</h3><div class="ez-tiles">${tile('buy', '🏠', '집 사기', '해마다 세금')}${tile('sell', '📦', '팔고 전세로', '목돈이 생겨요', on('sell'))}${tile('rent', '🔑', '세주기', '월세 세금')}${tile('gift', '🎁', '자녀에게 주기', '미리 줄 때', on('gift'))}${tile('recv', '👵', '부모님께 받기', '받을 때 세금')}${tile('leave', '🌳', '물려주기', '떠난 뒤 세금')}</div>
+    <h3 class="ez-h">무슨 일이 생기나요? 하나만 눌러 보세요</h3><div class="ez-tiles">${tile('buy', '🏠', '집 사기', '해마다 세금')}${h && !h.plan ? '<button class="ez-tile" id="hsHp"><span aria-hidden="true">🏡</span><b>집에 살면서 받기</b><small>주택연금</small></button>' : ''}${tile('sell', '📦', '팔고 전세로', '목돈이 생겨요', on('sell'))}${tile('rent', '🔑', '세주기', '월세 세금')}${tile('gift', '🎁', '자녀에게 주기', '미리 줄 때', on('gift'))}${tile('recv', '👵', '부모님께 받기', '받을 때 세금')}${tile('leave', '🌳', '물려주기', '떠난 뒤 세금')}</div>
     ${foot(profile.assume.inflation ? '집값은 물가만큼 오른다고 봤어요.' : '집값은 그대로라고 봤어요.')}
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>우리 집 앞으로</h3>${it.length ? `<span class="hs-tag">넣어 본 일 ${it.length}개</span>` : h ? '<span class="hs-tag ok">내 계획에 있어요</span>' : ''}</div>
     <div class="hs-line">${marks.map(m => `<span class="k${m[2]}"><i aria-hidden="true"></i><b>${m[0]}</b><small>${m[1]}</small></span>`).join('')}</div>${h ? '' : `<span class="small">${noHome()}</span><button class="chip" id="hsAdd">${isOwn ? '집 넣기' : '집 고르기'}</button>`}</div></div>`;
 }
-function bindHome(box) { box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); toolShown = null; PriceUI.bind(box, null); bindHouseTop(); on('hsAdd', addHome); }
+function bindHome(box) { box.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => openHouse(b.dataset.hs)); toolShown = null; PriceUI.bind(box, null); bindHouseTop(); on('hsAdd', addHome); on('hsHp', () => HomeUI.can(PV.by_.home) || (PV.by_.home.hpOpt || []).length ? openPart('home') : openPick('one', 'home')); }
 function toolView(h) {
   const k = hv, r = firstHouseYear(); let body = '';
   if (k === 'buy') body = !h ? `<div class="card"><span class="small">${noHome()} 집을 넣으면 해마다 내는 세금이 여기에 나와요.</span><button class="chip" id="hsPick">${isOwn ? '집 넣기' : '집 고르기'}</button></div>` : `<div class="card"><h2>집을 가지면 해마다</h2>${r ? `<div class="big num">재산세 ${man(r.taxHouse)}</div><span class="small">${r.year}년 기준이에요. 해마다 계산과 세금 합계에 들어 있어요.</span><button class="chip" id="hsWhy">어떻게 셈했나요 ⓘ</button>` : ''}
-      <span class="note">세금을 매길 때 쓰는 집값 ${eokMan(r ? r.propFull : 0)}으로 셈했어요. 혼자 내는 건강보험료도 같은 값을 써요.</span></div>
+      <span class="note">세금을 매길 때 쓰는 집값 ${eokMan(r ? r.propFull : 0)}으로 셈했어요. 따로 내는 건강보험료도 같은 값을 써요.</span></div>
     <div class="card"><h2>집 살 때 드는 돈</h2><span class="small">${h.plan ? `${h.year}년에 집값 ${eokMan(h.price)}과 부대비용 ${Math.round(h.extraRate * 1000) / 10}%가 나가는 것으로 이미 들어 있어요. 취득세는 이 부대비용 안에 있어서 따로 더하지 않아요.` : '이미 가진 집이라 살 때 드는 돈은 없어요.'}</span><button class="chip" id="hsPick">집값·명의·재산세 기준 바꾸기</button></div>`;
   else body = `<div class="card"><h2>${{ rent: '월세나 전세를 놓으면', recv: '부모님 재산을 받으면', leave: '집과 돈을 물려주면' }[k]}</h2><span class="small">${{
     rent: `월세에 붙는 세금을 아래에서 셈해 봐요. 집이 한 채이고 나라가 매긴 집값(공시가격)이 ${NUM.T.free}원 이하면 월세에는 세금이 없어요.`,
@@ -120,7 +120,7 @@ function tryView(box, h) {
     const cy = Math.min(it.year + 2, after.rows[after.rows.length - 1].year), ra = after.rows.find(r => r.year === cy), rb = before.rows.find(r => r.year === cy), dt = (ra.taxHouse + ra.health) - (rb.taxHouse + rb.health);
     const list = isGift ? [chg('🎁', '나가는 돈', it.old ? `${it.old.year}년 큰돈 ${eokMan(it.old.amount)} 대신이에요` : '큰돈에 새로 더했어요', '−' + eokMan(it.amount + it.extra), bad),
         chg('🧾', '증여세', it.tax ? (it.payer === 'me' ? '내가 대신 내서 내 돈에서 나가요' : '자녀가 내서 내 돈은 안 줄어요') : '공제 안쪽이라 없어요', it.tax ? man(it.tax) : '0원')]
-      : [chg('📦', it.cash >= 0 ? '한 번 들어오는 돈' : '한 번 더 드는 돈', `세금·비용·${it.id === 'sell' ? '전세금' : '새 집값'}을 뺀 돈`, signed(it.cash), it.cash >= 0 ? good : bad),
+      : [chg('📦', it.cash >= 0 ? '한 번 들어오는 돈' : '한 번 더 드는 돈', `세금·비용·${it.id === 'sell' ? '전세금' : '새 집값'}을 뺀 돈. ${it.year}년 돈이에요(요즘 돈으로 ${signed(it.cash / Math.pow(1 + (profile.assume.inflation || 0), Math.max(0, it.year - nowYear())))})`, signed(it.cash), it.cash >= 0 ? good : bad),
         chg('🧾', '집 파는 세금', it.taxWhy, it.tax ? man(it.tax) : '0원', it.tax ? bad : ''),
         chg('🏠', '해마다 재산세·건강보험료', rb.dependent && ra.dependent === false ? `이자가 늘어 ${cy}년엔 배우자 건강보험에서 빠져요` : `${cy}년에 견준 값이에요`, dt ? (dt > 0 ? '+' : '−') + man(Math.abs(dt)) : '같아요', dt < 0 ? good : dt > 0 ? bad : ''),
         ...(it.hp ? [chg('🏦', '주택연금', it.hp.off ? '집 한 채를 두 번 안 써요' : `${it.hp.from}년부터 작은 집만큼`, it.hp.off ? '저절로 뺌' : '월 ' + man(it.hp.monthly))] : []), ...(it.pen && it.pen.on ? [chg('🏦', '연금저축에 넣은 돈', penGain(), '−' + eokMan(it.pen.amount))] : [])];
@@ -132,7 +132,7 @@ function tryView(box, h) {
       : `<div class="card"><div>${list.slice(0, 2).join('')}</div><button class="chip" id="tryWhy">어떻게 셈했나요 ⓘ</button></div>`;
   }
   const keep = window.scrollY;
-  box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar(isGift ? '자녀에게 주기' : '집 팔기·줄이기')}${isGift ? PriceUI.btn('gift') : ''}<div class="pk-in hs-ctl">${ctl}</div>${it.ok ? '' : `<p class="note warn" style="margin:0">${esc(it.reason)}</p>`}${on && it.ok ? '' : `<button class="primary try" id="tryGo" ${it.ok ? '' : 'disabled style="opacity:.45"'}><span>내 노후 계획에 넣어 보기</span><span aria-hidden="true">›</span></button>`}${out}</div>`;
+  box.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${backBar(isGift ? '자녀에게 주기' : '집 팔기·줄이기')}${isGift ? PriceUI.btn('gift') : ''}<div class="pk-in hs-ctl">${ctl}</div>${it.ok ? '' : `<p class="note warn" style="margin:0">${esc(it.reason)}</p>`}${on && it.ok ? '' : `<button class="primary try" id="tryGo" ${it.ok ? '' : 'disabled style="opacity:.45"'}><span>내 계획에 넣어 셈해 보기</span><span aria-hidden="true">›</span></button>`}${out}</div>`;
   bindBack(box); PriceUI.bind(box, hv);
   const change = (k, v) => { draft = { ...draft, [k]: v }; if (on) setTry({ id: hv, on: true, a: draft }); else renderHouse(); window.scrollTo(0, window.scrollY || keep); };
   box.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { const k = b.dataset.tk, v = JSON.parse(b.dataset.tv), l = k === 'from' && lines.find(x => x.year === v); if (l && a.from !== v) draft = { ...draft, amount: l.amount, year: Math.max(lo, l.year) }; change(k, v); });   // 큰돈 줄을 고르면 그 금액·해에서 시작

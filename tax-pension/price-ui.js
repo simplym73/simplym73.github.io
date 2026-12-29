@@ -82,6 +82,10 @@ const PriceUI = (() => {
     return `<div class="card"><h2>낮게 신고하면 조심할 것</h2><p>국세청이 다시 감정하면 <b>${won(r.again)}</b>을 더 내요. 시세와 ${pc(A.rate)}나 ${eokMan(A.base)} 넘게 차이 나면 대상이 될 수 있어요. ${r.ev === 'inh' ? '단독주택과 땅은 거의 다 그래요.' : ''}</p><p class="small">제때 신고하고 냈으면 벌금 같은 세금은 안 붙어요. 신고 기한 뒤 ${late}개월 안에 팔면 그 판 값으로 다시 매길 수도 있어요. 받은 뒤로 땅값이 올랐는데 다시 감정한 값을 그대로 쓴 세금은 줄여 준 대법원 판결이 있어요(2026년).</p></div>`;
   }
   const KNOW = () => `<p><b>시세</b> 지금 팔면 받을 값이에요. 이 집이 진짜로 팔렸거나 감정을 받았으면 그 값을 먼저 써요.</p><p><b>이웃 집이 팔린 값</b> 같은 단지에서 면적과 공시가격이 ${pc(V('AP_NEAR'))} 안으로 비슷한 집이 팔린 값이에요. 그런 집이 여럿이면 우리 집과 공시가격이 가장 비슷한 집을 써요. 가장 최근에 팔린 집이 아니에요.</p><p><b>감정가</b> 감정평가사가 매긴 값이에요. 공시가격이 ${eokMan(V('AP_TWO'))}을 넘으면 두 곳에서 받아요. 이웃 집 값의 ${pc(V('AP_LOW'))}보다 낮으면 다시 감정할 수 있어요.</p><p><b>공시가격</b> 나라가 해마다 매기는 값이에요. 시세보다 낮아요. 다른 값이 없을 때만 써요.</p>`;
+  // 신고할 때 쓰는 값의 때(시행령 제49조④⑤): 물려받거나 받은 사람에게만
+  function dayMore(inh) {
+    return more('비슷한 집이 언제 팔린 값까지 보나요?', `<p><b>신고한 날까지</b>만 봐요. 신고한 뒤에 비슷한 집이 비싸게 팔려도 보통 그 값으로는 안 매겨요. 값이 오르는 때라면 일찍 신고하는 쪽이 나을 수 있어요.</p><p><b>더 예전에 팔린 값을 쓰고 싶으면</b> ${inh ? '돌아가시기' : '받기'} 전 2년 안에 팔렸거나 감정받은 값도 쓸 수 있는지 물어볼 수 있어요. 세무서를 거쳐 국세청 평가심의위원회에 신청해요. 늦어도 신고 마감 ${inh ? '4개월' : '70일'} 전까지예요. 3월 10일에 ${inh ? '돌아가셨다면 5월 말' : '받았다면 4월 21일'}까지라 서둘러야 해요.</p><p class="small">상속세 및 증여세법 시행령 제49조, 26.12.29 확인</p>`);
+  }
   function shopMore(v) { const s = PP.shop(v), b = s.shop < s.cash; return more('현금 대신 상가를 사서 주면', `<p>현금은 전부에 증여세가 붙고, 상가는 나라가 매긴 값으로 낮게 신고할 수 있어요. 그런데 살 때와 줄 때 취득세를 두 번 내요.</p><p><b>${eokMan(s.v)}</b>이면 현금은 ${won(s.cash)}, 상가는 ${won(s.shop)}이에요(증여세 ${won(s.tax)}, 취득세 ${won(s.aqBuy + s.aqGift)}). ${b ? `상가가 ${won(s.cash - s.shop)} 적지만 꼭 그렇게 되지는 않아요.` : '이 금액에서는 상가가 유리하지 않아요.'}</p><p class="small">가정: 나라가 매긴 값이 산 값의 ${pc(s.k)}예요. 산 지 2년이 안 됐으면 산 값으로 매길 수 있어서 보통 2년 뒤를 말해요. 2년이 지나도 국세청이 다시 감정할 수 있고, 세를 놓았으면 보증금과 월세로 셈한 값이 더 클 때 그 값을 써요.</p>`); }
 
   function fixRows(r) {
@@ -112,7 +116,7 @@ const PriceUI = (() => {
       <div class="card pp-top" role="status"><span>${k}</span><h2>${b}</h2><p>${s}</p></div>
       <div class="card" data-noasm="1">${bar(r.low, mx, r.best === 'low')}${bar(r.high, mx, r.best === 'high')}${from}${r.aq ? `<span class="small">받을 때 취득세 ${won(r.aq)}쯤은 어느 쪽이든 같아요. 상속은 공시가격으로 매겨요.</span>` : ''}</div>
       <div class="card" data-noasm="1">${when(r)}</div>${change(r)}${risk(r)}
-      <div class="card">${more('가격 네 가지가 뭐예요?', KNOW())}${r.ev === 'gift' ? shopMore(a.value) : ''}${more('왜 이런지 법에서 보기', PP.LAW.map(l => `<div class="law"><b>${esc(l.name)}</b> · ${esc(l.law)}</div>`).join('') + '<p class="small">26.12.26 토요일에 확인했어요. 법이 바뀌면 달라져요.</p>')}</div>
+      <div class="card">${more('가격 네 가지가 뭐예요?', KNOW())}${r.ev === 'deal' ? '' : dayMore(r.ev === 'inh')}${r.ev === 'gift' ? shopMore(a.value) : ''}${more('왜 이런지 법에서 보기', PP.LAW.map(l => `<div class="law"><b>${esc(l.name)}</b> · ${esc(l.law)}</div>`).join('') + '<p class="small">26.12.26 토요일에 확인했어요. 법이 바뀌면 달라져요.</p>')}</div>
       <div class="note warn pp-as"><b>가정</b> ${esc(assumeText(r))}</div>
       <div class="card" data-noasm="1"><details class="ez-more" id="ppFix"${X.fix ? ' open' : ''}><summary>가정 바꿔 보기</summary><div class="pp-fix">${fixRows(r)}</div></details></div>
       <p class="small" style="margin:0 4px">어림한 금액이고 노후 계획에는 안 들어가요. 신고하기 전에 세무사에게 한 번 확인하세요.</p>`;
@@ -123,7 +127,7 @@ const PriceUI = (() => {
       <div class="card" data-noasm="1"><h2>세금을 줄이려면</h2><div class="pp-li"><span aria-hidden="true">🧾</span><span>집을 고친 돈과 중개비의 이체 기록을 모아 두세요. 그만큼 빼 줘요.</span></div><div class="pp-li"><span aria-hidden="true">🤝</span><span>가족에게 싸게 팔면 시세에 판 것으로 볼 수 있어요. 「가족끼리 사고팔아요」에서 봐요.</span></div><button class="chip" data-hs2="sell">집 팔고 전세로 가면 보기</button></div>
       <div class="card"><h2>안 쓰는 땅은 27년까지가 유리해요</h2>${bar({ label: '27년까지 팔면', sum: w.before, parts: [['세금', w.before]] }, mx, true)}${bar({ label: '28년부터 팔면', sum: w.after, parts: [['세금', w.after]] }, mx, false)}<span class="small">가정: ${eokMan(w.cost)}에 사서 ${w.hold}년 가진 땅을 ${eokMan(w.price)}에 팔 때예요. 농사짓는 땅이나 건물이 있는 땅은 해당하지 않을 수 있어요.</span><span class="small">28년부터 더 붙는 세율이 ${pc(V('LAND_ADD', null, 2027))}포인트에서 ${pc(V('LAND_ADD', null, 2028))}포인트로 오르고, 오래 가진 몫도 안 빼 줘요(소득세법 제104조①8호, 제95조).</span></div>`
       : `${head(PP.EV.keep)}<div class="card pp-top"><span>고를 수 없어요</span><h2>공시가격만 써요</h2><p>시세가 올라도 나라가 매긴 공시가격이 그대로면 세금도 그대로예요.</p></div>
-      <div class="card" data-noasm="1"><h2>공시가격으로 정하는 것</h2>${[['🏠', '재산세와 종합부동산세'], ['🩺', '혼자 내는 건강보험료와, 가족 건강보험에 오를 수 있는지'], ['👵', '기초연금을 받을 수 있는지']].map(x => `<div class="pp-li"><span aria-hidden="true">${x[0]}</span><span>${x[1]}</span></div>`).join('')}<button class="chip" data-hs2="buy">우리 집 해마다 세금 보기</button></div>`;
+      <div class="card" data-noasm="1"><h2>공시가격으로 정하는 것</h2>${[['🏠', '재산세와 종합부동산세'], ['🩺', '따로 내는 건강보험료와, 가족 건강보험에 오를 수 있는지'], ['👵', '기초연금을 받을 수 있는지']].map(x => `<div class="pp-li"><span aria-hidden="true">${x[0]}</span><span>${x[1]}</span></div>`).join('')}<button class="chip" data-hs2="buy">우리 집 해마다 세금 보기</button></div>`;
   }
 
   function view(box) {
