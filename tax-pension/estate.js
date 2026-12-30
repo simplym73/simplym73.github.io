@@ -134,5 +134,5 @@
   const idle = (p) => p.estate ? [...p.estate.houses.filter(h => !h.sell && !h.move), ...p.estate.others.filter(x => !x.sell)] : [];
   // out: 안 팔면 돈이 떨어지는 해. 그보다 늦게 팔면 소용이 없어서 그 앞 해로 당김
   function sellAll(p, nowYear, out) { const q = JSON.parse(JSON.stringify(p)), y = Math.max(nowYear + 1, Math.min(Number(String(p.birth).slice(0, 4)) + SELL_AGE, out ? out - 1 : Infinity)); for (const x of idle(q)) x.sell = y; return { profile: q, year: y, age: y - Number(String(p.birth).slice(0, 4)), names: idle(p).map(x => x.name) }; }
-  return { depAt, depGet, KIND, USE, REAL, PAID, LOAN, SINCE, SELL_AGE, LAW, SAY, saysOf, saleTax, rentTax, year, extraPremium, gainOf, saleTaxes, more, moreOff, idle, sellAll };
+  return { loanAt, depAt, depGet, KIND, USE, REAL, PAID, LOAN, SINCE, SELL_AGE, LAW, SAY, saysOf, saleTax, rentTax, year, extraPremium, gainOf, saleTaxes, more, moreOff, idle, sellAll };
 });

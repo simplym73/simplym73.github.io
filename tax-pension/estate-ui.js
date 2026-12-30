@@ -93,11 +93,11 @@ const EstateUI = (() => {
   const chipR = (f, v, l) => `<div class="ow-g" style="--n:4">${l.map(x => `<button data-rv="${f}" data-v="${x * 1e4}" aria-pressed="${v === x * 1e4}">${short(x)}</button>`).join('')}<button class="ow-dir" data-rn="${f}">직접 적기</button></div>`;
   const pickR = (at, v, items) => `<div class="pk-seg" role="group">${items.map(([x, t]) => `<button ${at}="${x}" aria-pressed="${v === x}">${t}</button>`).join('')}</div>`;
   function rentBody(a) {
-    const w = a.stay === 'wolse', mv = (a.props || []).find(x => x.move);
+    const w = a.stay === 'wolse', mv = (a.props || []).find(x => x.move), bu = OwnProfile.buyCash(a, Y());
     return `${pickR('data-stay', a.stay, [['jeonse', '전세'], ['wolse', '월세']])}<h3>집주인에게 돌려받을 보증금</h3>${bigR('dep', a.depOut ? eokMan(a.depOut) : '없어요')}${chipR('dep', a.depOut, w ? [500, 1000, 2000, 3000, 5000, 10000, 20000] : [10000, 20000, 30000, 40000, 50000, 70000, 100000])}<p class="small">전세대출을 받았으면 대출은 빼고 내 돈만 넣어요.</p>
       ${w ? `<h3>한 달 월세</h3>${bigR('rent', a.rentPay ? man(a.rentPay) : '없어요')}${chipR('rent', a.rentPay, [30, 50, 70, 100, 150, 200, 300])}${a.rentPay && a.left === null ? `<h3>아까 넣은 생활비에 월세도 들어 있나요?</h3>${pickR('data-radd', a.rentAdd ? '1' : '0', [['0', '들어 있어요'], ['1', '안 넣었어요']])}` : ''}` : ''}
       ${a.depOut ? `<h3>나중에 보증금을 줄여서 옮길래요?</h3>${pickR('data-rcut', a.depCutY ? '1' : '0', [['0', '그대로 살래요'], ['1', '줄여서 옮길래요']])}${a.depCutY ? `${bigR('cutY', `${a.depCutY - a.by}세 (${a.depCutY}년)`)}<h3>옮긴 집의 보증금</h3>${bigR('to', a.depTo ? eokMan(a.depTo) : '없어요')}` : ''}
-      <p class="small"><em class="ez-k">가정</em> ${a.depCutY ? `${a.depCutY}년에 ${eokMan(a.depOut - (a.depTo || 0))}이 모은 돈에 더해져요.` : `보증금은 이사할 때까지 못 쓰는 돈이라 생활비로 안 써요.${mv ? ` 내 집에 들어가는 ${mv.move}년에 돌려받아요.` : ''}`} 기초연금과 건강보험료를 셈할 때는 재산으로 봐요. 금액은 지금 그대로예요.</p>` : ''}`;
+      <p class="small"><em class="ez-k">가정</em> ${a.depCutY ? `${a.depCutY}년에 ${eokMan(a.depOut - (a.depTo || 0))}이 모은 돈에 더해져요.` : `보증금은 이사할 때까지 못 쓰는 돈이라 생활비로 안 써요.${mv ? ` 내 집에 들어가는 ${mv.move}년에 돌려받아요.` : ''}`}${bu && bu.dep ? ` 집을 사는 ${bu.year}년에 ${eokMan(bu.dep)}을 돌려받아 집값에 보태요.` : ''} 기초연금과 건강보험료를 셈할 때는 재산으로 봐요. 금액은 지금 그대로예요.</p>` : ''}`;
   }
   // 「더 넣으면 더 맞아요」와 첫 화면에서 바로 이 칸으로
   function depSheet() { openSay('mine', 'etc', false); if (!renting(Q.a)) etcTurn(Q.a, 'rent', true); Q.at = 'rent'; drawSay(); }

@@ -142,7 +142,7 @@
     I('living', 'living', '한 달 생활비', [F('living', 'mon', a.living, '', 1e5)], null, { ...guess('living'), pick: 'living' });
     if (a.endPay && a.endUntil) I('endPay', 'living', '언젠가 끝나는 돈', [F('endPay', 'mon', a.endPay, '한 달에 얼마'), F('endUntil', 'year', a.endUntil, '언제까지', Y, 2100)], 'off', { with: ['endUntil'] });
     if (a.rentPay) I('rentPay', 'living', '다달이 내는 월세', [F('rentPay', 'mon', a.rentPay)], 'off');
-    for (const b of a.big || []) if (b.amt && b.y >= Y) I('big.' + b.k, 'big', OP.BIG[b.k].name, [F(`big.${b.k}.amt`, 'won', b.amt, '얼마'), F(`big.${b.k}.y`, 'year', b.y, '몇 년에', Y, 2100)], 'off');
+    for (const b of a.big || []) if (b.amt && b.y >= Y) I('big.' + b.k, 'big', b.k === 'buy' && OP.buyOf(a, Y) ? '살 집' : OP.BIG[b.k].name, [F(`big.${b.k}.amt`, 'won', b.amt, b.k === 'buy' && OP.buyOf(a, Y) ? '집값' : '얼마'), F(`big.${b.k}.y`, 'year', b.y, '몇 년에', Y, 2100), ...(b.k === 'buy' && OP.buyOf(a, Y) && b.ln ? [F('big.buy.ln', 'won', b.ln, '이 가운데 대출'), F('big.buy.lp', 'mon', b.lp ?? Math.round(b.ln * NUM.n('AS_ES_LOAN') / 12), '대출로 다달이 내는 돈')] : [])], 'off');
     if (!done) { I('pay', 'work', a.job === 'self' ? '한 달 버는 돈' : '한 달 월급', [F('pay', 'mon', a.pay, '세금 떼고 한 달에')], null, guess('pay')); I('quit', 'work', '그만두는 나이', [F('quit', 'age', g.quit, '', Math.max(40, g.age), 80)], a.quit !== null ? 'est' : null, { ...guess('quit'), pick: 'quit' }); }
     if (a.spousePay) I('spousePay', 'work', '배우자 한 달 월급', [F('spousePay', 'mon', a.spousePay, '세금 떼고 한 달에')], 'off');
     if (a.spouse === 'work') I('spouseUntil', 'work', '배우자가 일하는 마지막 해', [F('spouseUntil', 'year', p.spouseInsuredUntil, '', Y, 2100)], a.spouseUntil ? 'est' : null, { ...(a.spouseUntil ? {} : { src: 'est', how: `배우자가 ${NUM.n('AS_SP_UNTIL')}세가 되는 해까지 다니는 것으로 봤어요` }), pick: 'spouse' });
@@ -170,7 +170,7 @@
   function ownAns(a0, m) {
     const a = clone(a0), ks = Object.keys(m.set); if (!ks.length && !m.off.length) return a0; a.soft = [...(a.soft || [])];
     for (const k of ks) { const v = m.set[k], q = k.split('.'); if (q[0] === 'asm') continue;
-      if (q[0] === 'big') { const b = (a.big || []).find(x => x.k === q[1]); if (b && ['amt', 'y'].includes(q[2])) b[q[2]] = v; continue; } if (q[0] === 'props') { const x = (a.props || [])[Number(q[1])]; if (x && q[2]) x[q[2]] = v; continue; }
+      if (q[0] === 'big') { const b = (a.big || []).find(x => x.k === q[1]); if (b && ['amt', 'y', 'ln', 'lp'].includes(q[2])) b[q[2]] = v; continue; } if (q[0] === 'props') { const x = (a.props || [])[Number(q[1])]; if (x && q[2]) x[q[2]] = v; continue; }
       if (!has(OP.START, k)) continue; a[k] = v; a.soft = a.soft.filter(x => x !== k); if (k === 'living') a.left = null; if (k === 'ps') a.mixed = null; if (k === 'spSev') a.spQ = 'won'; }
     const cut = [], W = { endPay: ['endUntil'], pv: ['pvFrom', 'pvYears'], ot: ['otRent', 'otSell'] };
     for (const id of m.off) { const q = id.split('.'); if (q[0] === 'big' && q[1]) a.big = (a.big || []).filter(x => x.k !== q[1]); else if (q[0] === 'props') cut.push(Number(q[1])); else if (id === 'ps') { a.ps = 0; a.soft = a.soft.filter(x => x !== 'ps'); } else if (id === 'home') a.home = 0; else if (id === 'spSev') { a.spQ = null; a.spSev = null; } else if (has(OP.START, id) && !OP.NEED.includes(id)) for (const k of [id, ...(W[id] || [])]) a[k] = null; }

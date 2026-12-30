@@ -37,7 +37,7 @@ const stepOf = (k, v, up) => k === 'endUntil' ? 1 : k === 'pay' || k === 'living
 const isSoft = (k) => !!Q && Q.a.soft.includes(k);
 const NOPAD = ['homeBuy', 'quit', 'endUntil', 'bigY', 'pvFrom', 'pvYears', 'until', 'vq', 'occJoin', 'occQuit', 'spOccJoin', 'spOccQuit'];   // 돈이 아닌 칸
 const bigStep = (k, txt, v, lo, hi) => `<div class="ow-big${isSoft(k) ? ' soft' : ''}"><button data-ow="${k}" data-d="-1" aria-label="줄이기" ${v <= lo ? 'disabled' : ''}>−</button>${NOPAD.includes(k) ? `<b class="num" aria-live="polite">${txt}</b>` : Num.tap(`data-on="${k}"`, txt)}<button data-ow="${k}" data-d="1" aria-label="늘리기" ${v >= hi ? 'disabled' : ''}>＋</button></div>`;
-const grid = (k, v, n = 4) => `<div class="ow-g" style="--n:${n}">${chipsOf[k].map(m => `<button data-owset="${k}" data-v="${m * W}" aria-pressed="${!isSoft(k) && v === m * W}">${short(m)}</button>`).join('')}<button class="ow-dir" data-on="${k}">직접 적기</button></div>`;
+const grid = (c, v, n = 4, k = c) => `<div class="ow-g" style="--n:${n}">${chipsOf[c].map(m => `<button data-owset="${k}" data-v="${m * W}" aria-pressed="${!isSoft(k) && v === m * W}">${short(m)}</button>`).join('')}<button class="ow-dir" data-on="${k}">직접 적기</button></div>`;
 const segO = (k, v, items) => `<div class="pk-seg" role="group">${items.map(([x, l]) => `<button data-owset="${k}" data-v='${JSON.stringify(x)}' aria-pressed="${v === x}">${l}</button>`).join('')}</div>`;
 const optO = (k, x, on, a, b) => `<button class="pk-opt" data-owset="${k}" data-v='${JSON.stringify(x)}' aria-pressed="${on}"><span><b>${a}</b>${b ? `<small>${b}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
 // 위쪽 끝은 두지 않음(Num.MON·Num.BAL은 셈이 되는 끝)

@@ -287,11 +287,11 @@
     if ('home' in ch || 'price' in ch) {
       const h = p.house;
       p.big = (p.big || []).filter(b => !b.house);
-      if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null; p.house = null; p.noHome = true;
+      if (a.home === 'rent') { p.propertyBase = 0; p.propertyBaseByYear = []; p.housing = null; p.house = null; p.noHome = true; if (p.depositByYear) p.depositByYear = p.depositByYear.filter(x => !x.buy); if (p.rentPay && h && h.own) p.rentPay = { ...p.rentPay, until: null };
         notes.push({ q: 'home', text: '집을 안 사니 주택연금을 뺐어요. 지역가입자가 되는 해에는 집 대신 전세보증금으로 재산 건강보험료를 셈해요. 보증금은 남는 돈에 안 넣었어요.' }); }
       else if (h && a.home === 'plan') {
         const k = h.price ? a.price / h.price : 1;
-        p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse), name: '집 구입(전세금 돌려받은 뒤)', house: true });
+        p.big.push({ year: h.year, amount: Math.round(a.price * (1 + h.extraRate) - h.jeonse - (h.loan || 0)), name: h.own ? '집 사기(살 때 드는 비용까지)' : '집 구입(전세금 돌려받은 뒤)', house: true });
         for (const s of p.propertyBaseByYear || []) s.value = Math.round(s.value * k);
         if (p.housing) p.housing.monthly = Math.round(p.housing.monthly * k);
         p.house = { ...h, price: a.price };

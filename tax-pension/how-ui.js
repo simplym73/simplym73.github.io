@@ -11,7 +11,7 @@ const HowUI = (() => {
   // 이 사람에게 해당하는 것을 고르는 재료
   function ctx() {
     const p = profile, a = isOwn ? own.a : null, A = picked.answers, es = p.estate, props = a ? a.props || [] : [], y0 = nowYear();
-    return { a, p, done: quitNow(), own: !!(p.house || p.homeNow || (a && a.home)), props: props.length > 0, shop: props.some(x => x.k === 'shop'), peak: !!(a && a.peak) || A.wage === 'peak', alone: !!p.alone, hp: !!p.housing, psFree: A.psFree > 0, np: !!((p.np || {}).monthlyAtStart), con: (p.accounts || []).some(x => x.contrib), quit: a && !('quit' in picks) ? ownB.guess.quit : null, self: !!a && a.job === 'self', two: A.spouse !== 'none' && A.spouse !== undefined, work2: !!p.spouseWage, home: !!(p.house || p.homeNow || res.rows.some(r => r.taxHouse > 0)), est: !!es && props.length > 0 || !!p.other, rent2: props.some(x => x.rent && x.k !== 'farm'), loan: props.some(x => x.loan),
+    return { a, p, buy: a && p.house && p.house.own ? OwnProfile.buyCash(a, y0) : null, buyOnly: !!a && !p.house && (a.big || []).some(b => b.k === 'buy' && b.y >= y0), done: quitNow(), own: !!(p.house || p.homeNow || (a && a.home)), props: props.length > 0, shop: props.some(x => x.k === 'shop'), peak: !!(a && a.peak) || A.wage === 'peak', alone: !!p.alone, hp: !!p.housing, psFree: A.psFree > 0, np: !!((p.np || {}).monthlyAtStart), con: (p.accounts || []).some(x => x.contrib), quit: a && !('quit' in picks) ? ownB.guess.quit : null, self: !!a && a.job === 'self', two: A.spouse !== 'none' && A.spouse !== undefined, work2: !!p.spouseWage, home: !!(p.house || p.homeNow || res.rows.some(r => r.taxHouse > 0)), est: !!es && props.length > 0 || !!p.other, rent2: props.some(x => x.rent && x.k !== 'farm'), loan: props.some(x => x.loan),
       acc: (p.accounts || []).length > 0 || res.rows.some(r => r.privatePension > 0), R: N.quitYear(A, F), age: y0 - F.by, wage: FutureUI.canWage(baseProfile), care: !!A.care || (p.flows || []).some(f => f.k === 'care' || /간병/.test(f.name || '')), big: (p.big || []).length > 0 || !!p.ending, rent: !!(a && a.rentPay), rentAdd: !!(a && a.rentAdd), short: !!a && !a.occ && a.np === null && !ownB.guess.np, noBasic: p.basic === false || !!p.basicOut, got: res.rows.some(r => r.year === y0 && r.np > 0),
       sheet: !isOwn && !isSample, careFlat: !A.care && (p.flows || []).some(f => (f.k === 'care' || /간병/.test(f.name || '')) && !f.base), depIn: props.some(x => x.k === 'house' && x.dep), peakS: !!(p.peak || A.stage === 'peak' || (N.facts && N.facts(baseProfile, E, y0).peakStart)), dep: tries.some(t => t.on && t.id === 'sell') || !!(a && a.depOut) || picks.home === 'rent' || !a && A.home === 'rent', other: !!p.other, spGuess: !!(p.spouseNp && p.spouseNp.guess), file: !isSample };
   }
@@ -19,7 +19,7 @@ const HowUI = (() => {
   function groups() {
     const c = ctx(), G = Object.fromEntries(How.GROUP.map(g => [g[0], []])), put = (g, t) => { if (!t) return; const s = /[.!?)]$/.test(t) ? t : t + '.'; if (!G[g].includes(s)) G[g].push(s); };
     assumeKeys().forEach(([k, t]) => put(How.OLD[k] || 'flow', t)); How.list(c).forEach(x => put(x.g, x.t));
-    assumed.map(easy).filter(t => !/^(연금저축은 그만둔|세금을 매기는 집값은|사는 집은)/.test(t)).forEach(t => put('fill', t));
+    assumed.map(easy).filter(t => !/^(연금저축은 그만둔|세금을 매기는 집값은|사는 집은|집을 사는 해에는|\d{4}년에 .*집을 사고)/.test(t)).forEach(t => put('fill', t));
     return How.GROUP.map(([k, i, t]) => ({ k, i, t, l: G[k] })).filter(g => g.l.length);
   }
   const count = () => groups().reduce((n, g) => n + g.l.length, 0);

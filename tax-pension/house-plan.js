@@ -93,6 +93,7 @@
     return { tax: Math.round(tax), extra: Math.round(extra), ded, base: Math.max(0, prior + amount + extra - ded) };
   }
 
+  const estLib = () => typeof module === 'object' && module.exports ? require('./estate.js') : self.Estate;
   // ---------- 넣어 본 일 ----------
   const SELL_COST = N.n('AS_SELL_COST');                 // 앱 가정: 중개비·이사비
   const infl = (p) => (p.assume && p.assume.inflation) || 0;
@@ -121,16 +122,16 @@
     const h = homeOf(p), a = t.a; if (!h) { out.push({ id: t.id, ok: false, reason: '계획에 집이 없어서 넣을 수 없어요.' }); return p; }
     const Y = Math.max(minYear(p, nowYear), a.year), g = a.grow === 'flat' ? 0 : infl(p), V = Math.round(valueAt(h, Y, g)), hold = Y - h.since;
     const others = p.estate ? p.estate.houses.filter(x => !x.sell || Y <= x.sell).length : 0, st = sellTax({ price: V, cost: h.cost, exp: h.exp, hold, live: hold, year: Y, many: others > 0 }), fee = Math.round(V * SELL_COST), sell = t.id === 'sell';
-    const next = Math.round(V * (sell ? a.dep : a.size) / 100), buy = sell ? 0 : Math.round(next * h.extraRate), cash = V - st.tax - fee - next - buy;
+    const next = Math.round(V * (sell ? a.dep : a.size) / 100), buy = sell ? 0 : Math.round(next * h.extraRate), owe = p.house && p.house.loan ? Math.round(estLib().loanAt(p.house, Y, p.house.year).left) : 0, cash = V - st.tax - fee - next - buy - owe;
     const f = [`${Y}년 집값 ${won(V)}` + (g ? ` (${h.year}년 ${won(h.price)}이 해마다 ${pct(g)} 오른 것으로 봄)` : ' (집값이 그대로인 것으로 봄)'), `− 양도세 ${won(st.tax)} (${st.why})`, `− 파는 비용 ${won(fee)} (집값의 ${pct(SELL_COST)})`,
-      sell ? `− 새로 낼 전세금 ${won(next)}` : `− 새 집값 ${won(next)}`, ...(sell ? [] : [`− 새 집 살 때 드는 비용 ${won(buy)} (취득세·중개비 ${pct(h.extraRate)})`]), `= 손에 남는 돈 ${won(cash)}`].join('\n');
-    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', assume: [g ? `집값은 해마다 물가만큼(${pct(g)}) 올라요` : '집값은 지금 그대로예요', `파는 비용은 집값의 ${pct(SELL_COST)}예요`, others ? '산 뒤로 직접 살았고, 6월 1일이 지난 뒤에 팔아요. 다른 집이 있어서 세금을 내요. 규제 지역의 더 붙는 세율은 안 넣었어요' : '집은 한 채이고 산 뒤로 직접 살아요. 6월 1일이 지난 뒤에 팔아요', '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요'], rule: lawText('sell') + '\n판 돈은 건강보험료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 시트 집 구입 줄' };
+      sell ? `− 새로 낼 전세금 ${won(next)}` : `− 새 집값 ${won(next)}`, ...(sell ? [] : [`− 새 집 살 때 드는 비용 ${won(buy)} (취득세·중개비 ${pct(h.extraRate)})`]), ...(owe ? [`− 집을 살 때 빌린 돈 가운데 남은 ${won(owe)}`] : []), `= 손에 남는 돈 ${won(cash)}`].join('\n');
+    const why = { title: sell ? '집 팔고 남은 돈' : '집 줄이고 남은 돈', assume: [g ? `집값은 해마다 물가만큼(${pct(g)}) 올라요` : '집값은 지금 그대로예요', `파는 비용은 집값의 ${pct(SELL_COST)}예요`, others ? '산 뒤로 직접 살았고, 6월 1일이 지난 뒤에 팔아요. 다른 집이 있어서 세금을 내요. 규제 지역의 더 붙는 세율은 안 넣었어요' : '집은 한 채이고 산 뒤로 직접 살아요. 6월 1일이 지난 뒤에 팔아요', '세율과 기준 금액은 이미 정해진 법까지만 넣고, 그 뒤로는 그대로 간다고 봐요'], rule: lawText('sell') + '\n판 돈은 건강보험료 소득이 아니에요(국민건강보험법 시행령 제41조①). 그 돈의 이자만 다음 해부터 들어가요.', formula: f, source: '「집·상속」에서 고른 값 · 집값은 ' + (p.src === 'own' ? '넣은 값' : '시트 집 구입 줄') };
     if (cash >= 0) (p.houseSale = p.houseSale || []).push({ year: Y, amount: cash, why });
     else (p.big = p.big || []).push({ year: Y, amount: -cash, name: '집 옮기며 더 드는 돈', auto: true });
     // 과세표준: 다음 해부터 새 집 크기만큼(6월 1일이 지난 뒤 파는 것으로 봄)
     const s = segs(p), cur = baseAt(p, Y + 1), gr = s.length ? s[s.length - 1].growth || 0 : 0;
     p.propertyBaseByYear = [...s, { from: Y + 1, value: sell ? 0 : Math.round(cur * a.size / 100), growth: sell ? 0 : gr }];
-    if (sell) p.depositByYear = [{ from: Y + 1, value: next }];
+    if (sell) p.depositByYear = [...(p.depositByYear || []), { from: Y + 1, value: next }];
     let hp = null;
     if (p.housing) {
       if (!sell && a.hp) { const m0 = p.housing.monthly; hp = { from: Math.max(p.housing.from, Y + 1), monthly: Math.round(m0 * a.size / 100), before: m0 }; p.housing = { from: hp.from, monthly: hp.monthly, ...(p.housing.made ? { made: true, startMonth: hp.from === p.housing.from ? p.housing.startMonth : 1 } : {}) }; }
