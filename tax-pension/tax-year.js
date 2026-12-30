@@ -29,10 +29,12 @@
   }
 
   /* 그해 연금통장에 넣고 돌려받을 수 있는 금액의 끝(소득세). p: 셈에 넣는 입력, y: 해. 월급을 모르는 해는 끝이 없는 것으로 봄 */
+  // yearTax: 그해 몇 달만 벌었거나(m) 그해 내는 소득세를 아는 사람(won)
   function room(E, p, y) {
-    const w = p.wageNet && p.wageNet[y]; if (w === undefined || w === null) return { won: Infinity, gross: null };
+    const w0 = p.wageNet && p.wageNet[y], t = p.yearTax && p.yearTax.y === y ? p.yearTax : null; if (w0 === undefined || w0 === null) return { won: Infinity, gross: null };
+    const w = t && t.m !== null && t.won === null ? w0 * t.m / 12 : w0;
     const self = !!(p.future && p.future.job === 'self'), gross = self ? 0 : grossYear(w), biz = self ? w : 0, d = deduct(E, p, y, 0);
-    return { won: owed(E, { gross, biz, ded: d.won, date: `${y}-12-31` }), gross, biz, ded: d.won };
+    return { won: t && t.won !== null ? t.won : owed(E, { gross, biz, ded: d.won, date: `${y}-12-31` }), gross, biz, ded: d.won };
   }
   // 더 많이 돌려받는(15%) 월급인지: 넣은 답이 먼저, 임금피크처럼 월급이 크게 준 해는 그해 월급으로(어림이라 기준보다 10% 넘게 적을 때만)
   const low = (p, r) => { if (p.lowIncome || !(r.gross > 0) || r.gross > N.n('PEN_LOW_PAY') * .9) return !!p.lowIncome; const w = p.wageRaw || p.wageNet, first = w[Object.keys(w).sort()[0]]; return r.gross < grossYear(first) * .9; };

@@ -164,8 +164,8 @@
       propertyBaseByYear: houseYear ? [{ from: houseYear.year, value: num(kv['dep_property_base'] || 0), growth: num(lv['물가'] || 0) }] : [], // 26.12.23 JK: 재산 과표는 해마다 물가(생활비 줄 물가)만큼 올림
       spouseInsuredUntil: num(kv['spouse_insured_until'] || 0) || null,
       assume: { returnRate: num(need('return_rate')), returnNet: true, houseTax: true,   // 수익률은 세후 값(26.12.23 JK), 재산세를 해마다 넣음(26.12.24 JK)
-         inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 1 - NUM.n('AS_LESS', 1)),
-        dropAfter75Factor: num(lv['75세부터'] || 1 - NUM.n('AS_LESS', 2)), horizonAge: 100, warnAge: 90 },
+         inflation: num(lv['물가'] || 0), dropAfterRetireFactor: num(lv['은퇴후'] || 1),
+        dropAfter75Factor: num(lv['75세부터'] || lv['은퇴후'] || 1), horizonAge: 100, warnAge: 90 },
     };
     assumed.push('ISA는 금융자산에 합침');
     why.push({ id: 'return_rate', title: '금융자산 수익률', value: null, rule: '법이 정한 값이 아니에요.', assume: [`해마다 ${(profile.assume.returnRate * 100).toFixed(1)}%씩 불어나요. 해마다 똑같이 불어난다고 봤지만 실제로는 오르내려요`],

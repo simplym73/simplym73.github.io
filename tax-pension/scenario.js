@@ -73,7 +73,7 @@
       acPs: !!ps, acIrp: !!irp, acLegacy: !!p.legacy, psBal: ps ? ps.balance : 0, irpBal: irp ? irp.balance : 0,
       psOld: !!(ps && ps.openDate && ps.openDate <= OLD_END),
       contrib: (p.accounts || []).reduce((s, a) => s + (a.contrib ? a.contrib.annual : 0), 0),
-      npState: !p.np.monthlyAtStart ? 'none' : nowYear >= npStartNow ? 'now' : 'will', npShift: Math.round((defer - early) / 12),
+      npState: !p.np.monthlyAtStart ? 'none' : nowYear >= npStartNow ? 'now' : 'will', npShift: Math.round((defer - early) / 12), npHold: 0,   // npHold: 이미 받을 나이인 사람이 내년부터 몇 년 미룰지
       occE: 0,   // 공무원·교사 연금을 몇 년 일찍 받을지(occ.js). 군인은 없음
       npKeep: false, npSp: false, npBack: 0,   // 국민연금 더 내기: 내가 60세 뒤에도, 배우자가 60세까지, 배우자의 빈 기간 몇 년치를 한꺼번에
       alone: 'no', aloneAge: Math.max(ALONE.age, f.retireYear + 1 - f.by, f.age + 1), aloneLiv: ALONE.liv,   // 한 사람이 먼저 떠난 뒤: 누가(me·sp), 내 나이로 언제, 그 뒤 생활비 비율(%)
@@ -104,6 +104,8 @@
     }
     return '';
   }
+  // 받을 나이가 된 사람이 내년부터 미룰 수 있는 햇수: 받기 시작하는 나이에서 5년이 되기 전까지(국민연금법 제62조①, 출생연도별 나이는 제61조와 부칙)
+  const holdMax = (f, E) => { const top = E.pick('NP_DEFER', `${f.nowYear}-12-31`).rows[0].hi / 12; return f.nowYear < f.npBase ? 0 : Math.max(0, Math.min(top, f.npBase + top - (f.nowYear + 1))); };
   function quitYear(a, f) { return a.stage === 'retired' || a.stage === 'pension' ? Math.min(f.nowYear, f.retireYear) : a.quit; }
   // 그만두기 전 1년의 월급(건강보험 임의계속가입 셈) = 월평균임금 × 마지막 해 지급률(앱 가정)
   function lastPay(p, a, E, nowYear) { const f = facts(p, E, nowYear), R = quitYear(a, f); return Math.round(f.avg * payGrow(p, R) * rateAt(f, R)); }
@@ -255,6 +257,8 @@
     if (shift !== a.npShift && a.npState === 'will') notes.push({ q: 'np', text: `${earlyBlock(p0, f, a, a.npShift)} → ${shift < 0 ? -shift + '년 일찍' : '제때'} 받는 것으로 셈했어요.` });
     if ('npShift' in ch || shift !== a.npShift) { p.np.earlyMonths = shift < 0 ? -shift * 12 : 0; p.np.deferMonths = shift > 0 ? shift * 12 : 0; if (shift) p.np.startMonth = p.np.startMonth || 1; }
     a.npShift = shift;
+    a.npHold = a.npState === 'now' && D.npState === 'now' && p.np.monthlyAtStart > 0 ? Math.max(0, Math.min(a.npHold, holdMax(f, E))) : 0;
+    if (a.npHold) p.np.hold = { from: nowYear + 1, years: a.npHold };
 
     // 공무원·교사 연금 일찍 받기: 그만둔 다음 해보다 앞당길 수는 없음
     if (p.occ && p.occ.me && 'occE' in ch) { a.occE = Math.min(a.occE, OCC.earlyMax(p.occ.me)); p.occ.me = { ...p.occ.me, early: a.occE }; }
@@ -366,9 +370,9 @@
   }
 
   const GROUP = { infl: 'infl', wage: 'wage', spend: 'spend', ret: 'ret', npMoney: 'np', stage: 'stage', quit: 'quit', sevType: 'sev', sevWay: 'sev', mid: 'sev', acPs: 'acct', acIrp: 'acct', acLegacy: 'acct', psBal: 'acct', irpBal: 'acct', psOld: 'acct', contrib: 'acct',
-    npState: 'np', npShift: 'np', occE: 'occ', npKeep: 'np', npSp: 'np', npBack: 'np', alone: 'alone', aloneAge: 'alone', aloneLiv: 'alone', bpOut: 'basic', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', hpAge: 'home', leave: 'quit', keepHi: 'health', kidHi: 'health', kidAge: 'health', psFree: 'acct', psLife: 'acct', isa: 'acct', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
+    npState: 'np', npShift: 'np', npHold: 'np', occE: 'occ', npKeep: 'np', npSp: 'np', npBack: 'np', alone: 'alone', aloneAge: 'alone', aloneLiv: 'alone', bpOut: 'basic', spouse: 'spouse', home: 'home', own: 'home', baseRule: 'home', price: 'home', deposit: 'home', hpOn: 'home', hpAge: 'home', leave: 'quit', keepHi: 'health', kidHi: 'health', kidAge: 'health', psFree: 'acct', psLife: 'acct', isa: 'acct', work: 'work', workYears: 'work', living: 'living', care: 'living', careAge: 'living', careYears: 'living', careCost: 'living', plan: 'plan' };
   const G_ORDER = ['stage', 'quit', 'sev', 'acct', 'np', 'occ', 'basic', 'spouse', 'alone', 'health', 'home', 'work', 'living', 'wage', 'spend', 'ret', 'infl', 'plan'];
   function groupsOf(ch) { return [...new Set(Object.keys(ch).filter(k => !(k === 'workYears' && !ch.work) && !(/^care./.test(k) && !ch.care) && !(/^alone./.test(k) && (ch.alone ?? 'no') === 'no') && !(k === 'npBack' && !ch.npSp)).map(k => GROUP[k]))].sort((x, y) => G_ORDER.indexOf(x) - G_ORDER.indexOf(y)); }
 
-  return { apply, setInflation, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, joblessAt, GROUP };
+  return { apply, holdMax, setInflation, defaults, facts, earlyBlock, quitYear, lastPay, eligibleYear, setContrib, svcMonths, joblessAt, GROUP };
 });

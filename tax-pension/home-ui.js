@@ -5,7 +5,7 @@
 const STAYS = ['stay', 'move'], homeStay = () => { const v = ls.get(pickKey() + '_stay'); return STAYS.includes(v) ? v : null; };
 const HomeUI = (() => {
   let key = '', val = null, cmpOpen = false;
-  const data = () => { const k = pvKey; if (k !== key || !val) { key = k; val = HomePaths.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, Y: nowYear() }); } return val; };
+  const data = () => { const k = pvKey; if (k !== key || !val) { key = k; val = HomePaths.build({ E, P, N: TaxPensionScenario, HP, base: baseProfile, picks, tries, Y: nowYear(), at: PV.by_.home && PV.by_.home.hp && PV.by_.home.st === 'long' ? PV.by_.home.at : null }); } return val; };
   const can = (c) => !!c && c.why !== 'ask' && c.why !== 'nohome' && !!data();
   const mon = (v) => { const m = Math.round(v / 1e4), e = Math.floor(m / 1e4), r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${m.toLocaleString('ko-KR')}만`; };
   const cell = (v) => v >= 1e8 ? `${(Math.round(v / 1e7) / 10).toLocaleString('ko-KR')}억` : mon(v);   // 표 칸은 좁아서 1.9억처럼 짧게
@@ -16,7 +16,7 @@ const HomeUI = (() => {
     return `<div class="hp-w"><table class="hp-t"><thead><tr><td></td>${ks.map(k => `<th scope="col"${k === col ? ' class="me"' : ''}>${N[k]}</th>`).join('')}</tr></thead><tbody>
       ${row('돈이 버티는 나이', x => `<b>${ageB(x.dep).replace('까지', '')}</b>`)}${row('다달이 받는 돈', x => x.month ? mon(x.month) : '없음')}${row('한 번에 생기는 돈', x => x.cash > 0 ? cell(x.cash) : x.cash < 0 ? `${cell(-x.cash)} 더 들어요` : '없음')}${row(`${h.T}세까지 모자람`, x => x.short ? cell(x.short) : '없음')}${row('물려줄 집 몫', x => x.left ? cell(x.left) : '거의 없음')}${row('이사', x => x.moveAge ? `${x.moveAge}세에` : '안 해요')}</tbody></table></div>`;
   }
-  const NOTE = (h) => `<p class="small"><em class="ez-k">가정</em> 집값은 물가만큼 오르고, 금액은 요즘 물건값에 맞춰 바꾼 돈이에요. 물려줄 몫은 ${h.T}세 때예요.${h.B ? ` 주택연금은 이자와 보증료를 한 해 ${p10(HomePaths.RATE)}로 봤어요.` : ''}</p>`;
+  const NOTE = (h) => `<p class="small"><em class="ez-k">가정</em> 집값은 물가만큼 오르고, 금액은 요즘 물건값에 맞춰 바꾼 돈이에요. 물려줄 몫은 ${h.T}세 때예요.${h.B ? ` 주택연금은 처음 보증료로 집값의 ${p10(NUM.n('HB_FEE_FIRST'))}, 그 뒤 이자와 보증료로 한 해 ${p10(HomePaths.RATE)}를 뺐어요.` : ''}</p>`;
   const NOHP = (h) => h.B ? '' : h.no === 'high' ? `주택연금은 집의 공시가격이 ${AddIncome.LINE / 1e8}억원을 넘어서 못 들어요.` : h.no === 'many' ? `집을 모두 더한 공시가격이 ${AddIncome.LINE / 1e8}억원을 넘어서, 주택연금을 받으려면 한 채를 팔아야 해요.` : '';
   const ban = (cls, small, big, sub) => `<div class="hp-ban ${cls}"><small>${small}</small><b>${big}</b>${sub ? `<p>${sub}</p>` : ''}</div>`;
   const BUT = { B: () => `다달이 받는 돈이 평생 그대로라, 물가가 오르면 그 돈으로 살 수 있는 것이 줄어요. 물려줄 몫도 줄어요. 중간에 그만두면 받은 돈과 이자, 보증료를 한꺼번에 갚아야 해요.${hasSp() ? ' 배우자가 나보다 어리면 더 적게 받아요.' : ''}`, C: (h) => `집값이 물가만큼 안 오르면 덜 늘어요. ${h.C.kind === 'sell' ? '전세금은 이사할 때까지 못 쓰는 돈이에요.' : '파는 세금과 비용, 새 집을 살 때 드는 돈은 이미 뺐어요.'}`, D: () => '두 가지를 다 하는 거라 이사도 하고 물려줄 몫도 줄어요. 옮긴 다음에 주택연금을 새로 신청해요.' };

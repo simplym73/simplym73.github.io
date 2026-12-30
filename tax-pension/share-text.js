@@ -11,12 +11,16 @@
   function build(o) {
     const L = [`노후 돈 미리 보기 (${day(o.today)})`];
     if (o.sample) L.push('가짜 숫자로 본 예시예요.');
-    if (o.tried) L.push('몇 가지를 바꿔서 본 결과예요.');
+    if (o.tried) L.push(o.changes && o.changes.length ? `바꿔서 본 것: ${o.changes.join(', ')}` : '몇 가지를 바꿔서 본 결과예요.');
+
     L.push('', o.age === null ? `모아 둔 돈이 ${o.hz}세까지 남아요.` : `모아 둔 돈을 ${o.about ? '약 ' : ''}${o.age}세까지 쓸 수 있어요.`);
+    for (const x of [].concat(o.before || [])) L.push(x + '.');
     if (o.future) L.push(`앞날에 따라 ${o.future}예요.`);
     if (o.money && o.enough) L.push(o.enough);
     if (o.first) L.push('', `먼저 해 볼 것: ${o.money ? o.first.tWon || o.first.t : o.first.t}${o.first.gain ? ` (${o.first.gain})` : ''}`);
     if (o.todos.length) L.push('', '챙길 일', ...o.todos.map(x => `- ${x.t}: ${x.when}${o.money && x.won ? `, ${x.won}` : ''}`));
+    if (o.money && o.mine && o.mine.length) L.push('', '넣은 숫자', ...o.mine.map(x => `- ${x[0]}: ${x[1]}`));
+    if (o.guess && o.guess.length) L.push('', `몰라서 어림한 것: ${o.guess.join(', ')}`);
     L.push('', `${o.asm}로 가정해서 셈한 값이라 실제와 달라요.`);
     return L.join('\n');
   }

@@ -205,10 +205,10 @@
     // 같은 목돈을 그냥 꺼낼 때와 정해진 사정으로 꺼낼 때의 세금. acc: 그해 계획대로 꺼낸 뒤 계좌에 남은 상태(projection의 row.left)
     //  그냥: 남은 한도 안은 연금(그해 이미 꺼낸 credited 위에 얹은 만큼의 세금), 넘는 몫은 연금외수령
     //  정해진 사정: 한도와 상관없이 연금 세율, 1,500만원 셈에서도 빠짐(제14조③9호나목, 시행령 제40조의2③). 인정 한도(cap)를 넘는 몫은 그냥 꺼낸 것과 같음
-    function takeTax({ acc, amount, cap = Infinity, age, date, credited = 0, publicTaxable = 0 }) {
+    function takeTax({ acc, amount, cap = Infinity, age, date, credited = 0, publicTaxable = 0, otherIncome, personalDeduction }) {
       const t = newTrace(), box = { non: acc.nonCredited, def: acc.deferred, cred: acc.credited };
       const split = (amt) => { const non = Math.min(amt, box.non), def = Math.min(amt - non, box.def), cred = Math.min(amt - non - def, box.cred); box.non -= non; box.def -= def; box.cred -= cred; return { non, def, cred }; };
-      const part = (o) => { const r = privatePensionTax({ age, date, deferredRetTax: acc.deferredRetTax, deferredRetIncome: acc.deferredRetIncome, actualYear: acc.nth, publicTaxable, ...o }); r.used.forEach(u => t.add(u.id, u.assumed)); return r; };
+      const part = (o) => { const r = privatePensionTax({ age, date, deferredRetTax: acc.deferredRetTax, deferredRetIncome: acc.deferredRetIncome, actualYear: acc.nth, publicTaxable, otherIncome, personalDeduction, ...o }); r.used.forEach(u => t.add(u.id, u.assumed)); return r; };
       const pay = Math.min(amount, box.non + box.def + box.cred), hardAmt = Math.min(pay, Math.max(0, cap));
       let tax = 0; const out = { pay, hard: hardAmt };
       if (hardAmt > 0) {

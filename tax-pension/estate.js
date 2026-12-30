@@ -11,7 +11,7 @@
   'use strict';
   const H = N.house(), n = N.n, won = (v) => Math.round(v).toLocaleString('ko-KR') + '원', pct = (r) => Math.round(r * 1e4) / 100 + '%', eok = (w) => Math.round(w / 1e6) / 100 + '억원';
   const KIND = { house: '세 준 집·빈 집', farm: '논밭', land: '산·빈 땅', shop: '상가·오피스텔', stock: '상장 안 된 주식', lend: '빌려준 돈', club: '회원권' }, USE = { jeonse: '전세', wolse: '월세', empty: '비어 있음', live: '들어가 삶' };
-  const REAL = { house: n('HP_REAL'), farm: n('HP_REAL_LAND'), land: n('HP_REAL_LAND'), shop: n('AS_ES_SHOP') }, PAID = n('AS_ES_PAID'), KEEP = n('AS_ES_KEEP'), FEE = HP.SELL_COST, SINCE = n('AS_HOME_SINCE'), SELL_AGE = n('AS_ES_SELL');
+  const REAL = { house: n('HP_REAL'), farm: n('HP_REAL_LAND'), land: n('HP_REAL_LAND'), shop: n('AS_ES_SHOP') }, PAID = n('AS_ES_PAID'), LOAN = n('AS_ES_LOAN'), KEEP = n('AS_ES_KEEP'), FEE = HP.SELL_COST, SINCE = n('AS_HOME_SINCE'), SELL_AGE = n('AS_ES_SELL');
   const steps = (x, t) => { let s = 0, lo = 0; for (const [u, r] of t) { if (x <= lo) break; s += (Math.min(x, u) - lo) * r; lo = u; } return s; };
   const band = (x, code, y) => { const r = N.list(code, y).find(r => r.hi === null || x <= r.hi); return (r.base || 0) + (x - (r.lo || 0)) * r.rate; };
   const step = (rs, x) => { let v = 0; for (const [lo, r] of rs) if (x >= lo) v = r; return v; }, prog = (x, t) => { if (x <= 0) return 0; for (const [u, r, d] of t) if (x <= u) return x * r - d; return 0; };
@@ -24,8 +24,9 @@
     health: '국민건강보험법 시행령 제41조① · 제42조①(집·땅·상가는 재산에 들어가고, 주식과 빌려준 돈은 안 들어감) · 시행규칙 별표 1의2(세금 매기는 월세나 상가 월세가 있으면 가족 건강보험에서 빠짐) · 국민건강보험법 제71조(월급 밖 소득)',
   };
   const SAY = {
-    val: '집·땅·상가의 값과 월세는 해마다 물가만큼 올라요. 받은 보증금과 대출은 그대로예요',
+    val: '집·땅·상가의 값과 월세는 해마다 물가만큼 올라요. 받은 보증금은 그대로예요',
     off: `공시가격을 안 넣으면 집은 시세의 ${pct(REAL.house)}, 땅은 ${pct(REAL.land)}, 상가는 ${pct(REAL.shop)}로 봐요`,
+    loan: `대출은 다달이 내는 돈을 넣었으면 이자를 한 해 ${Math.round(LOAN * 1000) / 10}%로 보고 나머지만큼 줄여요. 안 넣었으면 이자만 내고, 대출은 팔 때 갚아요. 월세 세금에서 이자를 빼 주는 몫은 안 넣었어요`,
     cost: `산 값과 산 해를 안 넣으면 ${SINCE}년 전에 지금 값의 ${pct(PAID)}를 주고 산 것으로 봐요`,
     rent: `월세에서 고치는 돈으로 ${pct(KEEP)}를 빼요. 쓴 돈으로 쳐 주는 비율은 집 월세를 합쳐 낼 때 ${pct(n('AS_ES_COST', 1))}, 상가 월세 ${pct(n('AS_ES_COST', 2))}예요`,
     sell: `팔 때 비용은 값의 ${pct(FEE)}예요. 규제 지역의 여러 채에 더 붙는 세율, 두 채가 잠깐 겹칠 때와 물려받은 집의 특례는 안 넣었어요`,
@@ -35,7 +36,7 @@
     low: `${H.pt.lowTo + 1}년부터 집 한 채의 낮은 재산세율이 이어지는지는 확인 전이라 보통 세율로 봤어요`,
   };
   const saysOf = (p) => { const e = p.estate, hs = e.houses.length > 0, k = (...l) => e.others.some(o => l.includes(o.kind)), sale = [...e.houses, ...e.others].some(x => x.sell);
-    return [SAY.val, (hs || k('farm', 'land', 'shop')) && SAY.off, sale && SAY.cost, (e.houses.some(h => h.rent) || k('shop')) && SAY.rent, sale && SAY.sell, k('farm') && SAY.farm, k('stock', 'lend') && SAY.stock, e.houses.some(h => h.move) && SAY.dep, (hs || p.homeNow) && SAY.low].filter(Boolean); };
+    return [SAY.val, [...e.houses, ...e.others].some(x => x.loan) && SAY.loan, (hs || k('farm', 'land', 'shop')) && SAY.off, sale && SAY.cost, (e.houses.some(h => h.rent) || k('shop')) && SAY.rent, sale && SAY.sell, k('farm') && SAY.farm, k('stock', 'lend') && SAY.stock, e.houses.some(h => h.move) && SAY.dep, (hs || p.homeNow) && SAY.low].filter(Boolean); };
 
   // ---------- 파는 세금 ----------
   // 하나를 팔 때 남긴 돈에서 오래 가진 몫까지 뺀 금액(사람마다). shares: 사람마다의 몫, one: 집이 이 한 채뿐인지
@@ -73,20 +74,26 @@
     return { won: Math.floor((house + withShop - base) * LOC), pick, sep: sepOk ? Math.floor(sep * LOC) : null, all: Math.floor(all * LOC), shopTax: Math.floor((withShop - base) * LOC), net: pick === 'sep' ? sepNet : pick ? allNet : 0, shopNet, rt, shop };
   }
 
+  /* 세 준 집·땅의 대출: 그해 내는 돈(pay)과 그해 끝에 남은 대출(left).
+   * 다달이 내는 돈을 알면 이자(가정 LOAN)를 뺀 만큼 대출이 줄고, 모르면 이자만 내고 대출은 그대로, 0이면 다른 칸에 이미 넣은 것으로 보고 여기서는 안 뺌 */
+  function loanAt(x, y, y0) {
+    let left = x.loan || 0, pay = 0; if (!left) return { pay, left }; if (x.pay === 0) return { pay, left }; if (x.pay === null || x.pay === undefined) return { pay: left * LOAN, left };
+    for (let t = y0; t <= y; t++) { const it = left * LOAN; pay = Math.min(x.pay * 12, left + it); left = Math.max(0, Math.min(left, left + it - pay)); } return { pay, left };
+  }
   /* 그해 가진 것. o: {year, age, spAge, infl, home(사는 집의 그해 공시가격, 없으면 0), single(혼자 남은 뒤), month(첫해 시작 달)}
    * 돌려주는 값: items(재산세를 매긴 것), house(july·sept·jong·sum), who[나, 배우자]{rt, shop, base(건강보험 재산), rent}, cash(월세에서 고치는 돈을 뺀 값), off(공시가격 합), debt, count, sale[], move */
   function year(p, o) {
     const e = p.estate, y = o.year, up = Math.pow(1 + o.infl, y - (p.startYear || y)), two = !!o.two && !o.single, who = two ? [0, 1] : [0], sh = (x) => two ? x.share : [1];
     const hs = e.houses.filter(h => !h.sell || y <= h.sell), ot = e.others.filter(x => !x.sell || y <= x.sell), use = (h) => h.move && y >= h.move ? 'live' : h.use, m0 = o.month || 1;
     const all = [...(o.home > 0 ? [{ name: '사는 집', home: true, off: o.home, share: e.homeShare || [1, 0], u: 'live', since: o.since ?? y - SINCE, live: o.since ?? y - SINCE, dep: 0, rent: 0, loan: 0 }] : []), ...hs.map(h => ({ ...h, off: h.off * up, u: use(h), since: h.buy, live: use(h) === 'live' ? h.move : null, rent: h.rent * up }))];
-    const one = all.length === 1, P = who.map(() => ({ rt: 0, rent: 0, shop: 0, base: 0, off: 0, liveOff: 0, n: 0, land: 0, dep: 0 })), items = []; let off = 0, debt = 0, cash = 0, prop = 0, jong = 0;
+    const one = all.length === 1, P = who.map(() => ({ rt: 0, rent: 0, shop: 0, base: 0, off: 0, liveOff: 0, n: 0, land: 0, dep: 0 })), items = [], y0 = p.startYear || y, lo = (x) => loanAt(x, y, y0); let off = 0, debt = 0, loanPay = 0, cash = 0, prop = 0, jong = 0;
     for (const h of all) {
       const b = h.off * (one ? HP.lowRatio(h.off) : H.pt.fmv), low = one && y <= H.pt.lowTo && h.off <= H.pt.lowLine, t = HP.propertyTax(b, low).total, s = sh(h); prop += t; off += h.off; items.push({ name: h.name, off: h.off, base: b, tax: t });
-      const lent = h.u !== 'live', dep = lent ? h.dep || 0 : 0; debt += Math.min(dep, h.off * n('BP_DEP_DEBT')) + (h.loan || 0); const r = lent && h.u === 'wolse' ? h.rent * 12 : 0; cash += r * (1 - KEEP);
+      const lent = h.u !== 'live', dep = lent ? h.dep || 0 : 0; debt += Math.min(dep, h.off * n('BP_DEP_DEBT')) + lo(h).left; loanPay += lo(h).pay; const r = lent && h.u === 'wolse' ? h.rent * 12 : 0; cash += r * (1 - KEEP);
       who.forEach(i => { const q = P[i]; if (!(s[i] > 0)) return; q.base += b * s[i]; q.off += h.off * s[i]; q.n++; if (!lent) q.liveOff += h.off * s[i]; q.rent += r * s[i]; q.dep += dep * s[i]; });
     }
     for (const x of ot) {
-      const f = (x.off || 0) * up, s = sh(x), b = f * LFMV; let t = 0;
+      const f = (x.off || 0) * up, s = sh(x), b = f * LFMV; let t = 0; loanPay += lo(x).pay;
       if (x.kind === 'shop') { t = (b * (1 - SITE) * n('LT_BLDG') + band(b * SITE, 'LT_SITE')) * (1 + H.pt.edu) + b * H.pt.city; debt += Math.min(x.dep || 0, f * n('BP_DEP_DEBT')); }
       else if (x.kind === 'farm') t = b * n('LT_FARM') * (1 + H.pt.edu); else if (x.kind === 'land') { t = band(b, 'LT_ALL') * (1 + H.pt.edu); who.forEach(i => { P[i].land += f * s[i]; }); }
       if (f) { prop += t; off += f; items.push({ name: x.name, off: f, base: b, tax: t }); who.forEach(i => { P[i].base += b * s[i]; }); }
@@ -106,12 +113,12 @@
     const july = m0 <= 7 ? Math.round(prop / 2) : 0, sept = m0 <= 9 ? Math.round(prop / 2) : 0; jong = Math.round(jong);
     // 파는 것, 들어가 사는 것
     const sale = []; let move = 0;
-    for (const h of e.houses) { if (h.sell === y) { const v = h.v * up, hold = y - h.buy, t = gainOf({ kind: 'house', price: v, cost: h.cost, hold, live: h.move ? Math.max(0, y - h.move) : h.lived || 0, year: y, one, shares: sh(h) }), dep = use(h) === 'live' ? 0 : h.dep || 0; sale.push({ id: h.id, name: h.name, v, fee: v * FEE, t, dep, loan: h.loan || 0 }); }
+    for (const h of e.houses) { if (h.sell === y) { const v = h.v * up, hold = y - h.buy, t = gainOf({ kind: 'house', price: v, cost: h.cost, hold, live: h.move ? Math.max(0, y - h.move) : h.lived || 0, year: y, one, shares: sh(h) }), dep = use(h) === 'live' ? 0 : h.dep || 0; sale.push({ id: h.id, name: h.name, v, fee: v * FEE, t, dep, loan: lo(h).left }); }
       if (h.move === y) move -= h.dep || 0; }
-    for (const x of e.others) if (x.sell === y) { const v = x.kind === 'lend' ? x.v : x.v * up, t = gainOf({ kind: x.kind, price: v, cost: x.cost, hold: y - x.buy, year: y, shares: sh(x), farm8: x.farm8 }), fee = x.kind === 'lend' ? 0 : v * FEE; sale.push({ id: x.id, name: x.name, v, fee, t, dep: x.dep || 0, loan: x.loan || 0 }); }
+    for (const x of e.others) if (x.sell === y) { const v = x.kind === 'lend' ? x.v : x.v * up, t = gainOf({ kind: x.kind, price: v, cost: x.cost, hold: y - x.buy, year: y, shares: sh(x), farm8: x.farm8 }), fee = x.kind === 'lend' ? 0 : v * FEE; sale.push({ id: x.id, name: x.name, v, fee, t, dep: x.dep || 0, loan: lo(x).left }); }
     const tx = saleTaxes(sale.map(x => x.t)); sale.forEach((x, i) => { x.tax = tx[i]; x.why = x.t.why; x.get = x.v - x.fee - x.tax - x.dep - x.loan; delete x.t; });
     move += depGet(p, y);
-    return { items, house: { july, sept, jong, year: Math.round(prop), sum: july + sept + jong, estate: true }, who: P, cash, off, debt, count: all.length, taxed, sale, move, deposit: o.home > 0 ? 0 : depAt(p, y) };
+    return { items, house: { july, sept, jong, year: Math.round(prop), sum: july + sept + jong, estate: true }, who: P, cash, off, debt, loanPay, count: all.length, taxed, sale, move, deposit: o.home > 0 ? 0 : depAt(p, y) };
   }
 
   // 월급 밖 소득이 한 해 기준을 넘는 직장인이 더 내는 건강보험료(장기요양까지). pub: 국민연금(절반만 봄), oth: 이자·월세
@@ -127,5 +134,5 @@
   const idle = (p) => p.estate ? [...p.estate.houses.filter(h => !h.sell && !h.move), ...p.estate.others.filter(x => !x.sell)] : [];
   // out: 안 팔면 돈이 떨어지는 해. 그보다 늦게 팔면 소용이 없어서 그 앞 해로 당김
   function sellAll(p, nowYear, out) { const q = JSON.parse(JSON.stringify(p)), y = Math.max(nowYear + 1, Math.min(Number(String(p.birth).slice(0, 4)) + SELL_AGE, out ? out - 1 : Infinity)); for (const x of idle(q)) x.sell = y; return { profile: q, year: y, age: y - Number(String(p.birth).slice(0, 4)), names: idle(p).map(x => x.name) }; }
-  return { depAt, depGet, KIND, USE, REAL, PAID, SINCE, SELL_AGE, LAW, SAY, saysOf, saleTax, rentTax, year, extraPremium, gainOf, saleTaxes, more, moreOff, idle, sellAll };
+  return { depAt, depGet, KIND, USE, REAL, PAID, LOAN, SINCE, SELL_AGE, LAW, SAY, saysOf, saleTax, rentTax, year, extraPremium, gainOf, saleTaxes, more, moreOff, idle, sellAll };
 });

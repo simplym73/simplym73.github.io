@@ -38,7 +38,7 @@ const Back = (() => {
     idx = (history.state && history.state.tpb) || 0;
     try { history.scrollRestoration = 'manual'; } catch (e) {}   // 뒤로 갈 때 볼 자리는 앱이 정함(브라우저가 맨 위로 되돌리지 않게)
     window.addEventListener('popstate', onPop);
-    for (const t of ['click', 'change']) document.addEventListener(t, () => setTimeout(sync, 0));
+    for (const t of ['click', 'change']) document.addEventListener(t, () => setTimeout(sync, 0), true);   // 안쪽에서 누름을 멈추는 단추(낱말 뜻)도 놓치지 않게
     for (const d of ['whyDlg', 'numDlg']) document.getElementById(d).addEventListener('close', () => setTimeout(sync, 0));
     sync();
   }

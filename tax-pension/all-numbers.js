@@ -18,7 +18,7 @@
   // ---------- 더하는 돈: 틀은 다섯 가지뿐 ----------
   // mon 다달이 나감, once 한 번 나감, every 몇 해마다 나감, in 다달이 받음(in1 한 번 받음), save 모아 둔 돈, wage 월급이 바뀌는 해
   const KIND = {
-    care: { name: '간병비', e: '🧓', t: ['mon'], who: true, say: '부모님, 나, 배우자를 돌보는 데 드는 돈' },
+    care: { name: '간병비', e: '🧓', t: ['mon'], who: true, say: '나이 들어 드는 병원비, 부모님이나 배우자를 돌보는 데 드는 돈' },
     ins: { name: '퇴직 뒤 보험료', e: '🛡️', t: ['mon'], say: '회사 보험이 끝나고 내 돈으로 내는 보험' },
     kid: { name: '자녀에게 드는 돈', e: '🎒', t: ['mon'], say: '학원비, 등록금, 용돈' },
     trip: { name: '여행', e: '✈️', t: ['every'], say: '몇 해마다 한 번 가는 여행' },
@@ -103,7 +103,7 @@
     one('spouse_insured_until', 'me', '배우자가 직장에 다니는 마지막 해', 'year', 'off', { pick: 'spouse' });
     // 앞날 가정
     I('living|물가', 'asm', '물가가 해마다 오르는 비율', [F('living|물가', 'pct', W(lv, '물가'), '', 0, 0.1)], ['set', n('AS_INFL')], { pick: 'infl', fine: true }); { const v = S(RET); if (v !== null) I(RET, 'asm', '모은 돈이 해마다 불어나는 비율', [F(RET, 'pct', num(v), '', 0, 0.15)], ['set', n('AS_RET')], { pick: 'ret', fine: true }); }
-    I('living|은퇴후', 'asm', '그만둔 뒤 생활비를 쓰는 비율', [F('living|은퇴후', 'pct', W(lv, '은퇴후'))], 'est', { pick: 'spend' }); I('living|75세부터', 'asm', '75세부터 생활비를 쓰는 비율', [F('living|75세부터', 'pct', W(lv, '75세부터'))], 'est', { pick: 'spend' });
+    I('living|은퇴후', 'asm', '그만둔 뒤 생활비(지금의 몇 %)', [F('living|은퇴후', 'pct', W(lv, '은퇴후'), '', 0.1, 3)], 'est', { pick: 'spend', mon: num(W(lv, '월')) || 0 }); I('living|75세부터', 'asm', '75세부터 생활비(지금의 몇 %)', [F('living|75세부터', 'pct', W(lv, '75세부터'), '', 0.1, 3)], 'est', { pick: 'spend', mon: num(W(lv, '월')) || 0 });
     // 폰까지 오지만 셈에 안 쓰는 줄
     const rest = (rows || []).filter(r => r.key && !used.has(r.key) && !/^(app_|add_)/.test(r.key)).map(r => ({ id: r.key, name: r.name || IDLE[r.key] || '셈에 안 쓰는 줄', value: String(r.value ?? '') }));
     return { items: L, rest };
@@ -145,8 +145,9 @@
     for (const b of a.big || []) if (b.amt && b.y >= Y) I('big.' + b.k, 'big', OP.BIG[b.k].name, [F(`big.${b.k}.amt`, 'won', b.amt, '얼마'), F(`big.${b.k}.y`, 'year', b.y, '몇 년에', Y, 2100)], 'off');
     if (!done) { I('pay', 'work', a.job === 'self' ? '한 달 버는 돈' : '한 달 월급', [F('pay', 'mon', a.pay, '세금 떼고 한 달에')], null, guess('pay')); I('quit', 'work', '그만두는 나이', [F('quit', 'age', g.quit, '', Math.max(40, g.age), 80)], a.quit !== null ? 'est' : null, { ...guess('quit'), pick: 'quit' }); }
     if (a.spousePay) I('spousePay', 'work', '배우자 한 달 월급', [F('spousePay', 'mon', a.spousePay, '세금 떼고 한 달에')], 'off');
-    if (a.spouse === 'work') I('spouseUntil', 'work', '배우자가 일하는 마지막 해', [F('spouseUntil', 'year', p.spouseInsuredUntil, '', Y, 2100)], a.spouseUntil ? 'est' : null, { ...(a.spouseUntil ? {} : { src: 'est', how: '배우자가 정년까지 다니는 것으로 봤어요' }), pick: 'spouse' });
+    if (a.spouse === 'work') I('spouseUntil', 'work', '배우자가 일하는 마지막 해', [F('spouseUntil', 'year', p.spouseInsuredUntil, '', Y, 2100)], a.spouseUntil ? 'est' : null, { ...(a.spouseUntil ? {} : { src: 'est', how: `배우자가 ${NUM.n('AS_SP_UNTIL')}세가 되는 해까지 다니는 것으로 봤어요` }), pick: 'spouse' });
     if (a.job === 'work') I('sev', 'sev', '퇴직금', [F('sev', 'won', a.sev ?? g.sev)], a.sev !== null ? 'est' : null, guess('sev'));
+    if (a.job === 'work' && a.sev > 0 && (est.has('sevTen') || a.sevTen !== undefined)) I('sevTen', 'sev', '지금 회사에 다닌 햇수(퇴직금 세금)', [F('sevTen', 'n', a.sevTen ?? Math.max(0, Y - g.sevJoin), '', 0, 60)], a.sevTen !== undefined ? 'est' : null, guess('sevTen'));
     if (a.ten !== null && a.sev === null) I('ten', 'sev', '지금 회사에 다닌 햇수', [F('ten', 'n', a.ten, '', 0, 60)]);
     if (a.spouse === 'work' && p.retire.sp) I('spSev', 'sev', '배우자 퇴직금', [F('spSev', 'won', p.retire.sp.amount)], a.spQ === 'won' ? 'est' : null, guess('spSev'));
     if (a.np !== null || est.has('np')) I('np', 'pen', '국민연금 한 달 금액', [F('np', 'mon', a.np ?? g.np)], a.np !== null ? 'est' : null, guess('np'));
@@ -157,12 +158,13 @@
     if (a.ps || a.ps === 0 && !a.mixed && !soft('ps')) I('ps', 'acct', '연금통장에 든 돈', [F('ps', 'won', a.ps)], 'zero', { ...guess('ps'), pick: 'psBal' }); if (a.spPs) I('spPs', 'acct', '배우자 연금통장', [F('spPs', 'won', a.spPs)], 'off');
     I('assets', 'save', a.mixed && !a.ps ? '모은 돈(연금통장까지)' : '모아 둔 돈', [F('assets', 'won', a.assets)], null, guess('assets'));
     if (a.home) I('home', 'home', '사는 집의 값', [F('home', 'won', a.home, '', 5e7), ...(a.homeSh ? [F('homeSh', 'n', a.homeSh, '내 몫(%)', 1, 99)] : [])], 'off');
+    if (a.home && (a.homeCost !== undefined || est.has('homeCost'))) I('homeCost', 'home', '사는 집을 산 값', [F('homeCost', 'won', a.homeCost ?? p.homeNow.cost), F('homeBuy', 'year', p.homeNow.since, '산 해', 1950, Y)], a.homeCost !== undefined ? 'est' : null, { ...guess('homeCost'), with: ['homeBuy'] });
     if (a.depOut) I('depOut', 'home', OP.depName(a), [F('depOut', 'won', a.depOut, '낸 돈'), ...(a.depCutY ? [F('depCutY', 'year', a.depCutY, '줄이는 해', Y, 2100), F('depTo', 'won', a.depTo || 0, '줄인 뒤')] : [])], 'off', { pick: 'deposit' });
-    const nm = OP.namesOf(a.props || []); (a.props || []).forEach((x, i) => I('props.' + i, 'home', nm[i], [['v', 'won', '지금 값'], ['dep', 'won', '받은 보증금'], ['rent', 'mon', '받는 월세'], ['loan', 'won', '대출'], ['cost', 'won', '산 값'], ['buy', 'year', '산 해', 1950], ['off', 'won', '공시가격'], ['move', 'year', '들어가 사는 해', Y], ['sell', 'year', '파는 해', Y], ['sh', 'n', '내 몫(%)', 1, 99]].filter(([k]) => x[k] !== undefined && x[k] !== null).map(([k, t, l, lo, hi]) => F(`props.${i}.${k}`, t, x[k], l, lo, hi ?? (t === 'year' ? 2100 : undefined))), 'off'));
+    const nm = OP.namesOf(a.props || []); (a.props || []).forEach((x, i) => I('props.' + i, 'home', nm[i], [['v', 'won', '지금 값'], ['dep', 'won', '받은 보증금'], ['rent', 'mon', '받는 월세'], ['loan', 'won', '대출'], ['lp', 'mon', '대출로 다달이 내는 돈'], ['cost', 'won', '산 값'], ['buy', 'year', '산 해', 1950], ['off', 'won', '공시가격'], ['move', 'year', '들어가 사는 해', Y], ['sell', 'year', '파는 해', Y], ['sh', 'n', '내 몫(%)', 1, 99]].filter(([k]) => x[k] !== undefined && x[k] !== null).map(([k, t, l, lo, hi]) => F(`props.${i}.${k}`, t, x[k], l, lo, hi ?? (t === 'year' ? 2100 : undefined))), 'off'));
     if (a.ot) I('ot', 'home', '살지 않는 집·땅·상가', [F('ot', 'won', a.ot, '지금 값'), ...(a.otRent ? [F('otRent', 'mon', a.otRent, '받는 월세')] : []), ...(a.otSell ? [F('otSell', 'year', a.otSell, '파는 해', Y, 2100)] : [])], 'off', { with: ['otRent', 'otSell'] });
     I('by', 'me', '태어난 해', [F('by', 'year', a.by, '', 1936, 2010)]); if (two) I('spBy', 'me', '배우자가 태어난 해', [F('spBy', 'year', a.spBy ?? a.by, '', 1920, 2010)], a.spBy !== null ? 'est' : null, guess('spBy'));
     I('infl', 'asm', '물가가 해마다 오르는 비율', [F('infl', 'pct', A.inflation, '', 0, 0.1)], null, { src: 'asm', go: 'infl', pick: 'infl' }); I('asm.ret', 'asm', '모은 돈이 해마다 불어나는 비율', [F('asm.ret', 'pct', A.returnRate, '', 0, 0.15)], null, { src: 'asm', pick: 'ret', fine: true });
-    I('asm.f1', 'asm', '그만둔 뒤 생활비를 쓰는 비율', [F('asm.f1', 'pct', f1)], null, { src: 'asm', pick: 'spend' }); I('asm.f2', 'asm', '75세부터 생활비를 쓰는 비율', [F('asm.f2', 'pct', f2)], null, { src: 'asm', pick: 'spend' });
+    if (!done) I('asm.f1', 'asm', '그만둔 뒤 생활비(지금의 몇 %)', [F('asm.f1', 'pct', f1, '', 0.1, 3)], null, { src: 'asm', pick: 'spend', mon: a.living }); I('asm.f2', 'asm', '75세부터 생활비(지금의 몇 %)', [F('asm.f2', 'pct', f2, '', 0.1, 3)], null, { src: 'asm', pick: 'spend', mon: a.living });
     return { items: L, rest: [] };
   }
   function ownAns(a0, m) {

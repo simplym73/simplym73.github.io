@@ -16,7 +16,7 @@
   };
   const OLD = { work: [[999, 0]], after60: 1, self: 0, np: 0 };
   const RATE = { ...NOW };
-  const PICK = { up: N.n('AS_PICK_WAGE', 1), flat: N.n('AS_PICK_WAGE', 2), down: N.n('AS_PICK_WAGE', 3), peak: N.all('AS_PEAK'), ret: { safe: N.n('AS_PICK_RET', 1), grow: N.n('AS_PICK_RET', 2) }, much75: N.n('AS_MUCH75') };
+  const PICK = { up: N.n('AS_PICK_WAGE', 1), flat: N.n('AS_PICK_WAGE', 2), down: N.n('AS_PICK_WAGE', 3), peak: N.all('AS_PEAK'), ret: { safe: N.n('AS_PICK_RET', 1), grow: N.n('AS_PICK_RET', 2) }, much75: N.n('AS_MUCH75'), less: N.n('AS_LESS', 1), less75: N.n('AS_LESS', 2) };
   // 넉넉할 때·빠듯할 때: 「보통」에서 얼마나 움직이나. 물가가 뛰면 이자는 조금 따라 오르고 월급은 못 따라감
   const scene = (s) => ({ infl: Math.round(N.n('AS_SC_INFL', s) * 1000), ret: N.n('AS_SC_RET', s), wage: N.n('AS_SC_WAGE', s), np: N.n('AS_SC_NP', s) });   // infl은 0.1%p 단위
   const SCENE = { good: scene(1), bad: scene(2) };
@@ -53,7 +53,9 @@
     if (s) p.basicGrow = Math.max(0, Math.round((basicLib().GROW.line + s.np) * 1e4) / 1e4);   // 기초연금을 받을 수 있는 기준도 평균 월급처럼 더·덜 오름
     A.returnRate = Math.max(0, Math.round((A.returnRate + (PICK.ret[a.ret] || 0) + (s ? s.ret : 0)) * 1e4) / 1e4);
     if (a.spend === 'none') A.dropAfterRetireFactor = A.dropAfter75Factor = 1;
-    if (a.spend === 'much') A.dropAfter75Factor = Math.min(1 - PICK.much75, A.dropAfter75Factor ?? (1 - A.dropAfter75));
+    if (a.spend === 'some' || a.spend === 'much') {   // 조금씩·많이 줄어요: 통계를 보고 앱이 정한 비율. 이미 그만둔 사람은 지금 쓰는 돈에서 바로 깎지 않음
+      const f1 = A.dropAfterRetireFactor ?? 1 - A.dropAfterRetire, f2 = A.dropAfter75Factor ?? 1 - A.dropAfter75, quit = !!p.future && p.future.job === 'done', g1 = quit ? f1 : Math.min(f1, 1 - PICK.less);
+      A.dropAfterRetireFactor = g1; A.dropAfter75Factor = Math.min(f2, g1, 1 - (a.spend === 'much' ? PICK.much75 : PICK.less75)); }
     if (s && p.np && p.np.realGrow !== undefined && RATE.np) p.np.realGrow = Math.max(0, p.np.realGrow + s.np);
   }
   const sceneWage = (a) => (SCENE[a.scene] ? SCENE[a.scene].wage : 0);

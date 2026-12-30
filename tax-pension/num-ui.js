@@ -13,17 +13,18 @@ const Num = (() => {
   let S = null; const dlg = () => document.getElementById('numDlg'), isOpen = () => { const d = dlg(); return !!S && !!d && (d.open || d.hasAttribute('open')); };
   function open(o) { S = { s: '', tip: '', lo: 0, hi: BAL, ...o }; const d = dlg(); draw(); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
   function close() { const d = dlg(); S = null; if (d.close) d.close(); else d.removeAttribute('open'); }
-  const val = () => S.s === '' ? S.v || 0 : Number(S.s) * MAN;
+  const U = () => S.pct ? 1 : MAN, txt = (v) => S.pct ? v + '%' : v ? eokMan(v) : '0원';   // pct: 몇 %인지 적는 칸
+  const val = () => S.s === '' ? S.v || 0 : Number(S.s) * U();
   function draw() {
     const v = val(), low = v < S.lo;
-    dlg().innerHTML = `<div class="mn"><h2>${S.t || '얼마예요?'}</h2>${S.sub ? `<p class="small" style="margin:0 0 4px">${S.sub}</p>` : ''}<div class="mn-v${S.s === '' ? ' fresh' : ''}" aria-live="polite"><b class="num" id="nmV">${v ? eokMan(v) : '0원'}</b><small${S.tip || low ? ' class="hot"' : ''}>${S.tip || (low ? `${eokMan(S.lo)}부터 넣을 수 있어요` : S.s === '' ? '만원 단위로 적어요. 1억원은 10000이에요' : '만원 단위예요')}</small></div>
+    dlg().innerHTML = `<div class="mn"><h2>${S.t || '얼마예요?'}</h2>${S.sub ? `<p class="small" style="margin:0 0 4px">${S.sub}</p>` : ''}<div class="mn-v${S.s === '' ? ' fresh' : ''}" aria-live="polite"><b class="num" id="nmV">${txt(v)}</b><small${S.tip || low ? ' class="hot"' : ''}>${S.tip || (low ? `${txt(S.lo)}부터 넣을 수 있어요` : S.pct ? (S.say ? S.say(v) : '지금의 몇 %인지 적어요') : S.s === '' ? '만원 단위예요. 9천만원은 9000, 1억원은 10000' : '만원 단위예요')}</small></div>
       <div class="mn-pad" role="group" aria-label="숫자판">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0].map(n => `<button data-nk="${n}">${n}</button>`).join('')}<button data-nk="x" aria-label="한 글자 지우기">⌫</button></div>
       <div class="nm-f"><button class="chip" id="nmNo">취소</button><button class="primary ow-c" id="nmOk" ${low ? 'disabled' : ''}>넣기</button></div></div>`;
     dlg().querySelectorAll('[data-nk]').forEach(b => b.onclick = () => key(b.dataset.nk)); on('nmNo', close); on('nmOk', ok); dlg().onclick = (e) => { if (e.target === dlg()) close(); };
   }
   function key(c) {
-    let s = c === 'x' ? (S.s === '' ? String(Math.floor(Math.max(0, S.v || 0) / MAN)) : S.s).slice(0, -1) || '0' : (S.s + c).replace(/^0+(?=\d)/, '');
-    if (Number(s) * MAN > S.hi) S.tip = '너무 커서 셈할 수 없어요'; else { S.s = s; S.tip = ''; } draw(); const b = dlg().querySelector(`[data-nk="${c}"]`); if (b) b.focus({ preventScroll: true });
+    let s = c === 'x' ? (S.s === '' ? String(Math.floor(Math.max(0, S.v || 0) / U())) : S.s).slice(0, -1) || '0' : (S.s + c).replace(/^0+(?=\d)/, '');
+    if (Number(s) * U() > S.hi) S.tip = S.pct ? `${S.hi}%까지 넣을 수 있어요` : '너무 커서 셈할 수 없어요'; else { S.s = s; S.tip = ''; } draw(); const b = dlg().querySelector(`[data-nk="${c}"]`); if (b) b.focus({ preventScroll: true });
   }
   function ok() { const v = val(), f = S.done; if (v < S.lo) return; close(); f(v); }
   // 컴퓨터 자판으로도 적을 수 있게

@@ -24,7 +24,7 @@ const HelpUI = (() => {
     e.className = bad ? 'bad' : ''; e.innerHTML = html; clearTimeout(sayT); sayT = setTimeout(hush, 7000); e.onclick = hush;
   }
   const hush = () => { clearTimeout(sayT); const e = document.getElementById('tpSay'); if (e) e.remove(); };
-  const saved = (a0, ok = true) => ok ? say(`<b>✓ 저장했어요</b><span>${diff(a0, res.summary.depletionAge)}</span>`) : say('<b>이 폰에 저장하지 못했어요</b><span>앱을 닫으면 사라져요. 인터넷 창이 「비공개」인지 봐 주세요.</span>', true);
+  const saved = (a0, ok = true) => ok ? (say(`<b>✓ 저장했어요</b><span>${diff(a0, res.summary.depletionAge)}</span>${ownPrev ? '<button class="chip" id="sayUndo">되돌리기</button>' : ''}`), on('sayUndo', (e) => { e.stopPropagation(); hush(); ownUndo(); })) : say('<b>이 폰에 저장하지 못했어요</b><span>앱을 닫으면 사라져요. 인터넷 창이 「비공개」인지 봐 주세요.</span>', true);
 
   // ---------- 낱말 풀이: 한 화면에 셋까지 점선 ----------
   const WORDS = {
@@ -98,17 +98,18 @@ const HelpUI = (() => {
     switch (c.k) {
       case 'home': return c.why === 'ask' || c.why === 'nohome' ? null : kind === 'B' ? HPS() : kind === 'C' ? MOVE() : c.st === 'keep' ? null : c.hp || kind === 'D' ? HPS() : c.both ? null : MOVE();
       case 'np': if (c.occ) return { s: ['내 연금을 맡은 곳에 물어봐요. 공무원은 공무원연금공단, 교사는 사학연금공단(국공립 학교는 공무원연금공단), 군인은 국군재정관리단이에요.', '몇 살부터 한 달에 얼마 받는지, 일찍 받으면 얼마 줄어드는지 물어봐요.', '받을 때가 되면 신분증과 통장을 준비해서 신청해요.'], to: baseProfile.occ && baseProfile.occ.me && baseProfile.occ.me.kind === 'mil' ? ['mil'] : ['gov', 'edu'] };
+        if (c.hold && !M) return { t: '받거나 미루려면 이렇게 해요', s: ['아직 신청을 안 했으면 신분증과 내 통장을 준비해서 신청해요. 저절로 안 나와요.', '미루고 싶으면 국민연금공단에 전화해서 「지급 연기」를 신청하고 싶다고 말해요. 이미 받고 있어도 할 수 있어요.', '전부 미룰지 일부만 미룰지 고르고, 다시 받을 때 한 달에 얼마인지 물어봐요.'], to: ['nps'] };
         if (c.why === 'now') return { t: '받는 동안 챙길 일', s: ['지금 받는 금액이 맞는지 궁금하면 국민연금공단에 전화해요. 주민등록번호로 본인을 확인해요.', '이사하거나 받는 통장을 바꾸면 공단에 알려요.', '받던 사람이 세상을 떠나면 저절로 안 넘어가요. 가족이 유족연금을 신청해요.'], to: ['nps'] };
         if (M) return { s: [`국민연금공단에 전화해서 「${M.who === 'sp' ? '임의가입' : '임의계속가입'}」을 하고 싶다고 말해요. ${M.who === 'sp' ? '소득이 없는 사람이 스스로 드는 것이에요.' : '60세가 지나도 더 내는 것이에요.'}`, '한 달에 얼마를 낼지 고르고, 받을 돈이 얼마로 느는지 물어봐요.', `${M.who === 'sp' ? '배우자가 60세가 되기 전' : '65세가 되기 전'}에 신청해요. 신분증을 준비해요.`], to: ['nps'] };
         return { t: '받을 때는 이렇게 해요', s: ['국민연금공단에 전화해서 몇 살부터 얼마 받는지 물어봐요. 일찍 받거나 늦게 받으면 얼마인지도 물어봐요.', '신분증, 내 통장, 혼인관계증명서(상세)를 준비해요.', '받을 나이가 되면 신청해요. 저절로 안 나와요. 5년이 지나면 못 받는 돈이 생겨요.'], to: ['nps'] };
       case 'health': return c.month || c.keep || c.kid ? { s: ['배우자나 자녀의 회사 건강보험에 함께 오를 수 있는지 먼저 물어봐요. 되면 가족관계증명서를 그 회사에 내요.', '안 되면 다니던 때 보험료로 내는 「임의계속가입」과 따로 내는 돈을 견줘 달라고 공단에 전화해요.', '처음 받은 건강보험료 고지서의 내는 날에서 2개월 안에 신청해요. 지나면 못 해요.'], to: ['nhis'] } : null;
-      case 'living': return c.act || c.now ? { s: ['은행이나 카드 앱에서 지난 석 달 동안 쓴 돈을 봐요.', `다달이 저절로 나가는 돈부터 봐요. 보험, 휴대전화, 구독처럼 한 번 줄이면 계속 줄어드는 것이에요.${c.act && c.st === 'long' ? ` 한 달에 ${man(c.now - c.act)}을 찾으면 돼요.` : ''}`, '한 달 뒤에 진짜 쓴 돈을 「숫자 고치기」에 넣어 봐요.'], to: [] } : null;
+      case 'living': return c.act || c.now ? { s: ['은행이나 카드 앱에서 지난 석 달 동안 쓴 돈을 봐요. 앱을 안 쓰면 통장을 은행에 가져가서 정리하면 돼요.', `다달이 저절로 나가는 돈부터 봐요. 보험, 휴대전화, 구독처럼 한 번 줄이면 계속 줄어드는 것이에요.${c.act && c.st === 'long' ? ` 한 달에 ${man(c.now - c.act)}을 찾으면 돼요.` : ''}`, '한 달 뒤에 진짜 쓴 돈을 「숫자 고치기」에 넣어 봐요.'], to: [] } : null;
       case 'work': return c.why === 'old' || c.st === 'keep' ? null : { s: ['고용24에서 구직 등록을 해요. 할 수 있는 일과 바라는 시간을 적어요.', '신분증을 들고 가까운 고용센터에 가면 상담을 받아요.', '일을 고를 때 직장 건강보험에 들어 주는지 꼭 물어봐요. 들어 주면 건강보험료를 따로 안 내요.'], to: ['job'] };
       case 'sev': return c.only || c.uiOn ? { s: ['고용24에서 구직 신청을 해요.', '신분증을 들고 사는 곳의 고용센터에 가서 실업급여를 신청해요.', '그만둔 다음 날부터 1년 안에 다 받아야 해요. 늦게 신청하면 덜 받아요.'], to: ['job'] } : c.amt && (c.st === 'save' || c.st === 'on') ? { s: ['그만두기 전에 은행이나 증권사에서 IRP 통장을 만들어요.', '회사에 「퇴직금을 이 통장으로 넣어 주세요」라고 말하고 통장 사본을 내요.', `이미 통장으로 받았으면 받은 날부터 ${NUM.T.irpDays}일 안에 옮겨요.`], to: ['fss'] }
         : c.why === 'got' ? { t: `받은 지 ${NUM.T.irpDays}일이 안 됐으면`, s: ['퇴직금이 통장에 들어온 날짜를 봐요.', `은행이나 증권사에서 IRP 통장을 만들고 「받은 퇴직금을 옮기고 싶어요」라고 말해요. ${NUM.T.irpDays}일 안에 옮기면 뗀 세금도 돌려받아요.`, '신분증과 퇴직소득 원천징수영수증을 가져가요. 영수증은 다니던 회사에서 받아요.'], to: ['fss'] }
         : c.amt ? { t: '퇴직금을 받으려면', s: ['그만두기 전에 회사 인사 담당자에게 얼마를 언제 주는지 물어봐요.', '한 번에 받을지 나눠 받을지 정해요. 나눠 받으려면 은행이나 증권사에서 IRP 통장을 만들어요.', '그만두고 14일이 지나도 안 주면 고용노동부에 물어봐요.'], to: ['job'] } : null;
       case 'acct': return c.st === 'save' || c.st === 'on' ? { s: ['은행이나 증권사 앱에서 「연금저축」이나 「IRP」를 찾아요. 없으면 신분증으로 새로 만들어요.', `12월 31일까지 ${man(c.add || c.act)}을 넣어요. 급히 쓸 돈은 남겨 둬요.`, `${own && isOwn && own.a.job === 'self' ? '내년 5월에 세금을 신고할 때' : '내년 2월 연말정산 때'} 돌려받아요. 넣었다는 서류는 금융회사 앱에서 받아요.`], to: ['fss'] } : c.bal ? { t: '꺼낼 때는 이렇게 해요', s: ['통합연금포털에서 내 연금통장이 어디에 얼마 있는지 봐요.', '통장이 있는 금융회사에 「연금으로 받고 싶어요」라고 말하고 몇 년에 나눌지 골라요.', '신분증과 돈을 받을 통장을 준비해요. 한 번에 빼면 세금이 더 나가는지 물어봐요.'], to: ['fss'] } : null;
-      case 'basic': return c.month ? { t: '받으려면 이렇게 해요', s: ['가까운 주민센터나 국민연금공단 지사에서 신청해요. 인터넷은 「복지로」예요.', '신분증과 통장을 준비해요. 집에서 나가기 어려우면 국민연금공단(1355)에 찾아와 달라고 해요.', c.nowGet ? '지금 바로 신청할 수 있어요. 늦게 신청한 달의 돈은 못 받아요.' : `65세 생일이 있는 달의 한 달 전부터 신청할 수 있어요.${c.age > 65 ? ` 이 계획으로는 ${c.age}세쯤부터 받아요. 해마다 다시 물어봐요.` : ''}`], to: ['bok'] } : null;
+      case 'basic': return c.month && !(c.nowGet && NextUI.basicDone()) ? { t: '받으려면 이렇게 해요', s: ['가까운 주민센터나 국민연금공단 지사에서 신청해요. 인터넷은 「복지로」예요.', '신분증과 통장을 준비해요. 집에서 나가기 어려우면 국민연금공단(1355)에 찾아와 달라고 해요.', c.nowGet ? '지금 바로 신청할 수 있어요. 늦게 신청한 달의 돈은 못 받아요.' : `65세 생일이 있는 달의 한 달 전부터 신청할 수 있어요.${c.age > 65 ? ` 이 계획으로는 ${c.age}세쯤부터 받아요. 해마다 다시 물어봐요.` : ''}`], to: ['bok'] } : null;
       case 'gift': return { s: ['누구에게 언제 얼마를 줄지 가족과 먼저 이야기해요.', '세금이 얼마인지 국세상담센터나 세무사에게 물어봐요.', '받은 사람이 받은 달 끝에서 석 달 안에 홈택스나 세무서에 신고해요.'], to: ['tax'] };
       default: return null;
     }
@@ -138,13 +139,13 @@ const HelpUI = (() => {
     const liv = Math.round(l.reduce((t, r) => t + nowP(r, r.living), 0) / l.length), rest = out - liv, [f1, f2] = less(), m = (v) => v.toLocaleString('ko-KR') + '만원', cut = put - liv >= 1 && (f1 || f2);
     if (Math.abs(put - liv) < 1 && rest < 1) return '';
     const pc = f1 && f2 !== f1 && to >= 75 ? `${from >= 75 ? f2 : `${f1}~${f2}`}%` : `${f1}%`;
-    return `쓰는 돈 ${m(out)}은 ${ownB && isOwn && ownB.est.some(e => e.k === 'living') ? '어림한' : '넣은'} 생활비 ${m(put)}${cut ? `에서 ${pc}를 뺀 ${m(liv)}` : ''}${rest >= 1 ? `에, 세금과 건강보험료 같은 ${m(rest)}을 더한 돈` : ''}이에요.${cut ? ` ${quitNow() ? '나이가 들수록' : '일을 그만두면'} 덜 쓴다고 쳤어요.` : ''}`;
+    return `쓰는 돈 ${m(out)}은 ${ownB && isOwn && ownB.est.some(e => e.k === 'living') ? '어림한' : '넣은'} 생활비 ${m(put)}${cut ? `에서 ${pc}를 뺀 ${m(liv)}` : ''}${rest >= 1 ? `에, 세금과 건강보험료 같은 ${m(rest)}을 더한 돈` : ''}이에요.${cut ? ` ${quitNow() ? '나이가 들수록' : '일을 그만두면'} 덜 쓴다고 쳤어요. 월세처럼 안 줄 돈이 많으면 ${isOwn && !quitNow() && !('spend' in picks) ? '「숫자 고치기」의 「그만둔 뒤 생활비」를' : '맨 위의 「가정」 줄을 눌러'} 바꿔요.` : ''}`;
   }
   // 돈이 떨어진 뒤: 다달이 얼마가 나오고 얼마가 모자라는지
   function afterDry() {
     const d = res.summary.depletionAge, z = HZ(); if (d === null || d >= z - 1) return ''; const l = res.rows.filter(r => !r.part && r.age > d && r.age <= Math.min(90, z)); if (!l.length) return '';
     const av = (f) => Math.round(l.reduce((t, r) => t + nowP(r, f(r)), 0) / l.length), i = av(r => r.inflow - (r.lump || 0) - (r.houseSale || 0)), o = av(r => r.outflow - (r.big || 0) + (r.moreMon || 0) - (r.taxRetire || 0)), m = (v) => v.toLocaleString('ko-KR') + '만원';
-    return i <= 0 ? `${d + 1}세부터는 들어오는 돈이 없어서 월 ${m(o)}이 모자라요.` : o > i ? `${d + 1}세부터는 연금 같은 돈 월 ${m(i)}만 나와서 월 ${m(o - i)}이 모자라요.` : '';
+    return i <= 0 ? `${d + 1}세부터는 들어오는 돈이 없어서 월 ${m(o)}이 모자라요.` : o > i ? `${d + 1}세부터는 연금 같은 돈 월 ${m(i)}만 나와서 월 ${m(o - i)}이 모자라요.${less()[1] > less()[0] && d + 1 >= 75 ? ' 이때는 나이가 들어 덜 쓰는 것으로 쳐서 아래 금액보다 적어요.' : ''}` : '';
   }
   // 국민연금: 넣은 금액보다 크게 나오는 까닭
   function npWhy(c) {
@@ -156,7 +157,7 @@ const HelpUI = (() => {
   function num(c, ans) {
     const a = picked.answers, A = profile.assume, [f1, f2] = less(), sum = shown(), base = `물가는 한 해 ${p10(A.inflation || 0)} 오르고, 모은 돈은 한 해 ${p10(A.returnRate)} 불어난다고 쳤어요.`;
     const inp = [`생활비 월 ${man(a.living)}`, `모은 돈 ${sum ? eokMan(sum) : '0원'}`, ...({ home: [c.now ? `집값 ${eokMan(c.now)}` : ''], np: [c.start ? `국민연금 ${c.start}세부터` : ''], work: [c.act ? `벌 돈 월 ${man(c.act)}` : ''], sev: [c.amt ? `퇴직금 ${eokMan(c.amt)}` : ''], acct: [c.act ? `한 해 넣을 돈 ${man(c.act)}` : ''], health: [], basic: [], gift: [c.act ? `줄 돈 ${eokMan(c.act)}` : ''], living: [c.act && c.st !== 'keep' ? `줄인 생활비 월 ${man(c.act)}` : ''] }[c.k] || [])].filter(Boolean);
-    const rule = { living: `일을 그만두면 ${f1}%, 75세부터 ${f2}% 덜 쓴다고 봤어요.`, home: '집값은 물가만큼 오르고, 파는 세금과 비용은 뺐어요.', work: '번 돈에서 세금과 보험료를 뗀 돈으로 봤어요.', sev: '퇴직금 세금은 법에 적힌 비율로 셈했어요.', acct: '돌려받는 세금은 올해 낼 세금을 넘지 않게 셈했어요.', health: '건강보험료는 소득과 집값을 더해 공단이 매기는 방법대로 셈했어요.', np: '일찍 받으면 줄고 늦게 받으면 느는 비율은 국민연금법대로예요.', basic: '소득과 재산을 더한 금액이 나라가 정한 기준보다 적은지 해마다 봤어요.', gift: '받는 사람이 내는 세금까지 셈했어요.' }[c.k];
+    const rule = { living: `${aftSay()}.`, home: '집값은 물가만큼 오르고, 파는 세금과 비용은 뺐어요.', work: '번 돈에서 세금과 보험료를 뗀 돈으로 봤어요.', sev: '퇴직금 세금은 법에 적힌 비율로 셈했어요.', acct: '돌려받는 세금은 올해 낼 세금을 넘지 않게 셈했어요.', health: '건강보험료는 소득과 집값을 더해 공단이 매기는 방법대로 셈했어요.', np: '일찍 받으면 줄고 늦게 받으면 느는 비율은 국민연금법대로예요.', basic: '소득과 재산을 더한 금액이 나라가 정한 기준보다 적은지 해마다 봤어요.', gift: '받는 사람이 내는 세금까지 셈했어요.' }[c.k];
     // 그 카드의 금액이 나온 식(설05): 해마다 셈할 때 적어 둔 것을 그대로 보임
     const wk = { health: ['health'], np: ['occ', 'np'], basic: ['basic'], sev: ['taxRetire'], home: ['housing'] }[c.k] || [], wr = res.rows.find(r => !r.part && wk.some(k => r.why[k] && r[k] > 0)), wo = wr && wr.why[wk.find(k => wr.why[k] && wr[k] > 0)];
     const back = c.k === 'acct' && c.act && c.st === 'save' ? backWon(c) : 0, fml = wo && wo.formula ? `<li><b>${wr.age}세 한 해 금액이 나온 식</b><span style="white-space:pre-line">${esc(wo.formula)}</span></li>` : back ? `<li><b>돌려받는 돈이 나온 식</b>${man(c.act)} × ${p10(back / c.act)} = ${man(back)}</li>` : '';
@@ -165,7 +166,7 @@ const HelpUI = (() => {
   const shown = () => { const a = AllUI.ans(); return a ? a.assets + a.ps : profile.assets; };
 
   const css = document.createElement('style');
-  css.textContent = `#tpSay{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;max-width:448px;margin:0 auto;display:flex;flex-direction:column;gap:2px;border-radius:16px;padding:12px 16px;background:var(--okBg);color:var(--okInk);box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:15px;line-height:1.45}#tpSay b{font-size:16px}#tpSay.bad{background:var(--redBg);color:var(--red)}
+  css.textContent = `#tpSay{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;max-width:448px;margin:0 auto;display:flex;flex-direction:column;gap:2px;border-radius:16px;padding:12px 16px;background:var(--okBg);color:var(--okInk);box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:15px;line-height:1.45}#tpSay b{font-size:16px}#tpSay .chip{align-self:flex-start;margin-top:6px}#tpSay.bad{background:var(--redBg);color:var(--red)}
 .wd{display:inline;border:0;border-bottom:2px dotted var(--blueInk);background:none;color:inherit;font:inherit;padding:0;margin:0;cursor:pointer}
 .hu-3{list-style:none;padding:0!important;gap:12px!important}.hu-3 li{border-radius:14px;background:var(--bg);padding:12px 14px}.hu-3 li>b{display:block;margin-bottom:2px;color:var(--ink)}
 .hu-s ol{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:12px}.hu-s li{counter-increment:s;position:relative;padding-left:36px;font-size:15px;line-height:1.5;color:var(--sub)}.hu-s li::before{content:counter(s);position:absolute;left:0;top:0;width:25px;height:25px;border-radius:13px;background:var(--track);color:var(--ink);font-size:14px;font-weight:800;line-height:25px;text-align:center}

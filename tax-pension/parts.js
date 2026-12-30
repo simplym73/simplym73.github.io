@@ -26,7 +26,7 @@
     return { from: list[0].age, to: list[list.length - 1].age, work: !!list[0].wage, in: a, out: b, gap: b - a, big: list.concat(off).some(r => r.big > 0), two: pre && pre.gap >= 10 && pre.gap > post.gap ? [pre, post] : null };
   }
 
-  // o: {E, P, N, HP, base, picks, tries, res, today, F: FirstLines.build 결과, est: 어림한 칸 이름들, homeAsk: 집을 아직 안 물어봄, stay: 'stay'(집에 계속 살래요)·'move'(옮겨도 괜찮아요)·null(안 물어봄)}
+  // o: {E, P, N, HP, base, picks, tries, res, today, F: FirstLines.build 결과, est: 어림한 칸 이름들, homeAsk: 집을 아직 안 물어봄, surv: 유족연금을 받는 사람, stay: 'stay'(집에 계속 살래요)·'move'(옮겨도 괜찮아요)·null(안 물어봄)}
   function build(o) {
     const { E, P, N, HP, base, res, F } = o, picks = o.picks || {}, tries = o.tries || [], est = o.est || [], Y = o.today.getFullYear(), hz = F.hz;
     const run = (p, t) => { const c = N.apply(base, p, E, Y), x = HP.apply(c.profile, t || tries, Y); return P.run(E, x.profile, { quiet: true }); };
@@ -126,6 +126,16 @@
     }
     else if (!will && a.npState === 'none' && (prof.np.short || picks.npKeep && prof.np.more && prof.np.more.fill)) {   // 10년을 못 채운 사람: 몇 년 더 내면 되는지
       const x = prof.np.more ? null : NM.plan(E, prof, { who: 'me', nowYear: Y }); put('np', 'more', { why: x && !x.ok ? 'lack' : 'short', have: x ? x.have : prof.np.more.have, need: x ? x.need : prof.np.more.years });
+    }
+    else if (!will && a.npState === 'now' && prof.np.monthlyAtStart > 0 && !o.surv && N.holdMax(f, E) > 0) {   // 받을 나이가 된 사람: 지금 받기와 몇 해 미루기를 견줌
+      const mx = N.holdMax(f, E), infl = (prof.assume && prof.assume.inflation) || 0, now = (v, y) => v / Math.pow(1 + infl, y - Y), full = f.npBase + mx + 1;   // full: 일해서 깎이는 5년이 지난 해
+      const opt = Array.from({ length: mx + 1 }, (_, n) => { const r = n === a.npHold ? res : run({ ...picks, npHold: n }), z = r.rows.find(q => q.year === Math.max(full, Y + 1 + n)) || r.rows[r.rows.length - 1];
+        return { n, age: Y + 1 + n - F.by, dep: dep(r), month: Math.round(now(z.np / 12, z.year) / 1e4) * 1e4, ok: noWorse(r), r }; });
+      const base0 = opt[0].r.rows; for (const x of opt) if (x.n) { let s0 = 0, s1 = 0; x.even = null; x.r.rows.forEach((q, i) => { s0 += now(base0[i].np, q.year); s1 += now(q.np, q.year); if (x.even === null && q.year > Y + x.n && s1 >= s0) x.even = q.age; }); }   // 받은 돈을 모두 더해 앞서는 나이
+      const best = opt.filter(x => x.ok && x.dep > A && x.n !== a.npHold).sort((x, y) => y.dep - x.dep || x.n - y.n)[0], v = { hold: true, holdN: a.npHold, start: age0, end: f.npBase + 5 - F.by, month: opt[0].month, opt: opt.map(({ r, ok, ...x }) => x) };
+      if (a.npHold > 0) onCard('np', run(wo('npHold')), v);
+      else if (best) put('np', 'long', { ...v, from: A, to: best.dep, gain: cap(best.dep) - cap(A), act: best.age, n: best.n, pick: { npHold: best.n } });
+      else put('np', 'keep', { ...v, why: 'now' });
     }
     else if (!will) put('np', a.npState === 'now' && prof.np.monthlyAtStart > 0 ? 'keep' : 'more', { why: a.npState === 'now' ? 'now' : 'none' });
     else {

@@ -260,8 +260,8 @@ footer{padding:12px max(4vw,20px) 44px;color:var(--mute2);font-size:13px;max-wid
 <div class="bar" id="bar"><span id="bartx">결과</span><a href="#res">결과 보기</a></div>
 <footer>참고: 세무 강의. 공식 근거: 소득세법, 상속세 및 증여세법, 지방세법, 종합부동산세법, 국세청 안내, 국회 의안정보(통과 개정안 원문), 국토교통부 규제지역 발표. 이 페이지는 입력값을 어디에도 보내지 않아요.</footer>
 
-<script src="numbers.js?v=20261230a"></script>
-<script src="numbers-read.js?v=20261230a"></script>
+<script src="numbers.js?v=20261230b"></script>
+<script src="numbers-read.js?v=20261230b"></script>
 <script>
 {
 const D=typeof document!=='undefined';
@@ -360,7 +360,7 @@ const Q=[
 ['fin','f_fin','1년 이자와 배당을 더하면 얼마인가요?','chip',{opts:[['lo','2천만원 이하'],['hi','2천만원 넘음'],['?','모르겠어요']],def:'lo'}],
 ['fin','f_pen','1년에 받는 개인연금은 얼마인가요? ⟦사적연금⟧','chip',{opts:[['none','없어요'],['lo','1,500만원 이하'],['hi','1,500만원 넘음']],def:'none',help:'연금저축·IRP(개인형 퇴직연금)에서 세금 혜택을 받은 돈과 그 수익만 세요.'}],
 ['multi','m_n','가진 집은 몇 채인가요?(모두 팔 계획)','chip',{opts:[['2','2채'],['3','3채']],def:'2'}],
-['multi','m_year','언제 팔 건가요?','chip',{opts:[['2026','2026년'],['2027','2027년'],['2028','2028년'],['2029','2029년 이후']],def:'2026'}],
+['multi','m_year','첫 집은 언제 팔 건가요?','chip',{opts:[['2026','2026년'],['2027','2027년'],['2028','2028년'],['2029','2029년 이후']],def:'2026'}],
 ['multi','m_sched','어떻게 나눠 팔 건가요?','chip',{opts:[['sep','해마다 한 채씩'],['same','같은 해에 모두']],def:'sep',help:'같은 해에 여러 채를 팔면 남긴 돈을 합쳐서 세율을 매겨요.'}],
 ['multi','m_tmp','새 집을 사고 기한 안에 팔 옛 집이 있나요? ⟦일시적 2주택⟧','chip',{opts:[['n','없어요'],['A','A집'],['B','B집'],['C','C집']],def:'n',help:'새 집을 산 뒤 2년 또는 3년 안에 파는 옛 집이에요. 두 채만 남았을 때 그 집을 팔면 한 채만 가진 것처럼 봐요.'}],
 ...['A','B','C'].flatMap(X=>{const D={A:[5e8,10e8,10,10,'y','y'],B:[3e8,5e8,5,0,'n','n'],C:[4e8,7e8,3,0,'y','y']}[X],sh=X==='C'?(a=>a.m_n==='3'):undefined;return[
@@ -470,7 +470,7 @@ f_fin:{t:'이자·배당이 연 2천만원 넘으면 넘는 부분을 다른 소
 f_pen:{t:'사적연금 연 1,500만원 이하는 3.3~5.5% 분리과세로 끝나요.',l:'소득세법 제64조의4'},
 ...Object.fromEntries(['cash','re','etc','debt'].flatMap(k=>[['i_w_'+k+'1',{t:'사망일부터 거슬러 1년 안에 이 종류에서 꺼내거나 판(빚은 새로 낸) 금액. 2억 원 이상이면 추정 대상이에요.',l:'상증법 제15조①'}],['i_w_'+k+'2',{t:'2년 안 합계(1년 안 것 포함). 1년 기준에 안 걸려도 5억 원 이상이면 추정 대상이에요.',l:'상증법 제15조①'}],['i_w_'+k+'u',{t:'못 밝힌 금액에서 min(그 금액 기준액 × 20%, 2억)을 뺀 만큼만 상속재산에 더해요.',l:'상증법 시행령 제11조④'}]])),
 m_n:{t:'가진 집을 모두 판다고 보고, 파는 순서마다 세금을 더해 비교해요. 마지막에 남는 1채는 1세대1주택 비과세를 따져요.',l:'소득세법 제89조·제104조'},
-m_year:{t:'모든 집을 이 해의 세율로 계산해요.',l:'소득세법 제104조, 법률 제22151호 부칙 제14조'},
+m_year:{t:'첫 집을 파는 해예요. 해마다 한 채씩 팔면 다음 집은 다음 해 세율로 계산해요. 같은 해에 모두 팔면 모든 집을 이 해의 세율로 계산해요.',l:'소득세법 제104조, 법률 제22151호 부칙 제14조'},
 m_sched:{t:'같은 해에 판 집들은 양도차익을 합친 금액에 기본세율을 매긴 세금과, 집마다 따로 매긴 세금(중과 포함)을 더한 것 중 큰 쪽을 내요. 기본공제 250만원도 1년에 한 번이에요.',l:'소득세법 제92조·제103조·제104조⑤'},
 m_tmp:{t:'옛 집을 산 지 1년 지나 새 집을 사고, 새 집 산 날부터 기한(둘 다 조정이고 26.8.4 이후 계약이면 2년, 아니면 3년) 안에 옛 집을 팔면 1주택처럼 세금을 안 매겨요 ⟦일시적 2주택⟧. 요건은 직접 확인하세요.',l:'소득세법 시행령 제155조①',r:1}};
 for(const X of['A','B','C']){Object.assign(INFO,{['m'+X+'_cost']:{t:'실제로 산 값(필요경비 포함해 넣어도 돼요).'},['m'+X+'_price']:{t:'팔 때 받을 예상 금액.'},['m'+X+'_hold']:{t:'산 날부터 팔 날까지. 2022.5.10 이후에는 마지막 1채도 처음 산 날부터 세요.',l:'소득세법 시행령 제154조⑤'},['m'+X+'_live']:{t:'주민등록과 실제 거주가 함께 있는 기간.'},['m'+X+'_adjb']:{t:'「살 때」 조정지역이었으면 마지막 1채로 팔 때 2년 거주가 있어야 비과세예요.',l:'소득세법 시행령 제154조①',r:1},['m'+X+'_adjs']:{t:'「팔 때」 조정지역이고 그때 2채 이상이면 중과돼요. 같은 집도 먼저 파느냐 나중에 파느냐에 따라 달라져요.',l:'소득세법 제104조⑦',r:1}})}
@@ -733,16 +733,16 @@ function perms(x){if(x.length<2)return[x];return x.flatMap((v,i)=>perms([...x.sl
 C.multi=a=>{
  const R={rows:[],risks:[],notes:[],checks:[]};const hs=a.m_n==='3'?['A','B','C']:['A','B'];
  const same=a.m_sched==='same';
- const one=(X,left)=>{const tmp=left===2&&a.m_tmp===X;const b={...a,s_price:a['m'+X+'_price'],s_cost:a['m'+X+'_cost'],s_exp:0,s_hold:a['m'+X+'_hold'],s_live:a['m'+X+'_live'],s_homes:left>=3?'3':String(left),s_temp:tmp?'y':'n',s_tdead:'2',s_tadj:'n',s_spec:'n',s_adj_buy:a['m'+X+'_adjb'],s_adj_now:a['m'+X+'_adjs'],s_hexc:'n',s_year:a.m_year,s_gift:'n'};return sellCore(b,{cost:b.s_cost,exp:0,hold:b.s_hold})};
- const res=perms(hs).map(o=>{const rs=o.map((X,i)=>one(X,hs.length-i)),parts=rs.map(r=>r.main);let tot=parts.reduce((s,x)=>s+x,0);
+ const one=(X,left,i)=>{const yi=same?0:i,tmp=left===2&&a.m_tmp===X;const b={...a,s_price:a['m'+X+'_price'],s_cost:a['m'+X+'_cost'],s_exp:0,s_hold:a['m'+X+'_hold']+yi,s_live:a['m'+X+'_live'],s_homes:left>=3?'3':String(left),s_temp:tmp?'y':'n',s_tdead:'2',s_tadj:'n',s_spec:'n',s_adj_buy:a['m'+X+'_adjb'],s_adj_now:a['m'+X+'_adjs'],s_hexc:'n',s_year:String(+a.m_year+yi),s_gift:'n'};return sellCore(b,{cost:b.s_cost,exp:0,hold:b.s_hold})};
+ const res=perms(hs).map(o=>{const rs=o.map((X,i)=>one(X,hs.length-i,i)),parts=rs.map(r=>r.main);let tot=parts.reduce((s,x)=>s+x,0);
   if(same){const tx=rs.filter(r=>r.main>0);if(tx.length>1){const sumRaw=tx.reduce((s,r)=>s+r.raw,0),whole=prog(Math.max(0,sumRaw-CG.basic),INC);let first=true;const each=tx.reduce((s,r)=>{const b=Math.max(0,r.raw-(first?CG.basic:0));first=false;return s+Math.max(prog(b,INC)+r.add*b,b*r.shortR)},0);tot=Math.max(whole,each)*full}}
   return{o,parts,tot}}).sort((x,y)=>x.tot-y.tot);
  R.orders=res;
- for(const r of res)R.rows.push([r.o.join(' → ')+'  ('+r.parts.map((v,i)=>r.o[i]+' '+fmt(v)).join(', ')+')',fmt(r.tot)]);
+ for(const r of res)R.rows.push([r.o.join(' → ')+'  ('+r.parts.map((v,i)=>r.o[i]+(same?' ':' '+(+a.m_year+i)+'년 ')+fmt(v)).join(', ')+')',fmt(r.tot)]);
  const best=res[0],worst=res[res.length-1];
  R.main=best.tot;R.mainLabel=best.o.join(' → ')+' 순서로 팔 때 세금이 가장 적어요(양도세+지방소득세)';
  if(worst.tot-best.tot>=1)R.notes.push('가장 불리한 순서('+worst.o.join(' → ')+')보다 '+fmt(worst.tot-best.tot)+' 적어요.');
- R.notes.push('집마다 「살 때」 조정대상지역이었는지(마지막 집을 세금 없이 팔려면 살아야 하는지)와 「팔 때」 조정대상지역인지(세금이 더 붙는지)를 따로 봤어요.',same?'같은 해에 모두 판다고 보고, 양도차익을 합친 세금과 집마다 따로 매긴 세금 중 큰 쪽으로 계산했어요(괄호 안 집별 금액은 따로 팔 때 기준).':'해마다 한 채씩 판다고 보고 계산했어요. 같은 해에 팔면 「파는 시기」를 바꿔 비교해 보세요.',a.m_tmp!=='n'?a.m_tmp+'집은 두 채만 남았을 때 팔면 일시적 2주택으로 계산했어요. 기한·요건을 꼭 확인하세요.':'상속·합가 같은 특례, 필요경비, 중과 제외 사유는 반영하지 않았어요. 이런 게 있으면 「집을 판다」에서 한 채씩 따져 보세요.');
+ R.notes.push('집마다 「살 때」 조정대상지역이었는지(마지막 집을 세금 없이 팔려면 살아야 하는지)와 「팔 때」 조정대상지역인지(세금이 더 붙는지)를 따로 봤어요.',same?'같은 해에 모두 판다고 보고, 양도차익을 합친 세금과 집마다 따로 매긴 세금 중 큰 쪽으로 계산했어요(괄호 안 집별 금액은 따로 팔 때 기준).':'해마다 한 채씩, '+(+a.m_year)+'년부터 '+(+a.m_year+hs.length-1)+'년까지 파는 것으로 보고, 집마다 파는 해의 세율로 계산했어요. 가진 기간도 그만큼 늘려 봤어요. 산 기간은 넣은 그대로예요. 같은 해에 팔면 「파는 시기」를 바꿔 비교해 보세요.',a.m_tmp!=='n'?a.m_tmp+'집은 두 채만 남았을 때 팔면 일시적 2주택으로 계산했어요. 기한·요건을 꼭 확인하세요.':'상속·합가 같은 특례, 필요경비, 중과 제외 사유는 반영하지 않았어요. 이런 게 있으면 「집을 판다」에서 한 채씩 따져 보세요.');
  R.checks.push('파는 순서와 시기(연도 분산, 일시적 2주택 특례 활용 가능성)','집별 취득일 기준 조정대상지역 여부와 양도일 기준 조정대상지역 여부');
  return R};
 /* 바꿔 볼 수 있는 것 */
@@ -900,7 +900,7 @@ function rOut(){
  $('bartx').textContent=nres?`${REAL?'':'견본 · '}결과 ${nres-nwait}개${nwait?` · 빈칸 있는 상황 ${nwait}개`:` · 확인할 것 ${S.chk.length}개`}`:'상황을 골라 주세요';
 }
 function rRules(){const cls={'확정':'s1','확정(공포)':'s1','국회 심사 중':'s2','강의 근거':'s3','미대조':'s4'};$('rules').innerHTML=RULES.map(([a,b,c,d])=>`<tr><td data-l="항목">${esc(a)}</td><td data-l="기준">${esc(b)}</td><td data-l="상태"><span class="st ${cls[c]}">${esc(c)}</span></td><td data-l="근거">${esc(d)}${(LINKS[a]||[]).length?'<div class="lk">법제처 원문: '+LINKS[a].map(([n,x])=>`<a href="${LAWU(n,x)}" target="_blank" rel="noopener">${esc(n+' '+x)}</a>`).join(' · ')+'</div>':''}${RBILL[a]?'<div class="lk">국회 의안 '+esc(BILLS[RBILL[a]].no)+' ('+esc(BILLS[RBILL[a]].name)+') · 제안 26.12.01 화(재정경제기획위원장 대안) · 본회의 의결 '+esc(BILLS[RBILL[a]].date)+' · 공포 '+esc(BILLS[RBILL[a]].pub)+'(법률 '+esc(BILLS[RBILL[a]].law)+') · '+esc(BILLS[RBILL[a]].note)+'</div>':''}</td></tr>`).join('')}
-function rTests(){$('tmeth').innerHTML=METH.filter(x=>/^종부세는|^2027~2029년/.test(x)).map(x=>`<li>${esc(x)}</li>`).join('')}
+function rTests(){$('tmeth').innerHTML=METH.map(x=>`<li>${esc(x)}</li>`).join('')}
 function rRef(){$('tmap').innerHTML=TMAP.map(([a,b,c,d])=>`<tr><td data-l="세목">${esc(a)}</td><td data-l="보는 때">${esc(b)}</td><td data-l="집/세대">${esc(c)}</td><td data-l="근거">${esc(d)}</td></tr>`).join('');$('thist').innerHTML=HIST.map(([a,b,c,d])=>`<tr><td data-l="효력일">${esc(a)}</td><td data-l="변화">${esc(b)}</td><td data-l="지역">${esc(c)}</td><td data-l="확인"><span class="st ${d==='확인'?'s1':'s4'}">${esc(d)}</span></td></tr>`).join('')}
 function all(){rMd();rQs();rOut()}
 function setVal(id,v){const q=GQ(id);S.a[id]=v;S.touched.add(id);filled(id);if(q.parent)filled(q.parent);const tg=$('t-'+id);if(tg){if(REAL){if(tg.textContent!=='내가 바꿈'){tg.className='tag';tg.textContent='내가 넣음'}}else tg.remove()}const nb=$('n-'+id);if(nb&&document.activeElement!==nb)nb.value=toBox(q,v);const vv=$('v-'+id);if(vv)vv.textContent=(nb?'= ':'')+dispVal(q);if(q.parent){const p=q.parent;S.a[p]=partSum(p,S.a);S.touched.add(p);const pv=$('v-'+p);if(pv)pv.textContent=dispVal(QM[p])}rOut()}

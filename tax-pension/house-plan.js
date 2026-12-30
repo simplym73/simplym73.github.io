@@ -24,7 +24,7 @@
 
   // 근거 줄. 축 사전 「2-1 계산값」에는 아직 없는 줄이라 여기 둔다(더하기는 제안으로 남김)
   const LAW = [
-    { k: 'base', name: '재산세 과세표준(공시가격 × ' + pct(H.pt.fmv) + ')', law: '지방세법 제110조① · 시행령 제109조①2호', vr: 'VR-0116', status: '확인됨', checked: '2026-12-24' },
+    { k: 'base', name: '재산세 과세표준(공시가격 × ' + pct(H.pt.fmv) + ', 집이 한 채면 ' + pct(H.pt.one[0][1]) + '~' + pct(H.pt.one[H.pt.one.length - 1][1]) + ')', law: '지방세법 제110조① · 시행령 제109조①2호', vr: 'VR-0116', status: '확인됨', checked: '2026-12-24' },
     { k: 'rate', name: '주택 재산세 세율', law: '지방세법 제111조①3호나목', vr: 'VR-0222', from: '2011-01-01', status: '확인됨', checked: '2026-12-24' },
     { k: 'city', name: '도시지역분 ' + pct(H.pt.city), law: '지방세법 제112조①2호', vr: 'VR-0223', from: '2011-01-01', status: '확인됨', checked: '2026-12-24' },
     { k: 'day', name: '6월 1일에 가진 사람이 냄', law: '지방세법 제107조 · 제114조', vr: '', status: '확인됨', checked: '2026-12-24' },

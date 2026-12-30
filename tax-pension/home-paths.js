@@ -34,7 +34,7 @@
     const lo = AI.minAge(a.pre, HP, Y), chosen = !mv && picks.hpOn !== undefined ? picks.hpOn : planHp, hpPick = (age) => ({ ...strip, hpOn: true, hpAge: age });
     if (chosen) { const q = run(planHp && picks.hpAge === undefined ? strip : { ...strip, hpOn: true, ...(picks.hpAge !== undefined ? { hpAge: picks.hpAge } : {}) }); if (q.p.housing) out.B = pack(q, { pick: null }); }
     else if (lo !== null) {
-      const ages = [...new Set([...(lo > 60 ? [lo] : []), 60, 65, 70, 75, 80, 85])].filter(x => x >= lo && x <= 90).slice(0, 4);   // parts.js와 같은 나이들
+      const ages = [...new Set([...(lo > 60 ? [lo] : []), 60, 65, 70, 75, 80, 85])].filter(x => x >= lo && x <= 90).slice(0, 4).filter((x, _, l) => !(o.at && l.includes(o.at)) || x === o.at);   // parts.js와 같은 나이들. 카드가 고른 나이(at)가 있으면 그것
       out.B = better(ages.map(x => { const q = run(hpPick(x)); return q.p.housing ? pack(q, { pick: { hpOn: true, hpAge: x } }) : null; }).filter(Boolean));
       if (!out.B) { const x = AI.homePay(a.pre, lo, HP, Y); if (!x.ok) { out.no = x.why; out.noText = x.text; } }
     }
