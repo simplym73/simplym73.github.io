@@ -56,15 +56,16 @@ function openIntro(first) {
 // ---------- 맨 위 줄 ----------
 function renderTop() {
   document.getElementById('brSub').textContent = isOwn && own.a.job === 'done' ? `앞으로 ${whoPre('내 ')}돈, 미리 보기` : '일을 그만둔 뒤 내 돈, 미리 보기';
-  const t = document.getElementById('srcTag'), n = picked.changed.length, e = isOwn ? ownB.est.filter(x => !(x.k === 'ps' && own.a.mixed && !own.a.ps)).length : 0;
-  t.innerHTML = `${isSample ? '가짜 숫자예요' : isOwn ? `${own.a.who === 'try' ? '다른 사람' : whoName() || '내'} 숫자 ${ownB.mine.length}칸${e ? ` · 어림 ${e}칸` : ''}` : '내 숫자예요'} <span aria-hidden="true">ⓘ</span>`; t.className = 'ez-tag' + (isSample || e ? '' : ' mine');
-  document.getElementById('meBtn').textContent = isOwn || !isSample ? '숫자 고치기' : isSample && !hasSrc ? '내 숫자 넣기' : '숫자 바꿔 보기';
+  const t = document.getElementById('srcTag'), n = picked.changed.length, go = isOwn || !isSample && !!toolRows, c = go ? AllUI.tally() : { n: 0, est: 0 }, e = c.est;
+  // 내 숫자가 있으면 맨 위 단추는 「내 숫자 N칸」 하나. 누르면 모든 숫자가 펴진 채로 바로 나옴(27.01.02)
+  t.innerHTML = go ? `✏️ ${isOwn && own.a.who === 'try' ? '다른 사람' : isOwn && whoName() || '내'} 숫자 ${c.n}칸${e ? ` <small>어림 ${e}</small>` : ''} <span aria-hidden="true">›</span>` : `${isSample ? '가짜 숫자예요' : '내 숫자예요'} <span aria-hidden="true">ⓘ</span>`; t.className = 'ez-tag' + (isSample ? '' : ' mine') + (go ? ' go' : '');
+  const me = document.getElementById('meBtn'); me.classList.toggle('hidden', go); me.textContent = isSample && !hasSrc ? '내 숫자 넣기' : '숫자 바꿔 보기';
   const fail = document.getElementById('failNote'); fail.classList.toggle('hidden', !readFailed); if (readFailed) { fail.innerHTML = '<b>내 숫자를 못 불러왔어요.</b> 적어 둔 숫자는 시트에 그대로 있어요. 지금 보이는 것은 가짜 숫자예요. 인터넷을 확인하고 「다시 읽기」를 눌러 주세요.<button class="chip" id="failRe">다시 읽기</button>'; on('failRe', () => location.reload()); }
 }
 function srcSheet() {
-  if (isOwn) return openMine();
-  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. ' + (sheetAll ? '「모든 숫자」에서 「시트에 저장」을 누른 것만 시트가 바뀌고, 「해 보기」로 바꿔 본 것은 시트가 그대로예요.' : '「모아 둔 돈」을 고치면 시트에 저장되고, 다른 것은 바꿔 봐도 시트는 그대로예요.')}</p>
-    ${more('숫자를 어디서 읽었나요', esc(srcText), true)}${more('법과 세율은 언제 것인가요', `${numSay()} 줄마다 공포일과 확인한 날이 설정에 있어요.`, true)}${isSample && !hasSrc ? '<button class="primary ow-c" id="ezOwn">내 숫자 넣기</button>' : ''}<button class="chip" id="ezToSet">설정에서 모두 보기</button>`, () => { on('ezToSet', () => { closeSheet(); switchTab('set'); }); on('ezOwn', () => { closeSheet(); openNotice(); }); });
+  if (isOwn || !isSample && toolRows) return AllUI.open();
+  sheet(isSample ? '지금은 가짜 숫자예요' : '내 시트에서 읽은 숫자예요', `<p>${isSample ? '지어낸 사람의 숫자라 실제와 달라요.' + (hasSrc ? '' : ' 「내 숫자 넣기」를 누르면 빈칸 몇 개만 채우면 내 숫자를 볼 수 있어요.') : '내 시트에서 읽어 이 폰에만 보여요. ' + (sheetAll ? '「내 숫자」에서 「시트에 저장」을 누른 것만 시트가 바뀌고, 「해 보기」로 바꿔 본 것은 시트가 그대로예요.' : '「모아 둔 돈」을 고치면 시트에 저장되고, 다른 것은 바꿔 봐도 시트는 그대로예요.')}</p>
+    ${more('숫자를 어디서 읽었나요', esc(srcText), true)}${more('법과 세율은 언제 것인가요', `${numSay()} 줄마다 공포일과 확인한 날은 설정의 「숫자와 법은 언제 것인가요」에 있어요.`, true)}${isSample && !hasSrc ? '<button class="primary ow-c" id="ezOwn">내 숫자 넣기</button>' : ''}<button class="chip" id="ezToSet">가짜 숫자 모두 보기</button>`, () => { on('ezToSet', () => { closeSheet(); AllUI.open(); }); on('ezOwn', () => { closeSheet(); openNotice(); }); });
 }
 
 // ---------- 가정: 아무도 모르는 앞날을 앱이 이렇게 본다고 정한 것 ----------
@@ -73,7 +74,9 @@ const p10 = (r) => Math.round(r * 1000) / 10 + '%', ageOf = (d) => d === null ? 
 // 그만둔 뒤 생활비를 어떻게 봤는지: 늘 말함(26.12.30). 0이면 적은 그대로
 const lessTxt = () => { const [a, b] = HelpUI.less(), q = quitNow(), w = q ? '나이가 들수록' : '일을 그만두면'; return !a && !b ? `${q ? '생활비를 계속 지금만큼 쓰고' : '그만둔 뒤에도 생활비를 지금만큼 쓰고'}, ` : a < 0 && b <= 0 ? `${w} 생활비를 ${-Math.min(a, b)}% 더 쓰고, ` : `${w} 생활비를 ${a === b ? a : `${Math.max(0, Math.min(a, b))}~${Math.max(a, b)}`}% 덜 쓰고, `; };
 const aftSay = () => { const [a, b] = HelpUI.less(); return !a && !b ? quitNow() ? '앞으로도 지금만큼 쓰는 것으로 봤어요' : '그만둔 뒤에도 지금만큼 쓰는 것으로 봤어요' : a < 0 && b <= 0 ? `그만둔 뒤에는 ${-Math.min(a, b)}% 더 쓰는 것으로 봤어요` : `그만둔 뒤에는 ${a === b ? a : `${Math.max(0, Math.min(a, b))}~${Math.max(a, b)}`}% 덜 쓰는 것으로 봤어요`; };
-const asmTxt = () => `${lessTxt()}물가가 한 해 ${p10(profile.assume.inflation || 0)} 오르고, 돈이 한 해 ${p10(profile.assume.returnRate)} 불어난다고 치고 셈했어요`;
+// 집을 살 계획이 셈에 들었으면 맨 앞에 적음(27.01.02)
+const buyTxt = () => { const h = profile.house || (profile.big || []).find(b => b.house), y = h && h.year; return y && y >= nowYear() ? `${y}년에 집을 사고, ` : ''; };
+const asmTxt = () => `${buyTxt()}${lessTxt()}물가가 한 해 ${p10(profile.assume.inflation || 0)} 오르고, 돈이 한 해 ${p10(profile.assume.returnRate)} 불어난다고 치고 셈했어요`;
 const asmPill = () => `<button class="ez-asm" onclick="assumeSheet()"><em>가정</em><span class="asm-t">${asmTxt()}</span><span aria-hidden="true">›</span></button>`;
 // 숫자마다 뜨는 「가정」 칸과 같은 말(projection.js의 assumptions)에서, 지금 이 사람에게 해당하는 것만
 function assumeKeys() {
@@ -159,7 +162,7 @@ function lifeCards() {
 // ---------- 해마다 ----------
 const occFrom = () => { const r = profile.occ && profile.occ.me && profile.occ.me.st !== 'now' && res.rows.find(x => x.occ > 0); return r ? r.year : null; };   // 공무원·군인연금이 나오기 시작하는 해
 const once = (r) => (r.big || 0) - (r.moreMon || 0) + (r.taxRetire || 0), regIn = (r) => r.inflow - r.lump - r.houseSale;
-const broke = (r) => res.summary.depletionYear !== null && r.year >= res.summary.depletionYear;   // 모아 둔 돈까지 다 떨어진 해부터
+const broke = (r) => res.summary.depletionYear !== null && r.year >= res.summary.depletionYear && (r.endTotal < 0 || r.year === res.summary.depletionYear);   // 모아 둔 돈까지 다 떨어진 해부터
 function yearChart(rows, mk = []) {
   const W = 296, T = 40, H = 132, bw = W / rows.length, mx = Math.max(...rows.map(r => Math.max(regIn(r), r.outflow - once(r)))) || 1, h = (v) => v / mx * (H - 12); let g = '';
   rows.forEach((r, i) => { const x = (i * bw + .75).toFixed(1), w = Math.max(1, bw - 1.5).toFixed(1), a = regIn(r), b = r.outflow - once(r), lo = Math.min(a, b), hi = Math.max(a, b);
@@ -181,16 +184,19 @@ function yearChart(rows, mk = []) {
   return `<svg role="img" aria-label="해마다 들어온 돈과 모아 둔 돈에서 꺼내 쓰는 돈" width="100%" viewBox="0 ${-T} ${W} ${H + T}" id="yChart">${g}${top}${lab}${names}</svg>${nice ? `<span class="small">점선은 한 해 ${eokMan(nice)}(한 달 ${man(nice / 12)})이에요.</span>` : ''}`;
 }
 // 올해는 남은 날만 셈한 해라, 처음에는 꽉 찬 한 해(내년)를 먼저 보임
+// 넣은 해가 지나면 그해의 며칠 치 줄이 맨 앞에 남음. 지난해 줄은 화면에 안 보임(27.01.02)
+const seenRows = () => { const l = res.rows.filter(r => r.year >= nowYear()); return l.length ? l : res.rows; };
 const wholeYear = (y) => { const r = res.rows.find(x => x.year === y); return r && r.part && res.rows.some(x => x.year === y + 1) ? y + 1 : y; };
 function renderYearly() {
-  const Y = F.year, rows = res.rows.filter(r => r.age <= 95), short = rows.filter(r => !r.part && r.age <= Math.min(95, Math.max(80, FirstLines.dep(res, F.hz) + 1))), a = picked.answers;
-  if (!selectedYear || !rows.some(r => r.year === selectedYear)) selectedYear = wholeYear(Y.gap ? Y.gap.year : Y.worst.year);
+  const Y = F.year, rows = seenRows().filter(r => r.age <= 95), short = rows.filter(r => !r.part && r.age <= Math.min(95, Math.max(80, FirstLines.dep(res, F.hz) + 1))), a = picked.answers;
+  if (!selectedYear || !rows.some(r => r.year === selectedYear)) selectedYear = (HelpUI.bigCause() || {}).year || wholeYear(Y.gap ? Y.gap.year : Y.worst.year);
   const sr = rows.find(r => r.year === selectedYear) || rows[0], retY = Number(profile.retire.final.date.slice(0, 4)), peakY = TaxPensionScenario.facts(baseProfile, E, nowYear()).peakStart;
   const broken = res.summary.depletionYear;
   const mk = [[peakY && peakY <= retY && peakY > nowYear() ? peakY : null, '월급이 줄어요'], [retY + 1 > nowYear() ? retY + 1 : null, '월급이 끊겨요'], [res.npAnnual && res.npStartYear > nowYear() ? res.npStartYear : null, '국민연금 시작'], [broken && broken > nowYear() ? broken : null, '돈이 떨어져요'], [occFrom() > nowYear() ? occFrom() : null, occFrom() ? Occ.PEN[profile.occ.me.kind] + ' 시작' : '']].filter(m => m[0]).sort((p, q) => p[0] - q[0]);
-  const h1 = Y.state === 'grow' ? res.rows.filter(r => !r.part).some((r, i, l) => i && r.endTotal < l[i - 1].endTotal) ? ['모아 둔 돈이 늘었다 줄었다 해도', '<em>안 떨어져요</em>'] : ['모아 둔 돈이', '<em>계속 늘어요</em>'] : Y.state === 'now' ? ['<em>지금부터</em> 모아 둔', '돈이 줄어요'] : [`<em>${Y.age}세</em>부터 모아 둔`, '돈이 줄어요'];
+  const dryA = res.summary.depletionAge, bc = HelpUI.bigCause(), dryT = dryA !== null && (Y.state === 'grow' || bc);   // 그림에는 돈이 떨어지는 해가 있는데 제목만 「안 떨어져요」이던 것(27.01.02)
+  const h1 = dryT ? [bc ? bc.house ? `${bc.age}세에 집을 사면` : `${bc.age}세에 큰돈을 쓰면` : '모아 둔 돈이', bc ? `${bc.same ? '그해에' : `${dryA}세에`} <em>돈이 모자라요</em>` : `<em>${dryA}세</em>에 떨어져요`] : Y.state === 'grow' ? res.rows.filter(r => !r.part).some((r, i, l) => i && r.endTotal < l[i - 1].endTotal) ? ['모아 둔 돈이 늘었다 줄었다 해도', '<em>안 떨어져요</em>'] : ['모아 둔 돈이', '<em>계속 늘어요</em>'] : Y.state === 'now' ? ['<em>지금부터</em> 모아 둔', '돈이 줄어요'] : [`<em>${Y.age}세</em>부터 모아 둔`, '돈이 줄어요'];
   document.getElementById('tab-1').innerHTML = `<div class="ez-col">
-    ${hero('모아 둔 돈은 언제부터 줄까요?', ...h1)}
+    ${hero(dryT ? '모아 둔 돈은 언제 모자랄까요?' : '모아 둔 돈은 언제부터 줄까요?', ...h1)}
     <div class="card"><div class="legend"><span><i style="background:#0E8A6B"></i>들어온 돈</span><span><i style="background:#F0A27A"></i>모은 돈에서 꺼내 쓰는 돈</span>${short.some(r => broke(r)) ? '<span><i style="background:#D92D20"></i>돈이 다 떨어져 모자란 돈</span>' : ''}<span><i style="background:#A5D8C8"></i>남아서 모으는 돈</span>${short.some(r => (r.big || 0) >= 1e7) ? '<span><i style="background:#C2410C;border-radius:5px"></i>큰돈 쓰는 해</span>' : ''}</div>
       ${yearChart(short, mk)}<div class="ez-ax"><span>${short[0].age}세</span><span>${short.at(-1).age}세</span></div>
       <span class="small">막대를 누르면 그해가 아래에 나와요.</span>
@@ -213,8 +219,8 @@ function renderYearly() {
 // 바뀐 카드가 화면 밖에 있으면 그 자리로 옮김(디10)
 function seeIt(id) { const e = document.getElementById(id); if (!e || !e.getBoundingClientRect) return; const b = e.getBoundingClientRect(); if (b.top > innerHeight * .55 || b.top < 0) window.scrollTo({ top: Math.max(0, window.scrollY + b.top - 72), behavior: 'smooth' }); }
 function yearBoxes(r) {
-  const d = r.inflow - r.outflow, w = r.part ? '(남은 날)' : '';
-  return `${r.part ? `<p class="small">올해는 남은 날만 셈했어요. 한 해 전체는 ${r.year + 1}년부터 보여요.</p>` : ''}<div class="ez-box"><div><span>들어와요${w}</span><b class="num">${man(r.inflow)}</b></div><div><span>나가요${w}</span><b class="num">${man(r.outflow)}</b></div><div><span>${d < 0 ? broke(r) ? '모자라요' : '꺼내 써요' : '남아요'}</span><b class="num" style="color:var(${d < 0 ? broke(r) ? '--red' : '--warnInk' : '--okInk'})">${man(Math.abs(d))}</b></div></div>${r.big ? `<p class="small">한 번 쓰는 큰돈 ${man(r.big)}이 들어 있어요.</p>` : ''}`;
+  const d = r.inflow - r.outflow, dryY = r.year === res.summary.depletionYear && r.end < 0 && -r.end < -d ? -r.end : 0, w = r.part ? '(남은 날)' : '';
+  return `${r.part ? `<p class="small">올해는 남은 날만 셈했어요. 한 해 전체는 ${r.year + 1}년부터 보여요.</p>` : ''}<div class="ez-box"><div><span>들어와요${w}</span><b class="num">${man(r.inflow)}</b></div><div><span>나가요${w}</span><b class="num">${man(r.outflow)}</b></div><div><span>${d < 0 ? broke(r) && !dryY ? '모자라요' : '꺼내 써요' : '남아요'}</span><b class="num" style="color:var(${d < 0 ? broke(r) ? '--red' : '--warnInk' : '--okInk'})">${man(Math.abs(d))}</b></div></div>${dryY ? `<p class="small">모은 돈을 다 꺼내 써도 그 가운데 <b>${man(Math.round(dryY / 1e5) * 1e5)}</b>이 모자라요.</p>` : ''}${r.big ? `<p class="small">한 번 쓰는 큰돈 ${man(r.big)}이 들어 있어요.</p>` : ''}`;
 }
 // 아래로 내리면: 들어오는 돈의 종류, 연말에 남는 돈
 function yearMoreCards(rows) {
@@ -309,12 +315,12 @@ function flowCard() {
 
 // ---------- 세금·건강보험 ----------
 let taxY = null, taxPicked = false, taxHouseOpen = false;
-const REASON = (t) => /부부가 함께 빠/.test(t || '') ? '배우자 소득이 기준을 넘어 자녀 건강보험에 함께 못 올라요' : profile.kidHealth && /소득이 연|재산/.test(t || '') ? `${/소득이 연/.test(t) ? '한 해 소득이 많아' : '집값이 높아'} ${whoHi()} 건강보험에 못 올라요` : /배우자가 없/.test(t || '') ? (isOwn && own.a.spouse === null && picked.answers.spouse === 'none' ? '배우자가 없는 것으로 보고 따로 내요. 있으면 「숫자 고치기」에서 넣어요' : '함께 오를 배우자가 없어서 따로 내요') : /소득/.test(t || '') ? '한 해 소득이 많아 배우자 건강보험에 함께 못 올라요' : /재산/.test(t || '') ? '집값이 높아 배우자 건강보험에 함께 못 올라요' : /직장/.test(t || '') ? isOwn && own.a.spouse && own.a.spouse !== 'work' ? '배우자도 직장 건강보험이 없어서 우리 집이 따로 내요' : '배우자 회사 건강보험에 못 올라서 우리 집이 따로 내요' : (t || '배우자 건강보험에 함께 못 올라요');
+const REASON = (t) => /부부가 함께 빠/.test(t || '') ? '배우자 소득이 기준을 넘어 자녀 건강보험에 함께 못 올라요' : profile.kidHealth && /소득이 연|재산/.test(t || '') ? `${/소득이 연/.test(t) ? '한 해 소득이 많아' : '집값이 높아'} ${whoHi()} 건강보험에 못 올라요` : /배우자가 없/.test(t || '') ? (isOwn && own.a.spouse === null && picked.answers.spouse === 'none' ? '배우자가 없는 것으로 보고 따로 내요. 있으면 「내 숫자」에서 넣어요' : '함께 오를 배우자가 없어서 따로 내요') : /소득/.test(t || '') ? '한 해 소득이 많아 배우자 건강보험에 함께 못 올라요' : /재산/.test(t || '') ? '집값이 높아 배우자 건강보험에 함께 못 올라요' : /직장/.test(t || '') ? isOwn && own.a.spouse && own.a.spouse !== 'work' ? '배우자도 직장 건강보험이 없어서 우리 집이 따로 내요' : '배우자 회사 건강보험에 못 올라서 우리 집이 따로 내요' : (t || '배우자 건강보험에 함께 못 올라요');
 const allOf = (y) => { const r = res.rows.find(x => x.year === y); return r ? r.health + r.taxFin + r.taxHouse + (r.taxRent || 0) + r.taxPrivate + r.taxPublic : 0; };
 function renderTax() {
   const T = F.tax, nowY = nowYear(), by = F.by, mo = unit === 'm', retY = Number(profile.retire.final.date.slice(0, 4));
-  const part = res.rows[0].part, ys = [[part ? '올해 남은 날' : '올해', Math.max(nowY, res.rows[0].year)], ...(part ? [['내년', nowY + 1]] : []), [`${retY + 1 - by}세`, retY + 1], ...(T.from ? [[`${T.from.age}세`, T.from.year]] : []), ['70세', by + 70], ['80세', by + 80]].filter(([, y], i, l) => res.rows.some(r => r.year === y) && l.findIndex(z => z[1] === y) === i && y >= nowY).sort((a, b) => a[1] - b[1]);
-  if (!res.rows.some(r => r.year === taxY)) taxY = T.from ? T.from.year : ys.find(y => y[1] > Math.max(retY, part ? nowY : 0))?.[1] || ys[0][1];
+  const part = res.rows[0].year >= nowY && res.rows[0].part, ys = [[part ? '올해 남은 날' : '올해', Math.max(nowY, res.rows[0].year)], ...(part ? [['내년', nowY + 1]] : []), [`${retY + 1 - by}세`, retY + 1], ...(T.from ? [[`${T.from.age}세`, T.from.year]] : []), ['70세', by + 70], ['80세', by + 80]].filter(([, y], i, l) => res.rows.some(r => r.year === y) && l.findIndex(z => z[1] === y) === i && y >= nowY).sort((a, b) => a[1] - b[1]);
+  if (!seenRows().some(r => r.year === taxY)) taxY = T.from ? T.from.year : ys.find(y => y[1] > Math.max(retY, part ? nowY : 0))?.[1] || ys[0][1];
   if (part && taxY === nowY && !taxPicked) taxY = wholeYear(nowY);
   if (!ys.some(y => y[1] === taxY)) { ys.push([`${taxY - by}세`, taxY]); ys.sort((a, b) => a[1] - b[1]); }
   const tr = res.rows.find(x => x.year === taxY), tm = (tr.months && tr.months.all) || 12, per = (v) => mo ? won1(v / tm) : won1(v), hs = tr.house, hy = res.rows.find(x => x.taxHouse > 0);

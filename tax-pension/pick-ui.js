@@ -117,7 +117,7 @@ const PickUI = (() => {
           + (a.home !== 'rent' ? hpSeg(a, f, D) : '')
           + (a.home !== 'rent' ? (a.spouse !== 'none' ? `<h3>집은 누구 이름인가요?</h3>` + seg('own', a, [['me', '내 이름'], ['half', '부부 반반']]) + '<p class="small">반반이면 배우자가 직장에 다니는 동안 건강보험료에 집의 절반만 들어가요.</p>' : '')
             + `<h3>세금을 매길 때 쓰는 집값은</h3>` + seg('baseRule', a, [['sheet', '처음 값'], ['60', `공시가격의 ${NUM.T.fmv}%`]]) + `<p class="small">모르면 그대로 두세요. 집 한 채는 ${NUM.T.oneTo}년까지 집값의 ${NUM.T.oneFmv}%로만 셈했어요. 그 뒤는 아직 안 정해졌어요. ${NUM.T.fmv}%를 고르면 재산세와 건강보험료가 같이 늘어요.</p>` : ''),
-        i: { title: '집과 건강보험료·주택연금', rule: `${AddIncome.LAW.home}\n국민건강보험법 시행령 제42조·별표 4(재산 점수, ${NUM.T.propDed}원을 빼고 셈) · 시행규칙 제45조·별표 8(전세보증금은 ${NUM.T.rent}%만 재산으로 봄)`, formula: `집을 가지면: 재산세 과세표준으로 셈해요. 집값을 바꾸면 이 값과 주택연금 월 금액도 같은 비율로 바꿔요(앱 가정).\n전세로 살면: 보증금 × ${NUM.T.rent}% − ${NUM.T.propDed}원으로 셈해요. 보증금은 그대로 두는 것으로 봤어요(앱 가정).\n여기서는 월세와 전세대출을 안 셈해요. 월세는 「숫자 고치기」에 넣으면 셈해요. 배우자 건강보험에 오를 수 있는지는 보증금과 상관없어요.`, source: '시트 「기본값」 집 구입·주택연금·전세보증금 줄 · 앱 기준표 HI_RENT_EVAL · HI_PROP_DED · 숫자 표 주택연금 줄' } }; },
+        i: { title: '집과 건강보험료·주택연금', rule: `${AddIncome.LAW.home}\n국민건강보험법 시행령 제42조·별표 4(재산 점수, ${NUM.T.propDed}원을 빼고 셈) · 시행규칙 제45조·별표 8(전세보증금은 ${NUM.T.rent}%만 재산으로 봄)`, formula: `집을 가지면: 재산세 과세표준으로 셈해요. 집값을 바꾸면 이 값과 주택연금 월 금액도 같은 비율로 바꿔요(앱 가정).\n전세로 살면: 보증금 × ${NUM.T.rent}% − ${NUM.T.propDed}원으로 셈해요. 보증금은 그대로 두는 것으로 봤어요(앱 가정).\n여기서는 월세와 전세대출을 안 셈해요. 월세는 「내 숫자」에 넣으면 셈해요. 배우자 건강보험에 오를 수 있는지는 보증금과 상관없어요.`, source: '시트 「기본값」 집 구입·주택연금·전세보증금 줄 · 앱 기준표 HI_RENT_EVAL · HI_PROP_DED · 숫자 표 주택연금 줄' } }; },
     work: (a, f) => { const R = S.N.quitYear(a, f);
       return { t: '은퇴 뒤에 일할 생각이 있나요?', short: a.work ? `월 ${mw(a.work)} · ${a.workYears}년` : '안 해요',
         b: opt('work', 0, '일 안 해요', a) + `<button class="pk-opt" aria-pressed="${a.work > 0}" data-set="work" data-val="${a.work || 2000000}"><span><b>조금 일해요</b><small>직장에 다니며 세금 뗀 월급을 받아요</small></span><i aria-hidden="true"></i></button>`
@@ -159,7 +159,7 @@ const PickUI = (() => {
   function draw(keepScroll) {
     const a = S.cur.answers, sc = root.querySelector('.pk-body'), top = sc ? sc.scrollTop : 0, list = visible(a);
     if (S.mode === 'hub') {
-      root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="close" aria-label="닫기">✕</button><b>${S.base.src === 'own' || S.sheet ? '숫자 고치기' : '내 상황'}</b><span></span></div>
+      root.innerHTML = `<div class="pk-head"><button class="pk-x" data-act="close" aria-label="닫기">✕</button><b>${S.base.src === 'own' || S.sheet ? '연습으로 바꿔 보기' : '내 상황'}</b><span></span></div>
         <div class="pk-body">${S.base.src === 'own' || S.sheet ? mineSeg(false) + `<p class="small">「만약에」를 눌러 보는 곳이에요. ${S.sheet ? '시트' : '넣은 숫자'}는 그대로 있어요.</p>` : ''}${lifeBar()}<div class="pk-grid">${list.map(q => { const s = QS[q](a, S.f, S.D), on = S.cur.changed.includes(q);
           return `<button class="pk-tile${on ? ' on' : ''}" data-go="${q}"><span aria-hidden="true">${ICON[q]}</span><small>${TILE[q]}${on ? ' · 바꿈' : S.est.includes(q === 'acct' ? 'ps' : q) ? ' · 어림' : ''}</small><b>${h(s.short)}</b></button>`; }).join('')}</div>
         <p class="small">바꾼 값은 이 폰에서만 보여요. 시트는 그대로예요. 나이는 가정(물가 해마다 ${a.infl / 10}%, 돈이 불어나는 비율 ${Math.round(S.cur.profile.assume.returnRate * 1000) / 10}%)을 넣어 셈했어요.</p>

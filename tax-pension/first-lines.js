@@ -67,7 +67,7 @@
     out.take = { irp: goodIrp };
 
     // 세금·건강보험: 일을 그만둔 뒤 건강보험료를 따로 내는 해
-    const pay = res.rows.filter(r => !r.wage && r.health > 0); let k = 0; while (pay[k + 1] && pay[k + 1].year === pay[k].year + 1) k++;
+    const pay = res.rows.filter(r => !r.wage && r.health > 0 && r.year >= Y); let k = 0; while (pay[k + 1] && pay[k + 1].year === pay[k].year + 1) k++;
     const noWage = full.filter(r => !r.wage && r.age <= 90), avg = noWage.length ? noWage.reduce((t, r) => t + r.tax, 0) / noWage.length : 0;
     const hs = (r) => r.summary.health, cut = (r) => hs(res) - hs(r) >= 1e5 && cost(r) <= cost(res) && noWorse(r);
     let fix = null;

@@ -54,17 +54,17 @@ const HowUI = (() => {
   const row = (x, now) => `<div class="ez-as" data-hw="${x.id}"><div><b>${x.t}</b></div><small>${x.now}. ${altSay(x, now)}${x.note ? `<br>${x.note}` : ''}</small>${x.go ? `<button class="hw-b" data-hwgo="${x.id}">${x.b} ›</button>` : ''}</div>`;
   function open(at) {
     const L = levers(), now = res.summary.depletionAge, top = L.filter(x => x.pin || x.d >= 1 || now === null && x.w >= 1e7).slice(0, 5), rest = L.filter(x => !top.includes(x)), G = groups(), n = G.reduce((s, g) => s + g.l.length, 0), est = isOwn ? ownB.est : [];
-    sheet('이 앱이 이렇게 셈했어요', `<p>앞날은 아무도 몰라서 앱이 정해 둔 것이 있어요. 그래서 결과는 실제와 달라요. 신고하거나 큰돈을 옮기기 전에는 세무사에게 확인해요.</p>
+    sheet('어떻게 셈했나요', `<p>앞날은 아무도 몰라서 앱이 정해 둔 것이 있어요. 그래서 결과는 실제와 달라요. 신고하거나 큰돈을 옮기기 전에는 세무사에게 확인해요.</p><button class="chip" id="hwAllNum">셈에 쓴 숫자를 한자리에서 보기</button>
       <h3>내 답을 많이 바꾸는 셈</h3><p class="small">지금 답은 <b class="num">${now === null ? `${Z()}세까지 남아요` : `${now}세까지 써요`}</b>${now === null ? `(그때 남는 돈 ${m2(L[0].left)}, 요즘 물건값)` : ''}. 하나만 바꾸면 이렇게 돼요.</p>
       ${top.map(x => row(x, now)).join('')}${rest.length ? more(`더 바꿔 본 셈<em>${rest.length}가지</em>`, rest.map(x => row(x, now)).join('')) : ''}
       ${est.length ? `<h3>안 넣어서 어림한 칸</h3><p>진짜 값을 넣으면 없어져요. 지금은 ${est.map(e => e.name).join(', ')}이에요.</p>` : ''}
       <h3>셈한 방법 모두 보기</h3><p class="small">화면에 잘 안 보이던 것까지 ${n}가지를 적었어요. 궁금한 것만 눌러요.</p>
       <div>${G.map(g => more(`${g.i} ${g.t}<em>${g.l.length}가지</em>`, `<ul>${g.l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`, at === g.k)).join('')}</div>
-      <button class="chip" id="ezFut">앞날을 내 생각대로 바꾸기</button><button class="chip" id="ezToSet">숫자마다 근거와 법 보기</button>`, (d) => {
+      ${why.length ? `<h3>숫자마다 쓴 식과 법</h3><p class="small">누르면 어떻게 셈했는지와 어느 법인지 나와요.</p><div class="chips" id="hwWhy">${whyChips()}</div>` : ''}<button class="chip" id="ezFut">앞날을 내 생각대로 바꾸기</button>`, (d) => {
       d.querySelectorAll('[data-hwgo]').forEach(b => b.onclick = () => L.find(x => x.id === b.dataset.hwgo).go());
-      on('ezFut', FutureUI.open); on('ezToSet', () => { closeSheet(); if (typeof closeFull === 'function') closeFull(); setKeep = ['stWhy']; renderSettings(); switchTab('set'); }); });
+      on('ezFut', FutureUI.open); on('hwAllNum', () => { closeSheet(); AllUI.open(); }); bindWhy(); });
     const d = document.getElementById('whyDlg'); d.scrollTop = 0; if (at) { const o = d.querySelector('details[open]'); if (o) o.scrollIntoView({ block: 'start' }); }
   }
-  const line = () => `<button class="hw-l" id="hwAll">어떻게 셈했는지 모두 보기 ›</button>`, bind = () => { on('hwAll', () => open()); on('hwPick', () => open('pick')); };
+  const line = () => `<button class="hw-l" id="hwAll">어떻게 셈했나요 ›</button>`, bind = () => { on('hwAll', () => open()); on('hwPick', () => open('pick')); };
   return { open, line, bind, count, groups, levers, ctx };
 })();

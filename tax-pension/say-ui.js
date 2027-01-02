@@ -24,8 +24,10 @@ const cellsOf = (a) => ['who', 'by', 'job', 'fam', ...(famOf(a) !== 'solo' ? ['s
 const knowOf = (k, a) => k === 'living' ? (a.left !== null ? 'no' : a.soft.includes('living') ? '' : 'yes')
   : k === 'sev' ? (a.ten !== null ? 'no' : a.sev === 0 ? 'zero' : a.sev !== null || a.sevNow !== null ? 'yes' : '') : a.worked !== null ? 'no' : a.np === 0 ? 'zero' : a.np !== null ? 'yes' : '';
 const roughOf = (k, a) => k === 'living' ? a.left !== null || a.soft.includes('living') : k === 'sev' ? a.sev === null : k === 'np' ? a.occ ? !a.gov : a.np === null : k === 'quit' ? a.quit === null : k === 'fam' ? a.spouse === null : k === 'pay' || k === 'assets' ? a.soft.includes(k) && a.job !== 'done' : k === 'pay2' ? !a.spousePay || !!a.p2g : k === 'sLeft' ? a.spouseUntil === null : k === 'spB' ? a.spBy === null : k === 'high' ? a.high === null : k === 'spNp' ? a.spNp === null : k === 'spS' ? a.spQ !== 'won' && a.spQ !== 'none' : k === 'big' ? a.big === null : k === 'etc' ? a.plus === null && !etcOf(a).length : false;
-const gOf = (a) => { const c = OwnProfile.clean({ ...a, by: a.by || 1975, assets: a.assets || 0 }), g = OwnProfile.guess(c, E, localDay());
-  if (c.np === null && !c.occ && g.easyNp && !g.np) { const p = OwnProfile.build(c, E, localDay(), HP).profile, x = p.np.short ? NpMore.plan(E, p, { who: 'me', nowYear: nowYear() }) : null; if (x && x.ok) g.fill = x; }   // 10년을 못 채우면 몇 년 더 내면 되는지
+// 이미 넣은 숫자를 그대로 보는 동안은 넣은 날로 셈함. 해가 바뀌면 오늘로 셈한 어림(국민연금, 퇴직금, 나이)이 첫 화면과 달라지던 것(27.01.02)
+const dayOf = (a) => own && Q && Q.mode === 'mine' && JSON.stringify(OwnProfile.clean(a)) === JSON.stringify(OwnProfile.clean(own.a)) ? own.at : localDay();
+const gOf = (a) => { const day = dayOf(a), c = OwnProfile.clean({ ...a, by: a.by || 1975, assets: a.assets || 0 }), g = OwnProfile.guess(c, E, day);
+  if (c.np === null && !c.occ && g.easyNp && !g.np) { const p = OwnProfile.build(c, E, day, HP).profile, x = p.np.short ? NpMore.plan(E, p, { who: 'me', nowYear: nowYear() }) : null; if (x && x.ok) g.fill = x; }   // 10년을 못 채우면 몇 년 더 내면 되는지
   return g; };
 // 그만둔 뒤 생활비: 지금 돈으로 얼마인지와 지금의 몇 %인지
 const aftWon = (a) => a.aftW || Math.round(livOf(a) * (a.aftP || 100) / 100), aftPc = (a) => Math.round(aftWon(a) / Math.max(1, livOf(a)) * 100), aftTx = (a) => aftPc(a) === 100 ? `지금처럼 ${man(aftWon(a))}` : `${man(aftWon(a))}(지금의 ${aftPc(a)}%)`;
@@ -59,7 +61,7 @@ const openMine = () => openSay('mine', null, false);
 function ownDepth() { if (ownView !== 'q' && ownView !== 'mine') return 1; const c = asked(Q.a), i = Q.open ? atCell(c, Q.open) : c.length; return Q.mode === 'first' ? (own ? 1 : 2) + Math.max(0, i - 1) : 1 + (Q.open && !Q.one ? 1 : 0); }
 function ownBack() {
   if (ownView !== 'q' && ownView !== 'mine') return closeFull();
-  if (Q.mode === 'mine') { if (!Q.open || Q.one) return closeFull(); return openSay('mine'); }
+  if (Q.mode === 'mine') { if (Q.ret) return AllUI.again(); if (!Q.open || Q.one) return closeFull(); return openSay('mine'); }
   const c = asked(Q.a), i = Q.open ? atCell(c, Q.open) : c.length;
   if (i <= 1) return own ? closeFull() : openNotice();
   Q.open = c[i - 1]; drawSay();
@@ -73,6 +75,9 @@ function blank(k, txt) {
   return `<span class="sy-w"><button class="sy-b${now ? ' now' : !has ? ' no' : r ? ' est' : ''}" data-say="${k}"${now ? ' aria-current="true"' : ''}>${has ? txt : PH[k] || '얼마'}</button>${pill}</span>`;
 }
 const highLine = (a) => a.job === 'self' ? NUM.T.incLow : NUM.T.payLow;
+// 「빠진 돈 넣기」로 저장한 돈도 문장에 보임(27.01.02: 저장했는데 「더 나가는 돈은 없어요」라고 나오던 것). 누르면 그 돈을 고침
+const keptMore = () => (Q && Q.mode === 'first' ? [] : AllUI.kept1().filter(z => z.x.name !== SV && z.x.name !== SV2));
+const keptSay = (z) => { const x = z.x, inn = ['in', 'in1'].includes(x.t), t = { save: '모은 돈에 더했어요', wage: '받는 것으로 봐요' }[x.t] || (inn ? '들어와요' : '나가요'); return `${esc(AllUI.label(x))} <span class="sy-w"><button class="sy-b" data-kf="${esc(String(z.sid))}">${AllUI.money(x)}</button></span>${tail(AllUI.money(x)) ? '이' : '가'} ${x.t === 'save' ? '' : esc(AllUI.when(x)) + ' '}${t}.`; };
 function sentence() {
   const a = Q.a, who = { me: '나', try: '다른 사람' }[a.who] || HelpUI.kin(a.who), g = gOf(a), fam = { solo: '없어요', one: '있고 일은 안 해요', two: '있고 직장에 다녀요' }[famOf(a)], Y = nowYear(), yrs = (y) => `${Math.max(0, y - Y)}년`, big = OwnProfile.bigSum(a, Y), etc = etcOf(a), etcName = etc.length > 2 ? `${etcNm(a, etc[0])}${etcAmt(a, etc[0])} 말고도 ${etc.length - 1}가지` : etc.map(k => etcNm(a, k) + etcAmt(a, k)).join(', '), sS = a.spouse === 'work' ? EstateUI.spSev(a) : 0;
   const L = [a.who === 'try' ? `${blank('who', who)}의 돈을 볼게요.` : `${blank('who', who)}의 돈을 볼게요.`,
@@ -80,8 +85,8 @@ function sentence() {
     famOf(a) === 'solo' ? '' : `배우자는 ${blank('spB', a.spBy ? `${a.spBy}년생` : '안 넣음')}${a.spBy && Q.done.includes('spB') ? `<small class="sy-age">(${Y - a.spBy}세)</small>` : ''}이에요.`,
     a.job === 'done' ? '' : a.job === 'self' ? `한 달에 ${blank('pay', man(a.pay))} 벌고` : `월급은 ${blank('pay', man(a.pay))} 받고`,
     a.spouse === 'work' ? `배우자는 ${blank('pay2', a.spousePay ? man(a.spousePay) : '안 넣음')} 받고` : '',
-    `한 달에 ${blank('living', man(livOf(a)))} 써요.`, a.job === 'done' ? '' : `일을 그만둔 뒤에는 한 달에 ${blank('aft', aftTx(a))} 쓸래요.`,
-    a.endPay && Q.done.includes('endPay') ? `생활비 말고 ${blank('endPay', `월 ${man(a.endPay)}, ${yrs(a.endUntil)} 더`)} 내요.` : `생활비 말고 다달이 더 나가는 돈은 ${blank('endPay', '없어요')}.`,
+    `한 달에 ${blank('living', man(livOf(a)))} 써요.`, a.job === 'done' ? '' : `일을 그만둔 뒤에는 한 달에 ${blank('aft', aftTx(a))} 쓸래요.`, ...keptMore().map(keptSay),
+    a.endPay && Q.done.includes('endPay') ? `생활비 말고 ${blank('endPay', `월 ${man(a.endPay)}, ${yrs(a.endUntil)} 더`)} 내요.` : `${keptMore().length ? '그것 말고 더 나가는 돈은' : '생활비 말고 다달이 더 나가는 돈은'} ${blank('endPay', '없어요')}.`,
     `모은 돈은 모두 ${blank('assets', total(a) ? eokMan(total(a)) : '0원')}${Q.done.includes('assets') ? '이에요' : '예요'}.`,
     `결혼, 이사처럼 한 번에 크게 쓸 돈은 ${blank('big', a.big === null ? '안 넣음' : big ? eokMan(big) : '없어요')}.`,
     a.job === 'done' ? '' : `일은 ${blank('quit', `${g.quit}세`)}까지 할래요.`,
@@ -91,7 +96,7 @@ function sentence() {
     famOf(a) !== 'solo' && !a.spOcc ? `배우자 국민연금은 ${blank('spNp', a.spNp === 0 ? '없어요' : (a.spNp ?? g.spNp) ? `월 ${man(a.spNp ?? g.spNp)}` : '안 넣음')}.` : '',
     a.spouse === 'work' ? `배우자는 ${blank('sLeft', yrs(a.spouseUntil ?? Math.max(nowYear(), (a.spBy || a.by) + NUM.n('AS_SP_UNTIL'))))} 더(${(a.spouseUntil ?? Math.max(nowYear(), (a.spBy || a.by) + NUM.n('AS_SP_UNTIL'))) - (a.spBy || a.by)}세까지) 벌어요.` : '',
     a.spouse === 'work' ? `배우자 ${a.spOcc ? '퇴직수당' : '퇴직금'}은 ${blank('spS', a.spQ === 'none' ? '없어요' : a.spQ && sS ? eokMan(sS) : '안 넣음')}.` : '',
-    `집, 땅, 다른 연금은 ${blank('etc', etc.length ? etcName : a.plus ? '없어요' : '안 넣음')}${etc.length && Q.done.includes('etc') ? `${tail(etcName.replace(/\([^)]*\)$/, '')) ? '이' : '가'} 있어요` : ''}.`, survSay(), ...keptNow().filter(x => x.name === XP).map(x => `다달이 월 ${man(x.amt)}도 ${x.to}년까지 나가요.`)];
+    `집, 땅, 다른 연금은 ${blank('etc', etc.length ? etcName : a.plus ? '없어요' : '안 넣음')}${etc.length && Q.done.includes('etc') ? `${tail(etcName.replace(/\([^)]*\)$/, '')) ? '이' : '가'} 있어요` : ''}.`, survSay(), ...(Q.mode === 'first' ? keptNow().filter(x => x.name === XP).map(x => `다달이 월 ${man(x.amt)}도 ${x.to}년까지 나가요.`) : [])];
   return `<div class="card sy-s">${L.filter(Boolean).map(x => `<p>${x}</p>`).join('')}</div>`;
 }
 
@@ -102,8 +107,8 @@ function sevAsk() {
 }
 
 // ---------- 결론의 폭 ----------
-const sayRun = (pk, tr) => (x) => { const c = TaxPensionScenario.apply(AllUI.kept(OwnProfile.build(x, E, localDay(), HP).profile), pk, E, nowYear()).profile; return P.run(E, tr && tr.length ? withTries(c).profile : c, { quiet: true }).summary.depletionAge ?? 101; };
-function rangeOf(aIn, pk = {}, tr = []) { const a = OwnProfile.clean(aIn); if (!a) return null; const g = OwnProfile.guess(a, E, localDay()); return Rough.range(a, { living: a.living, sev: a.sev ?? g.sev, np: a.np ?? g.np, gov: g.occ ? g.occ.monthly : 0 }, sayRun(pk, tr)); }
+const sayRun = (pk, tr, day) => (x) => { const c = TaxPensionScenario.apply(AllUI.kept(OwnProfile.build(x, E, day, HP).profile), pk, E, nowYear()).profile; return P.run(E, tr && tr.length ? withTries(c).profile : c, { quiet: true }).summary.depletionAge ?? 101; };
+function rangeOf(aIn, pk = {}, tr = []) { const a = OwnProfile.clean(aIn); if (!a) return null; const day = own && JSON.stringify(a) === JSON.stringify(OwnProfile.clean(own.a)) ? own.at : localDay(), g = OwnProfile.guess(a, E, day); return Rough.range(a, { living: a.living, sev: a.sev ?? g.sev, np: a.np ?? g.np, gov: g.occ ? g.occ.monthly : 0 }, sayRun(pk, tr, day)); }
 let rgT = 0, rgKey = '', rgVal = null;
 const rangeNow = (a) => { const m = Q && Q.mode === 'mine', k = JSON.stringify(m ? [a, picks, tries] : a); if (k !== rgKey) { rgKey = k; rgVal = m ? rangeOf(a, picks, tries) : rangeOf(a); } return rgVal; };
 // 첫 화면에 적는 폭(바꿔 본 값까지 넣어 셈함)
@@ -252,7 +257,7 @@ function drawSay(keep) {
   if (Q.yr && Q.yr.k !== Q.open) Q.yr = null;
   const cA = asked(a), nA = cA.length, nD = cA.filter(k => Q.done.includes(k)).length;
   const w = HelpUI.kin(a.who), s = Q.open ? ASK[Q.open](a, w) : null, ok = s && s.ok !== false, all = !nextCell();
-  const el = full(`<div class="pk-head"><button class="pk-x" id="owBack" aria-label="뒤로">${first ? '‹' : '✕'}</button><b>${first ? '내 숫자 넣기' : '숫자 고치기'}</b><span class="sy-n num">${first ? `${nD} / ${nA}` : ''}</span></div>${first ? `<div class="sy-go" role="img" aria-label="${nA}칸 가운데 ${nD}칸 넣음"><i style="width:${nD / nA * 100}%"></i></div>` : ''}
+  const el = full(`<div class="pk-head"><button class="pk-x" id="owBack" aria-label="뒤로">${first ? '‹' : '✕'}</button><b>${first ? '내 숫자 넣기' : '문장으로 고치기'}</b><span class="sy-n num">${first ? `${nD} / ${nA}` : ''}</span></div>${first ? `<div class="sy-go" role="img" aria-label="${nA}칸 가운데 ${nD}칸 넣음"><i style="width:${nD / nA * 100}%"></i></div>` : ''}
     <div class="pk-body sy">${first ? (FileUI.noteQ() || Q.cont && '<div class="note ok ow-soft"><span><b>넣던 데부터 이어서 해요.</b> 앞에 넣은 것은 그대로 있어요.</span><button class="chip" id="syNew">처음부터 다시</button></div>' || '') : mineSeg(true) + (ownPrev && !Q.open ? '<button class="chip" id="mnUndo">방금 고친 것 되돌리기</button>' : '')}${sentence()}${sevAsk()}${rangeCard()}${!first && !Q.open ? extraRows() : ''}</div>
     ${s ? `<div class="sy-p${s.tall ? ' tall' : ''}" role="region" aria-label="${s.t}"><h2 tabindex="-1">${s.t}</h2>${ADV.includes(Q.open) ? s.b.replace(/<div class="ow-g"(?=[^>]*>(?:(?!<\/div>)[\s\S])*ow-dir)/, '<p class="sy-tip">딱 맞는 금액이 없으면 <b>직접 적기</b>. 금액을 누르면 바로 다음으로 가요</p>$&') : s.b}${oddNote(Q.open === 'living' && a.left !== null ? 'left' : Q.open === 'spS' ? 'spSev' : Q.open, { assets: isNew('assets') ? 0 : total(a), pay: isNew('pay') ? 0 : a.pay, pay2: a.spousePay || 0, living: a.left !== null ? a.left : isNew('living') ? 0 : a.living, endPay: a.endPay || 0, np: a.np || 0, spNp: a.spNp || 0, sev: a.sevNow ?? a.sev ?? 0, spS: a.spSev || 0 }[Q.open] || 0)}${s.auto ? '' : `<button class="primary ow-c" id="syOk" ${ok ? '' : 'disabled'}>${first && Q.done.includes(Q.open) === false && cellsOf(a).filter(k => !Q.done.includes(k)).length > 1 ? s.go || (['big', 'etc'].includes(Q.open) ? '다음' : '넣기') : s.go || '넣기'}</button>`}${first && !Q.at && ['by', 'job', 'fam', 'living', 'assets'].every(k => Q.done.includes(k)) && nA - nD > 1 ? `<button class="ow-t" id="syQuick">나머지 ${nA - nD}칸은 비슷한 값으로 두고 먼저 보기</button>` : ''}</div>`
       : first ? '<div class="pk-foot"><button class="primary ow-c" id="syEnd">결과 보기</button></div>' : ''}`);
@@ -318,7 +323,7 @@ function drawSay(keep) {
     const un = ['big', 'etc'].includes(Q.open) && Object.keys(Q.eg).find(k => Q.eg[k] && !(Q.egOk || {})[k] && (Q.open === 'big' ? (a.big || []).some(b => b.k === k) : etcOn(a, k)) && k !== 'peak') || Q.open === 'etc' && Q.spAsk && a.spOcc && Q.at !== 'spGov' && 'spGov';   // 보기 금액을 안 바꾼 것이 있으면 한 번만 열어 보임
     if (un) { Q.egOk = { ...(Q.egOk || {}), [un]: true }; if (un === 'spGov') Q.spAsk = false; Q.at = un; again(); show(); const p = el.ownerDocument.querySelector('.sy-p h2'); if (p) p.insertAdjacentHTML('afterend', '<p class="note warn" style="margin:0"><b>아직 보기 금액이에요.</b> 내 금액으로 바꾸거나, 맞으면 「넣기」를 한 번 더 눌러요.</p>'); return; } cellDone(); }); on('syEnd', saySave); on('owBack', () => first || Q.open ? ownBack() : closeFull());
   on('owPar', () => { Q.yr = null; Q.done = []; Q.open = 'who'; drawSay(); }); on('owSee', () => { closeFull(); dropDraft(); switchTab('0'); });
-  if (!first) { on('owWhat', () => { closeFull(); openPick('hub'); }); on('owAsm', assumeSheet); on('owExp', exportSheet); on('owImp', () => pickFile()); on('owDel', wipeSheet); all$('[data-ex]', b => editEst(b.dataset.ex)); }
+  bindKept(el); if (!first) { on('owWhat', () => { closeFull(); openPick('hub'); }); on('owAsm', assumeSheet); on('owExp', exportSheet); on('owImp', () => pickFile()); on('owDel', wipeSheet); all$('[data-ex]', b => editEst(b.dataset.ex)); }
 }
 // 「이 중에 있는 것만」을 켜고 끔. 켜면 흔한 금액을 먼저 골라 둠
 function etcTurn(a, k, on) {
@@ -353,7 +358,7 @@ function cellDone() {
   if (!Q.done.includes(k)) Q.done.push(k); Q.know = {}; Q.last = k; Q.cont = false; Q.eg = {}; Q.egOk = null; Q.keep = false; Q.swap = ''; Q.ex = null;
   if (Q.mode === 'first') { Q.open = nextCell(); return drawSay(); }
   if (survOf()) survSync(a); const miss = nextCell(); if (miss) { Q.open = miss; return drawSay(); }   // 맞벌이로 바꾸면 배우자 월급과 기간을 이어서 물음
-  const one = Q.one, a0 = res.summary.depletionAge; own.a = OwnProfile.clean(a); own.at = localDay(); FutureUI.seen(); HelpUI.saved(a0, ownChanged()); if (one) { closeFull(); switchTab('0'); } else openSay('mine');
+  const one = Q.one, a0 = res.summary.depletionAge; own.a = OwnProfile.clean(a); own.at = localDay(); FutureUI.seen(); HelpUI.saved(a0, ownChanged()); if (Q.ret) AllUI.again(); else if (one) { closeFull(); switchTab('0'); } else openSay('mine');
 }
 function saySave() {
   if (survOf()) survSync(Q.a); const isNew = !own; own = { a: OwnProfile.clean(Q.a), at: localDay() }; dropDraft(); try { sessionStorage.removeItem('tp_sample'); } catch (e) {}
@@ -366,20 +371,21 @@ function saySave() {
 // 시트에 저장되는 것은 모아 둔 돈뿐이라, 다른 칸은 누르면 시트의 어느 줄인지와 연습하는 곳을 알려 줌
 // 시트에 적힌 비율(은퇴후, 75세부터)을 지금 돈으로 바꿔 보임. 누르면 그 줄만 고침
 function sheetAft(p, b) { const A = p.assume, m = p.livingAnnual / 12, f1 = A.dropAfterRetireFactor ?? 1, f2 = A.dropAfter75Factor ?? 1, x = (f) => Math.round(f * 100) === 100 ? `지금처럼 ${man(m)}` : `${man(m * f)}(지금의 ${Math.round(f * 100)}%)`; return `일을 그만둔 뒤에는 한 달에 ${b('aft', x(f1))} 쓸래요.${f2 === f1 ? '' : ` ${NUM.T.late}세부터는 ${man(m * f2)}(${Math.round(f2 * 100)}%)이에요.`}`; }
+const bindKept = (el) => el.querySelectorAll('[data-kf]').forEach(x => x.onclick = () => { closeFull(); AllUI.keptForm(x.dataset.kf); });
 function openSheetSay() {
   const p = base0, Y = nowYear(), by = Number(p.birth.slice(0, 4)), R = Number(p.retire.final.date.slice(0, 4)), wage = p.wageNet[Y] || 0, dual = !!p.spouseInsuredUntil && p.spouseInsuredUntil >= Y, ps = (p.accounts || []).reduce((s, a) => s + a.balance, 0);
   const big = (p.big || []).filter(b => b.year >= Y).reduce((s, b) => s + b.amount, 0), sev = ['mid', 'final'].reduce((s, k) => s + (p.retire[k] ? p.retire[k].amount : 0), 0), etc = [p.house && (p.house.year > Y ? '집 살 계획' : '내 집'), (p.retire.peakRates || []).length && '임금피크', p.legacy && p.legacy.name, p.housing && '주택연금'].filter(Boolean), etcName = etc.length > 2 ? `${etc[0]} 말고도 ${etc.length - 1}가지` : etc.join(', ');
   const b = (k, t) => `<span class="sy-w"><button class="sy-b" data-sh="${k}">${t}</button></span>`;
   const WHERE = { by: ['birth_self', '태어난 날', 'stage'], fam: ['spouse_insured_until', '배우자 건강보험', 'spouse'], pay: ['wage_net', '월급', null], living: ['living', '생활비', 'living'], aft: ['living', '그만둔 뒤 생활비', 'spend'], big: ['big', '큰돈', null], quit: ['retire_date', '그만두는 날', 'quit'], sev: ['retire_plan', '퇴직금', 'sev'], np: ['np_self', '국민연금', 'np'], etc: ['house_buy', '집, 임금피크, 개인연금', 'home'], spNp: ['np_spouse', '배우자 국민연금', null] };
   const L = [`나는 ${b('by', `${by}년생`)}이에요.`, `배우자는 ${b('fam', dual ? '있고 직장에 다녀요' : p.spouseNp || p.spouseBirth ? '있고 일은 안 해요' : '없어요')}.`,
-    wage ? `월급은 ${b('pay', man(wage / 12))} 받고` : `일은 ${b('pay', '그만뒀어요')}.`, `한 달에 ${b('living', man(p.livingAnnual / 12))} 써요.`, R >= Y ? sheetAft(p, b) : '', `모은 돈은 모두 ${b('money', eokMan(p.assets + ps))}이에요.`,
+    wage ? `월급은 ${b('pay', man(wage / 12))} 받고` : `일은 ${b('pay', '그만뒀어요')}.`, `한 달에 ${b('living', man(p.livingAnnual / 12))} 써요.`, ...AllUI.kept1().map(keptSay), R >= Y ? sheetAft(p, b) : '', `모은 돈은 모두 ${b('money', eokMan(p.assets + ps))}이에요.`,
     `결혼, 이사처럼 한 번에 크게 쓸 돈은 ${b('big', big ? eokMan(big) : '없어요')}.`, R >= Y ? `일은 ${b('quit', `${R - by}세`)}까지 할래요.` : '', sev ? `퇴직할 때 ${b('sev', eokMan(sev))} 받고` : '',
     `국민연금은 ${b('np', p.np.monthlyAtStart ? `월 ${man(p.np.monthlyAtStart)}` : '없어요')}${p.np.monthlyAtStart ? '이에요' : ''}.`, dual ? `배우자는 ${b('fam', `${p.spouseInsuredUntil - Y}년`)} 더 벌어요.` : '',
     `집, 땅, 다른 연금은 ${b('etc', etc.length ? etcName : '없어요')}${etc.length ? `${tail(etcName) ? '이' : '가'} 있어요` : ''}.`, p.spouseNp ? `배우자 국민연금은 ${b('spNp', `월 ${man(p.spouseNp.monthly)}`)}이에요.` : ''];
   ownView = 'sheet';
-  const el = full(`<div class="pk-head"><button class="pk-x" id="owBack" aria-label="닫기">✕</button><b>숫자 고치기</b><span></span></div>
+  const el = full(`<div class="pk-head"><button class="pk-x" id="owBack" aria-label="닫기">✕</button><b>문장으로 고치기</b><span></span></div>
     <div class="pk-body sy">${mineSeg(true)}<p class="note ok">시트 숫자예요. ${sheetAll ? '누르면 고치고 시트에 저장해요.' : sheetCan ? '모아 둔 돈만 여기서 시트에 저장돼요.' : '다른 숫자는 시트에서 고쳐요.'}</p><div class="card sy-s">${L.filter(Boolean).map(x => `<p>${x}</p>`).join('')}</div>${FileUI.btn()}</div>`); FileUI.bind();
-  const go = (f) => { closeFull(); f(); };
+  const go = (f) => { closeFull(); f(); }; bindKept(el);
   on('owBack', closeFull); on('owWhat', () => go(() => openPick('hub')));
   el.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { const k = x.dataset.sh; if (k === 'money') return go(() => MoneyUI.open()); if (sheetAll) { const l = AllNumbers.sheetItems(toolRows).items, f = { pay: 'wage_net|', living: 'living|월', aft: 'living|은퇴후', by: 'birth_self', fam: 'spouse_insured_until', quit: 'retire_date', sev: 'retire_plan|정년', np: 'np_self|월', spNp: 'np_spouse|월' }[k], it = f && l.find(i => i.id.indexOf(f) === 0), g = it ? it.g : { big: 'big', etc: 'home' }[k] || 'me'; closeFull(); AllUI.open({ groups: [g] }); if (it) AllUI.edit(it.id); return; } const [key, name, step] = WHERE[k], r = (toolRows || []).find(z => z.key === key);
     sheet(`${name}${tail(name) ? '은' : '는'} 시트에서 고쳐요`, `<p>시트 「기본값」 탭에서 「앱 키」 칸이 <b>${key}</b>인 줄이에요.${r ? '' : ' 지금은 그 줄이 비어 있어요.'} 고친 뒤 앱을 다시 열면 바뀌어요.</p>${step ? '<button class="chip" id="shTry">시트는 두고 연습으로만 바꿔 보기</button>' : ''}`, () => on('shTry', () => { closeSheet(); go(() => openPick('one', step)); })); });

@@ -16,7 +16,7 @@
   const moreLib = () => typeof module === 'object' && module.exports ? require('./np-more.js') : self.NpMore;   // 국민연금 더 내기, 한 사람이 먼저 떠난 뒤
   const taxLib = () => typeof module === 'object' && module.exports ? require('./tax-year.js') : self.TaxYear;   // 다른 소득까지 합친 한 해 세금
   const basicLib = () => typeof module === 'object' && module.exports ? require('./basic.js') : self.TaxPensionBasic;   // 기초연금
-  const allLib = () => typeof module === 'object' && module.exports ? require('./all-numbers.js') : self.AllNumbers;   // 「모든 숫자」에서 더한 돈
+  const allLib = () => typeof module === 'object' && module.exports ? require('./all-numbers.js') : self.AllNumbers;   // 「내 숫자」에서 더한 돈
   const estLib = () => typeof module === 'object' && module.exports ? require('./estate.js') : self.Estate;   // 집을 한 채씩, 땅·상가·주식을 하나씩
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const yearOf = (d) => Number(String(d).slice(0, 4));
@@ -73,8 +73,8 @@
       ending: p.ending ? `생활비 말고 다달이 나가는 돈으로 넣은 월 ${Math.round(p.ending.monthly / 1e4)}만원은 ${p.ending.until}년까지 같은 금액이 나가요` : '',
       horizon: `${A.horizonAge || 100}세까지 산다고 보고 셈해요`,
       basic: p.basic === false ? '' : basicSay(p),
-      flowIn: (p.flows || []).some(f => f.in) ? `「모든 숫자」에서 더한 받는 돈(${[...new Set(p.flows.filter(f => f.in).map(f => f.name))].join(', ')})에는 세금과 건강보험료가 없는 것으로 봤어요` : '',
-      flowOut: (p.flows || []).some(f => !f.in) ? `「모든 숫자」에서 더한 나갈 돈(${[...new Set(p.flows.filter(f => !f.in).map(f => f.name))].join(', ')})은 적은 해에 적은 금액이 나가요.${p.flows.some(f => !f.in && f.base) ? ' 물가만큼 올린다고 고른 것만 해마다 올려요.' : ''}${p.flows.some(f => f.k === 'care') ? ' 간병비로 돌려받는 세금은 안 넣었어요' : ''}` : '',
+      flowIn: (p.flows || []).some(f => f.in) ? `「내 숫자」에서 더한 받는 돈(${[...new Set(p.flows.filter(f => f.in).map(f => f.name))].join(', ')})에는 세금과 건강보험료가 없는 것으로 봤어요` : '',
+      flowOut: (p.flows || []).some(f => !f.in) ? `「내 숫자」에서 더한 나갈 돈(${[...new Set(p.flows.filter(f => !f.in).map(f => f.name))].join(', ')})은 적은 해에 적은 금액이 나가요.${p.flows.some(f => !f.in && f.base) ? ' 물가만큼 올린다고 고른 것만 해마다 올려요.' : ''}${p.flows.some(f => f.k === 'care') ? ' 간병비로 돌려받는 세금은 안 넣었어요' : ''}` : '',
     };
     return o;
   }
@@ -399,7 +399,7 @@
         why.spouseWage = { title: '배우자 월급', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: asm('spouseWage', 'infl'), formula: `월 ${won(p.spouseWage.monthly)} × 12개월 × (1 + 물가 ${pct(infl)})^${year - p.spouseWage.baseYear}년${pt} = ${won(row.spouseWage)}`, source: '내가 넣은 숫자' }; }
       const xc = row.extra ? (p.extraIncome || []).find(x => x.year === year && x.calc) : null;
       if (row.extra) why.extra = xc ? { title: '실업급여', rule: addLib().LAW.job, assume: asm('extra'), formula: addLib().joblessSay(xc.calc), source: '숫자 표 실업급여 줄 · 「내 상황」에서 고른 값' } : { title: '실업급여 등', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: asm('extra'), formula: `${year}년 ${won(row.extra)}`, source: SHEET + ' 그 밖의 소득 줄' };
-      if (fIn.length) { const w0 = why.extra, was = row.extra; row.extra += fSum(fIn); row.moreIn = fSum(fIn); why.extra = { title: was ? '실업급여와 그 밖에 받는 돈' : '그 밖에 받는 돈', rule: [w0 && w0.rule, '법으로 셈하지 않고 적은 금액을 그대로 써요.'].filter(Boolean).join('\n'), assume: [...new Set([...((w0 && w0.assume) || []), ...asm('flowIn', 'infl')])], formula: [w0 && w0.formula, fSay(fIn), `합계 ${won(row.extra)}`].filter(Boolean).join('\n'), source: [w0 && w0.source, '「모든 숫자」에서 더한 돈'].filter(Boolean).join(' · ') }; }
+      if (fIn.length) { const w0 = why.extra, was = row.extra; row.extra += fSum(fIn); row.moreIn = fSum(fIn); why.extra = { title: was ? '실업급여와 그 밖에 받는 돈' : '그 밖에 받는 돈', rule: [w0 && w0.rule, '법으로 셈하지 않고 적은 금액을 그대로 써요.'].filter(Boolean).join('\n'), assume: [...new Set([...((w0 && w0.assume) || []), ...asm('flowIn', 'infl')])], formula: [w0 && w0.formula, fSay(fIn), `합계 ${won(row.extra)}`].filter(Boolean).join('\n'), source: [w0 && w0.source, '「내 숫자」에서 더한 돈'].filter(Boolean).join(' · ') }; }
 
       // 세금: 국민연금 → 사적연금(1,500만원 판정, 분리·종합 비교)
       const npGross = (p.np.isNet ? 0 : npYear) + ocMe, shMe = ocMe ? ((p.np.isNet ? 0 : npYear) * (p.np.taxableShare ?? 1) + ocMe * p.occ.me.share) / npGross : p.np.taxableShare ?? 1;           // 정본 값이 세후면 국민연금 세금은 다시 안 셈(앱 가정)
@@ -536,13 +536,13 @@
       why.living = { title: '생활비', rule: '법이 정한 값이 아니에요. 넣은 생활비에 가정을 곱해서 셈해요.', assume: asm('living', gone && 'alone', 'infl'),
         formula: `${livingBase}년 물가 생활비 ${won(p.livingAnnual)} × (1 + 물가 ${pct(A.inflation || 0)})^${year - livingBase}년 × ${Math.round(f * 100) / 100}(${fTxt})${gone ? ` × ${gone.living}(혼자 남은 뒤)` : ''}${pt} = ${won(row.living)}`, source: SHEET + ' 생활비 줄' };
       // 언젠가 끝나는 돈(대출 갚는 돈·학원비): 적은 해까지만, 물가로 올리지도 퇴직 뒤에 줄이지도 않음
-      if (p.ending && year <= p.ending.until) { const e = cut(p.ending.monthly * 12); why.living.formula += `\n언젠가 끝나는 돈 월 ${won(p.ending.monthly)} × 12개월${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; why.living.assume = [...why.living.assume, ...asm('ending')]; row.living += e; }
-      if (es && es.loanPay > 0) { const e = cut(Math.round(es.loanPay)); why.living.formula += `\n세 준 집·땅의 대출로 내는 돈 ${won(es.loanPay)}${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; why.living.assume = [...why.living.assume, ...asm('estate')]; row.living += e; }
+      if (p.ending && year <= p.ending.until) { const e = cut(p.ending.monthly * 12); why.living.formula += `\n언젠가 끝나는 돈 월 ${won(p.ending.monthly)} × 12개월${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; why.living.assume = [...why.living.assume, ...asm('ending')]; row.living += e; row.endPay = e; }
+      if (es && es.loanPay > 0) { const e = cut(Math.round(es.loanPay)); why.living.formula += `\n세 준 집·땅의 대출로 내는 돈 ${won(es.loanPay)}${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; why.living.assume = [...why.living.assume, ...asm('estate')]; row.living += e; row.debtPay = (row.debtPay || 0) + e; }
       // 다달이 내는 월세: 생활비에 안 넣었으면 더하고, 내 집에 들어가면 그해부터 뺌. 물가만큼 오르고 퇴직해도 안 줄어듦
-      if (hl && hl.pay > 0) { const e = cut(Math.round(hl.pay)); why.living.formula += `\n집을 살 때 빌린 돈으로 내는 돈 ${won(hl.pay)}${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; row.living += e; }
-      if (p.rentPay) { const q = p.rentPay, in_ = q.until && year > q.until, sg = q.add ? (in_ ? 0 : 1) : in_ ? -1 : 0, e = sg * Math.min(cut(q.monthly * 12 * Math.pow(1 + (A.inflation || 0), year - livingBase)), sg < 0 ? row.living : Infinity); if (e) { why.living.formula += `\n${e > 0 ? '내는 월세를 더해요' : '내 집에 들어가서 월세를 빼요'}: 월 ${won(q.monthly)} × 12개월 × (1 + 물가 ${pct(A.inflation || 0)})^${year - livingBase}년${pt} = ${won(Math.abs(e))}\n합계 ${won(row.living + e)}`; row.living += e; } }
+      if (hl && hl.pay > 0) { const e = cut(Math.round(hl.pay)); why.living.formula += `\n집을 살 때 빌린 돈으로 내는 돈 ${won(hl.pay)}${pt} = ${won(e)}\n합계 ${won(row.living + e)}`; row.living += e; row.debtPay = (row.debtPay || 0) + e; }
+      if (p.rentPay) { const q = p.rentPay, in_ = q.until && year > q.until, sg = q.add ? (in_ ? 0 : 1) : in_ ? -1 : 0, e = sg * Math.min(cut(q.monthly * 12 * Math.pow(1 + (A.inflation || 0), year - livingBase)), sg < 0 ? row.living : Infinity); if (e) { why.living.formula += `\n${e > 0 ? '내는 월세를 더해요' : '내 집에 들어가서 월세를 빼요'}: 월 ${won(q.monthly)} × 12개월 × (1 + 물가 ${pct(A.inflation || 0)})^${year - livingBase}년${pt} = ${won(Math.abs(e))}\n합계 ${won(row.living + e)}`; row.living += e; row.rentPaid = e; } }
       if (row.big) why.big = { title: '큰돈', rule: '법으로 셈하지 않고 적어 둔 금액을 그대로 써요.', assume: asm('big'), formula: (p.big || []).filter(b => b.year === year).map(b => `${b.label || b.name || '큰돈'} ${won(b.amount)}`).join('\n') + `\n합계 ${won(row.big)}`, source: SHEET + ' 큰돈 줄' };
-      if (fOut.length) { const w0 = why.big; row.big += fSum(fOut); row.moreOut = fSum(fOut); row.moreMon = fSum(fOut.filter(x => x.f.mon)); why.big = { title: w0 ? '큰돈과 더한 돈' : '더한 돈', rule: '법으로 셈하지 않고 적은 금액을 그대로 써요.', assume: [...new Set([...(w0 ? w0.assume : []), ...asm('flowOut', 'infl')])], formula: [w0 && w0.formula.replace(/\n합계 .*$/, ''), fSay(fOut), `합계 ${won(row.big)}`].filter(Boolean).join('\n'), source: [w0 && w0.source, '「모든 숫자」에서 더한 돈'].filter(Boolean).join(' · ') }; }
+      if (fOut.length) { const w0 = why.big; row.big += fSum(fOut); row.moreOut = fSum(fOut); row.moreMon = fSum(fOut.filter(x => x.f.mon)); why.big = { title: w0 ? '큰돈과 더한 돈' : '더한 돈', rule: '법으로 셈하지 않고 적은 금액을 그대로 써요.', assume: [...new Set([...(w0 ? w0.assume : []), ...asm('flowOut', 'infl')])], formula: [w0 && w0.formula.replace(/\n합계 .*$/, ''), fSay(fOut), `합계 ${won(row.big)}`].filter(Boolean).join('\n'), source: [w0 && w0.source, '「내 숫자」에서 더한 돈'].filter(Boolean).join(' · ') }; }
 
       // 기초연금: 그해 소득과 연초 재산으로 해마다 다시 봄. 세금과 건강보험료에는 안 들어감
       const spAge0 = BP && two && p.spouseBirth ? year - yearOf(p.spouseBirth) : null, ageB = solo && spAge0 !== null ? spAge0 : age, spAge = gone ? null : spAge0;   // 배우자 태어난 해를 알 때만. 모르면 나와 같은 나이
@@ -593,7 +593,7 @@
       row.end = assets;
       row.accountBal = accounts.reduce((t, a) => t + Math.max(0, a.balance), 0);   // 연금계좌에 남은 돈
       row.endTotal = assets + row.accountBal;
-      const nm = { wage: '근로소득', spouseWage: '배우자 월급', lump: '퇴직금', privatePension: '연금계좌', legacy: (p.legacy && p.legacy.name) || '옛 개인연금', np: p.npName || '국민연금', spouseNp: '배우자 국민연금', occ: p.occ && p.occ.me ? OC.PEN[p.occ.me.kind] : '', occSp: p.occ && p.occ.sp ? '배우자 ' + OC.PEN[p.occ.sp.kind] : '', survivor: '유족연금', housing: '주택연금', basic: '기초연금', rent: '월세', extra: '실업급여', refund: '세액공제', houseSale: '집 판 돈', taxHouse: '집 세금',
+      const nm = { wage: '근로소득', spouseWage: '배우자 월급', lump: '퇴직금', privatePension: '연금계좌', legacy: (p.legacy && p.legacy.name) || '옛 개인연금', np: p.npName || '국민연금', spouseNp: '배우자 국민연금', occ: p.occ && p.occ.me ? OC.PEN[p.occ.me.kind] : '', occSp: p.occ && p.occ.sp ? '배우자 ' + OC.PEN[p.occ.sp.kind] : '', survivor: '유족연금', housing: '주택연금', basic: '기초연금', rent: '월세', extra: '실업급여', refund: '세액공제', houseSale: why.houseSale && why.houseSale.title === '보증금 주고받기' ? '돌려받은 보증금' : '집 판 돈', taxHouse: '집 세금',
         taxRetire: '퇴직소득세', taxRent: '월세 세금', taxPrivate: '사적연금 세금', taxPublic: p.occ ? '연금 세금' : '국민연금 세금', taxFin: '이자·배당 세금', health: '건강보험료', living: '생활비', big: '큰돈', contrib: '연금저축' };
       // 더한 줄의 가정은 그 줄들의 가정을 모은 것
       const from = (ks) => quiet ? [] : [...new Set(ks.filter(k => row[k] && why[k]).flatMap(k => why[k].assume || []))], INS = ['wage','spouseWage','lump','privatePension','legacy','np','spouseNp','occ','occSp','survivor','housing','basic','rent','extra','refund','houseSale'], OUTS = ['taxRetire','taxRent','taxPrivate','taxPublic','taxFin','taxHouse','health','living','big','contrib'];

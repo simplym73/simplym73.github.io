@@ -23,7 +23,7 @@ const li4 = (e, a, b) => `<div class="ow-li"><span aria-hidden="true">${e}</span
 function openNotice() {
   ownView = 'notice';
   full(`<div class="pk-head"><button class="pk-x" id="owX" aria-label="닫기">✕</button><b></b><span></span></div><div class="pk-body ow-n"><h2>넣은 숫자는<br><em>이 폰에만</em> 있어요</h2>
-    ${li4('🔒', '밖으로 안 보내요', '앱을 만든 사람도 못 봐요.')}${li4('📱', '이 폰을 같이 쓰면 보여요', '폰을 열 수 있는 사람은 앱도 열 수 있어요.')}${li4('📦', '폰을 바꾸면 사라져요', '인터넷 기록을 지워도 사라져요. 「숫자 고치기」에서 파일로 옮길 수 있어요.')}${li4('🗑️', '언제든 모두 지워요', '「숫자 고치기」에서 「모두 지우기」를 누르면 돼요.')}
+    ${li4('🔒', '밖으로 안 보내요', '앱을 만든 사람도 못 봐요.')}${li4('📱', '이 폰을 같이 쓰면 보여요', '폰을 열 수 있는 사람은 앱도 열 수 있어요.')}${li4('📦', '폰을 바꾸면 사라져요', '인터넷 기록을 지워도 사라져요. 설정의 「새 폰으로 옮기기」로 옮길 수 있어요.')}${li4('🗑️', '언제든 모두 지워요', '설정에서 「모두 지우기」를 누르면 돼요.')}
     <p class="note ok"><b>안 물어봐요:</b> 이름, 전화번호, 주민등록번호, 계좌번호</p></div>
     <div class="pk-foot"><button class="primary ow-c" id="owOk">알겠어요, 넣을게요</button><button class="ow-t" id="owFill">뱅크샐러드나 홈택스에서 받은 파일로 채우기</button><button class="ow-t" id="owImp">다른 폰에서 저장한 파일이 있어요</button></div>`);
   on('owX', closeFull); on('owOk', () => openQ()); on('owImp', () => pickFile()); on('owFill', FileUI.pick);
@@ -70,8 +70,8 @@ const fixNum = (k, from) => k in SAY_OF ? openSay('mine', SAY_OF[k], from !== 'm
 const spNpGone = () => isOwn && !!own.a.spouse && own.a.spouse !== 'none' && own.a.spNp === null && !ownB.guess.spNp && !ownB.est.some(e => e.k === 'spNp') && !(ownB.profile.occ && ownB.profile.occ.sp);
 const spNpRow = () => `<button class="ow-e" data-est="spNp"><span aria-hidden="true">👫</span><span><b>배우자 국민연금 <em class="ow-b est">빼고 셈함</em></b><small>받고 있거나 받을 돈이 있으면 넣어 주세요. 돈을 더 오래 쓸 수 있어요</small></span><i aria-hidden="true"></i></button>`;
 function estCard() {
-  if (!isOwn) return ''; const l = ests(), N = 4, gone = spNpGone();
-  return l.length || gone ? `<div class="card"><h3>앱이 비슷한 값으로 넣은 칸</h3><p class="small" style="margin-top:-8px">안 넣었거나 햇수처럼 쉬운 답으로 어림한 칸이에요. 진짜 값을 넣으면 더 맞아요</p>${gone ? spNpRow() : ''}${l.slice(0, N).map(e => `<button class="ow-e" data-est="${e.k}"><span aria-hidden="true">${e.icon}</span><span><b>${e.name} <em class="ow-b est">어림</em> <span class="num">${esc(e.k === 'ps' && own.a.mixed ? '모은 돈 안에 있어요' : e.val)}</span></b><small>${esc(e.text)}</small></span><i aria-hidden="true"></i></button>`).join('')}${l.length > N ? `<button class="chip" id="estAll">비슷한 값으로 넣은 칸 ${l.length}개 모두 보기</button>` : ''}${askList().length > 1 ? `<button class="chip" id="estAsk">누구에게 물어볼지 보기</button>` : ''}${FileUI.btn()}</div>` : '';
+  if (!isOwn) return ''; const l = ests().filter(e => !(e.k === 'ps' && own.a.mixed && !own.a.ps)), N = 4, gone = spNpGone();
+  return l.length || gone ? `<div class="card"><h3>앱이 비슷한 값으로 넣은 칸</h3><p class="small" style="margin-top:-8px">안 넣었거나 햇수처럼 쉬운 답으로 어림한 칸이에요. 진짜 값을 넣으면 더 맞아요</p>${gone ? spNpRow() : ''}${l.slice(0, N).map(e => `<button class="ow-e" data-est="${e.k}"><span aria-hidden="true">${e.icon}</span><span><b>${e.name} <em class="ow-b est">어림</em> <span class="num">${esc(e.k === 'ps' && own.a.mixed ? '모은 돈 안에 있어요' : e.val)}</span></b><small>${esc(e.text)}</small></span><i aria-hidden="true"></i></button>`).join('')}${l.length > N ? `<button class="chip" id="estAll">어림한 칸 ${AllUI.tally().est}개 모두 보기</button>` : ''}${askList().length > 1 ? `<button class="chip" id="estAsk">누구에게 물어볼지 보기</button>` : ''}${FileUI.btn()}</div>` : '';
 }
 // 어림한 칸 하나를 눌러서 진짜 값으로
 function editEst(k) {
@@ -82,9 +82,9 @@ function editEst(k) {
   const draw = () => {
     const b = { sev: () => bigStep('v', v ? eokMan(v) : '없어요', v, 0, Num.BAL) + '<p class="small">세금 떼기 전 금액이에요. 회사 인사 담당자에게 예상 퇴직금을 물어봐요.</p>',
       quit: () => bigStep('vq', `${v}세 (${a.by + v}년)`, v, Math.max(40, g.age), 80), np: () => bigStep('v', v ? '월 ' + man(v) : '없어요', v, 0, Num.MON) + '<p class="small">국민연금공단 누리집이나 앱의 「예상연금」에서 지금 돈 기준(현재가치) 금액을 골라요.</p>',
-      spouse: () => [['none', '없어요', ''], ['work', '있어요 · 직장에 다녀요', '퇴직한 뒤 배우자 건강보험에 함께 오를 수 있어요'], ['dep', '있어요 · 내 건강보험에 올라 있어요', ''], ['regional', '있어요 · 건강보험료를 따로 내요', '']].map(([x, l, s]) => optO('v', x, v === x, l, s)).join('') + (v === 'work' ? `<h3>배우자 월급은요?</h3><p class="small">세금과 보험료를 떼고 통장에 들어오는 돈이에요.</p>${bigStep('pay2', pay2 ? '월 ' + man(pay2) : '안 넣었어요', pay2, 0, Num.MON)}<h3>배우자는 언제까지 다니나요?</h3>${bigStep('until', `${until}년까지`, until, Y, Y + 40)}<p class="small">배우자의 국민연금은 「숫자 고치기」의 「배우자 국민연금」 칸에 넣어요.</p>` : ''),
+      spouse: () => [['none', '없어요', ''], ['work', '있어요 · 직장에 다녀요', '퇴직한 뒤 배우자 건강보험에 함께 오를 수 있어요'], ['dep', '있어요 · 내 건강보험에 올라 있어요', ''], ['regional', '있어요 · 건강보험료를 따로 내요', '']].map(([x, l, s]) => optO('v', x, v === x, l, s)).join('') + (v === 'work' ? `<h3>배우자 월급은요?</h3><p class="small">세금과 보험료를 떼고 통장에 들어오는 돈이에요.</p>${bigStep('pay2', pay2 ? '월 ' + man(pay2) : '안 넣었어요', pay2, 0, Num.MON)}<h3>배우자는 언제까지 다니나요?</h3>${bigStep('until', `${until}년까지`, until, Y, Y + 40)}<p class="small">배우자의 국민연금은 「내 숫자」의 「배우자 국민연금」 칸에 넣어요.</p>` : ''),
       home: () => segO('v', v > 0, [[false, '없어요'], [true, '있어요']]) + (v > 0 ? bigStep('v', eokMan(v), v, 5e7, Num.BAL) + '<p class="small">지금 팔면 받을 값이에요.</p>' : ''),
-      ps: () => `<p>나이 들어 연금으로 받으려고 따로 모으는 통장이에요. 은행에서는 연금저축이나 IRP라고 해요.</p>${bigStep('v', v ? eokMan(v) : '없어요', v, 0, psMax)}<p class="small">${a.mixed && !a.ps ? `모은 돈 ${eokMan(a.assets)} 가운데 연금통장에 든 돈만 골라요. 모은 돈을 더한 금액은 그대로예요.` : '모은 돈과 따로 셈해요.'}</p><p class="small">연금보험은 「숫자 고치기」의 「집, 땅, 다른 연금」 칸에, 공무원·교사·군인연금은 국민연금 칸에 넣어요.</p>` }[k]();
+      ps: () => `<p>나이 들어 연금으로 받으려고 따로 모으는 통장이에요. 은행에서는 연금저축이나 IRP라고 해요.</p>${bigStep('v', v ? eokMan(v) : '없어요', v, 0, psMax)}<p class="small">${a.mixed && !a.ps ? `모은 돈 ${eokMan(a.assets)} 가운데 연금통장에 든 돈만 골라요. 모은 돈을 더한 금액은 그대로예요.` : '모은 돈과 따로 셈해요.'}</p><p class="small">연금보험은 「내 숫자」의 「집, 땅, 다른 연금」 칸에, 공무원·교사·군인연금은 국민연금 칸에 넣어요.</p>` }[k]();
     const e = ownB.est.find(x => x.k === k);
     sheet(T, `${e ? `<p class="note warn"><b>${k === 'home' ? '지금은 집이 없는 것으로 셈했어요.' : k === 'spouse' ? '지금은 배우자가 없는 것으로 셈했어요.' : k === 'ps' && a.mixed ? '지금은 모은 돈에 넣어 셈했어요.' : `지금은 어림값 ${esc(e.val)}이에요.`}</b><br>${esc(e.how)}.</p>` : ''}<div class="ow-ed">${b}</div><button class="primary ow-c" id="owSet">이 값으로 넣기</button>${a[k] !== null && k !== 'ps' ? '<button class="chip" id="owGuess">몰라요, 비슷한 값으로 넣어 주세요</button>' : ''}`, (d) => {
       d.querySelectorAll('[data-owset]').forEach(x => x.onclick = () => { const n = JSON.parse(x.dataset.v); v = k === 'home' ? (n ? (v > 0 ? v : 5e8) : 0) : n; draw(); });
@@ -93,16 +93,21 @@ function editEst(k) {
       on('owSet', () => { own.a = { ...a, [k]: v, ...(k === 'ps' ? { soft: a.soft.filter(x => x !== 'ps'), mixed: null, ...(a.mixed && !a.ps ? { assets: a.assets - v } : {}) } : {}), ...(k === 'spouse' ? { spouseUntil: v === 'work' ? until : null, spousePay: v === 'work' && pay2 ? pay2 : null, p2g: a.p2g && pay2 === a.spousePay ? true : null } : {}) }; closeSheet(); after(); }); on('owGuess', () => { own.a = { ...a, [k]: null, ...(k === 'spouse' ? { spousePay: null, spouseUntil: null } : {}) }; closeSheet(); after(); });
     });
   };
-  const after = () => { const a0 = res.summary.depletionAge; FutureUI.seen(); HelpUI.saved(a0, ownChanged()); if (k === 'home' && currentTab === '4') renderHouse(); if (!document.getElementById('own').classList.contains('hidden')) openMine(); };
+  const after = () => { const a0 = res.summary.depletionAge; FutureUI.seen(); HelpUI.saved(a0, ownChanged()); if (k === 'home' && currentTab === '4') renderHouse(); if (!document.getElementById('own').classList.contains('hidden')) ownView === 'all' ? AllUI.again() : openMine(); };
   draw();
 }
 
 // ---------- 숫자 고치기: 지금 숫자(보기, 고치기, 옮기기, 지우기)와 「이렇게 해 보면」 ----------
 const mineSeg = (now) => `<div class="pk-seg" role="group" aria-label="무엇을 고칠까요"><button aria-pressed="${now}" ${now ? '' : 'data-act="mine"'}>내 숫자(저장돼요)</button><button aria-pressed="${!now}" ${now ? 'id="owWhat"' : ''}>연습(저장 안 돼요)</button></div>`;
 function exportSheet() {
-  sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 메일에 올리지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 크게 나갈 돈, 집과 땅, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>새 폰에서 이 앱을 열고 「파일에서 가져오기」를 눌러요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
+  sheet('이 파일에는 내 재산이 들어 있어요', `<p class="note bad"><b>남에게 보내면 그 사람도 다 봐요.</b><br>단톡방이나 다른 사람 메일로 보내지 마세요.</p><h3>파일에 든 것</h3><p>태어난 해, 월급, 모아 둔 돈, 생활비, 크게 나갈 돈, 집과 땅, 연금, 바꿔 본 계획</p><h3>옮기는 법</h3><ol><li>아래 단추로 파일을 저장해요.</li><li>나에게 쓰는 메일이나 케이블로 새 폰에 옮겨요.</li><li>새 폰에서 이 앱을 열고 설정의 「새 폰으로 옮기기」에서 그 파일을 골라요.</li><li>다 옮겼으면 파일을 지워요.</li></ol><button class="primary ow-c" id="owSave">내 폰에 저장하기</button>`, () => on('owSave', () => {
     const u = URL.createObjectURL(new Blob([OwnProfile.toFile(own, picks, tries, localDay(), AllUI.get(), AllUI.keepGet())], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `세금연금_내정보_${localDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     sheet('파일을 저장했어요', '<p>폰의 「다운로드」 폴더에서 찾아봐요. 안 보이면 크롬 같은 인터넷 앱에서 이 앱을 열고 다시 눌러 주세요.</p>'); }));
+}
+// 새 폰으로 옮기기(27.01.02): 두 폰에서 할 일을 차례로. 파일을 보내는 길까지 적음
+function moveSheet() {
+  if (!isSample && !isOwn) return sheet('새 폰으로 옮기기', '<p>숫자가 내 시트에 있어서 옮길 것이 없어요. 새 폰에서는 시트 연결만 새로 하면 같은 숫자가 나와요.</p><p class="small">이 폰에서 바꿔 본 것은 안 따라가요.</p>');
+  sheet('새 폰으로 옮기기', `<ol class="hu-3">${own ? '<li><b>1. 지금 이 폰에서</b>내 숫자를 파일 하나로 저장해요.<button class="chip" id="mvOut">파일로 저장하기</button></li><li><b>2. 새 폰으로 보내기</b>그 파일을 나에게 쓰는 메일이나 케이블로 새 폰에 옮겨요. 다른 사람에게는 보내지 마세요. 내 재산이 다 들어 있어요.</li>' : ''}<li><b>${own ? '3. ' : ''}새 폰에서</b>이 앱을 열고 설정의 「새 폰으로 옮기기」에서 파일을 골라요.<button class="chip" id="mvIn">파일에서 가져오기</button></li></ol>`, () => { on('mvOut', exportSheet); on('mvIn', () => pickFile()); });
 }
 function pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'owFile'; i.style.display = 'none'; document.body.appendChild(i);
   i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (f.size > 100000) return importText(''); importText(await f.text()); }; i.click(); }

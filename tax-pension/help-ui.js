@@ -61,8 +61,9 @@ const HelpUI = (() => {
   function mark(root, max = 3) {
     if (!root) return; let n = root.querySelectorAll('.wd').length; const used = new Set([...root.querySelectorAll('.wd')].map(e => e.dataset.wd)), L = [];
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) if (RE.test(t.nodeValue) && !t.parentNode.closest('button,a,summary,h1,h2,em,svg,select,label,[role=img],.ez-hero')) L.push(t);
-    for (let e of L) for (;;) { if (n >= max) return; const m = RE.exec(e.nodeValue); if (!m) break; const rest = e.splitText(m.index); const after = rest.splitText(m[0].length);
-      if (!used.has(m[0])) { used.add(m[0]); n++; const b = document.createElement('button'); b.className = 'wd'; b.type = 'button'; b.dataset.wd = m[0]; b.textContent = m[0]; b.setAttribute('aria-label', m[0] + ' 뜻 보기'); rest.replaceWith(b); b.onclick = (ev) => { ev.stopPropagation(); word(m[0]); }; }
+    // 이미 표시한 낱말은 글을 쪼개지 않고 건너뜀. 쪼개면 화면이 바뀐 것으로 보여 이 일이 끝없이 되풀이됨(27.01.02)
+    for (let e of L) for (let at = 0; ;) { if (n >= max) return; const q = RE.exec(e.nodeValue.slice(at)); if (!q) break; if (used.has(q[0])) { at += q.index + q[0].length; continue; } const m = { 0: q[0], index: at + q.index }; at = 0; const rest = e.splitText(m.index); const after = rest.splitText(m[0].length);
+      { used.add(m[0]); n++; const b = document.createElement('button'); b.className = 'wd'; b.type = 'button'; b.dataset.wd = m[0]; b.textContent = m[0]; b.setAttribute('aria-label', m[0] + ' 뜻 보기'); rest.replaceWith(b); b.onclick = (ev) => { ev.stopPropagation(); word(m[0]); }; }
       e = after; }
   }
   const word = (k) => sheet(`${k}${tail(k) || /[A-Z]$/.test(k) && k !== 'IRP' ? '이' : k === 'IRP' ? '가' : '가'} 뭐예요?`, `<p>${WORDS[k]}</p><button class="chip" id="wdAll">다른 낱말도 보기</button>`, () => on('wdAll', words));
@@ -76,12 +77,12 @@ const HelpUI = (() => {
     2: ['연금', ['연금을 언제, 어떻게 받으면 세금이 적은지 보여 줘요.', '맨 위에 지금 가장 좋은 방법이 나와요. 아래 칸은 하나씩 견줘 보는 곳이에요.', '궁금한 칸을 눌러 보세요. 마음에 들면 「바꿔 보기」를 눌러요.']],
     3: ['세금·보험료', ['일을 그만둔 뒤 세금과 건강보험료를 얼마나 내는지 보여 줘요.', '나이를 누르면 그해에 내는 돈이 동그라미로 나와요.', '「왜」라고 적힌 줄을 누르면 까닭이 나와요.']],
     4: ['집·상속', ['집을 팔거나 옮기거나 물려줄 때 돈이 어떻게 달라지는지 보여 줘요.', '맨 위가 지금 계획의 답이에요. 아래는 하나씩 해 보는 곳이에요.', '해 보고 싶은 일을 눌러 보세요. 마음에 안 들면 바로 뺄 수 있어요.']],
-    set: ['설정', ['넣은 숫자를 보고, 옮기고, 지우는 곳이에요.', '제목을 누르면 그 묶음만 펼쳐져요.', '숫자를 고치려면 「내 숫자와 저장」을 눌러요.']],
+    set: ['설정', ['새 폰으로 옮기거나, 지우거나, 숫자와 법이 언제 것인지 보는 곳이에요.', '하고 싶은 일을 누르면 바로 열려요.', '숫자를 보고 고치려면 첫 화면 맨 위의 「내 숫자」를 눌러요.']],
   };
   function screen() {
     const k = currentTab === '0' && pv ? 'part' : currentTab, [n, l] = HOW[k], t = k === 'part' ? PART[pv][1] : n;
-    sheet(`「${t}」 화면은 이렇게 봐요`, `<ol class="hu-3">${['무엇을 보여 주나요', '어떻게 읽나요', '다음에 무엇을 누르나요'].map((q, i) => `<li><b>${q}</b>${l[i]}</li>`).join('')}</ol>
-      <button class="chip" id="huWords">어려운 낱말 풀이</button><button class="chip" id="huIntro">첫 화면 다시 보기</button>`, () => { on('huWords', words); on('huIntro', () => { closeSheet(); openIntro(false); }); });
+    sheet(`「${t}」 화면은 이렇게 봐요`, `<button class="al-add" id="huWords"><span aria-hidden="true">📖</span><span><b>어려운 낱말 풀이</b><small>연금통장, 주택연금 같은 말 ${Object.keys(WORDS).length}개</small></span></button><ol class="hu-3">${['무엇을 보여 주나요', '어떻게 읽나요', '다음에 무엇을 누르나요'].map((q, i) => `<li><b>${q}</b>${l[i]}</li>`).join('')}</ol>
+      <button class="chip" id="huIntro">첫 화면 다시 보기</button>`, () => { on('huWords', words); on('huIntro', () => { closeSheet(); openIntro(false); }); });
   }
 
   // ---------- 진짜로 하려면: 어디에, 무엇을 들고, 언제까지 ----------
@@ -103,7 +104,7 @@ const HelpUI = (() => {
         if (M) return { s: [`국민연금공단에 전화해서 「${M.who === 'sp' ? '임의가입' : '임의계속가입'}」을 하고 싶다고 말해요. ${M.who === 'sp' ? '소득이 없는 사람이 스스로 드는 것이에요.' : '60세가 지나도 더 내는 것이에요.'}`, '한 달에 얼마를 낼지 고르고, 받을 돈이 얼마로 느는지 물어봐요.', `${M.who === 'sp' ? '배우자가 60세가 되기 전' : '65세가 되기 전'}에 신청해요. 신분증을 준비해요.`], to: ['nps'] };
         return { t: '받을 때는 이렇게 해요', s: ['국민연금공단에 전화해서 몇 살부터 얼마 받는지 물어봐요. 일찍 받거나 늦게 받으면 얼마인지도 물어봐요.', '신분증, 내 통장, 혼인관계증명서(상세)를 준비해요.', '받을 나이가 되면 신청해요. 저절로 안 나와요. 5년이 지나면 못 받는 돈이 생겨요.'], to: ['nps'] };
       case 'health': return c.month || c.keep || c.kid ? { s: ['배우자나 자녀의 회사 건강보험에 함께 오를 수 있는지 먼저 물어봐요. 되면 가족관계증명서를 그 회사에 내요.', '안 되면 다니던 때 보험료로 내는 「임의계속가입」과 따로 내는 돈을 견줘 달라고 공단에 전화해요.', '처음 받은 건강보험료 고지서의 내는 날에서 2개월 안에 신청해요. 지나면 못 해요.'], to: ['nhis'] } : null;
-      case 'living': return c.act || c.now ? { s: ['은행이나 카드 앱에서 지난 석 달 동안 쓴 돈을 봐요. 앱을 안 쓰면 통장을 은행에 가져가서 정리하면 돼요.', `다달이 저절로 나가는 돈부터 봐요. 보험, 휴대전화, 구독처럼 한 번 줄이면 계속 줄어드는 것이에요.${c.act && c.st === 'long' ? ` 한 달에 ${man(c.now - c.act)}을 찾으면 돼요.` : ''}`, '한 달 뒤에 진짜 쓴 돈을 「숫자 고치기」에 넣어 봐요.'], to: [] } : null;
+      case 'living': return c.act || c.now ? { s: ['은행이나 카드 앱에서 지난 석 달 동안 쓴 돈을 봐요. 앱을 안 쓰면 통장을 은행에 가져가서 정리하면 돼요.', `다달이 저절로 나가는 돈부터 봐요. 보험, 휴대전화, 구독처럼 한 번 줄이면 계속 줄어드는 것이에요.${c.act && c.st === 'long' ? ` 한 달에 ${man(c.now - c.act)}을 찾으면 돼요.` : ''}`, '한 달 뒤에 진짜 쓴 돈을 「내 숫자」에 넣어 봐요.'], to: [] } : null;
       case 'work': return c.why === 'old' || c.st === 'keep' ? null : { s: ['고용24에서 구직 등록을 해요. 할 수 있는 일과 바라는 시간을 적어요.', '신분증을 들고 가까운 고용센터에 가면 상담을 받아요.', '일을 고를 때 직장 건강보험에 들어 주는지 꼭 물어봐요. 들어 주면 건강보험료를 따로 안 내요.'], to: ['job'] };
       case 'sev': return c.only || c.uiOn ? { s: ['고용24에서 구직 신청을 해요.', '신분증을 들고 사는 곳의 고용센터에 가서 실업급여를 신청해요.', '그만둔 다음 날부터 1년 안에 다 받아야 해요. 늦게 신청하면 덜 받아요.'], to: ['job'] } : c.amt && (c.st === 'save' || c.st === 'on') ? { s: ['그만두기 전에 은행이나 증권사에서 IRP 통장을 만들어요.', '회사에 「퇴직금을 이 통장으로 넣어 주세요」라고 말하고 통장 사본을 내요.', `이미 통장으로 받았으면 받은 날부터 ${NUM.T.irpDays}일 안에 옮겨요.`], to: ['fss'] }
         : c.why === 'got' ? { t: `받은 지 ${NUM.T.irpDays}일이 안 됐으면`, s: ['퇴직금이 통장에 들어온 날짜를 봐요.', `은행이나 증권사에서 IRP 통장을 만들고 「받은 퇴직금을 옮기고 싶어요」라고 말해요. ${NUM.T.irpDays}일 안에 옮기면 뗀 세금도 돌려받아요.`, '신분증과 퇴직소득 원천징수영수증을 가져가요. 영수증은 다니던 회사에서 받아요.'], to: ['fss'] }
@@ -136,11 +137,22 @@ const HelpUI = (() => {
   // 「쓰는 돈」이 넣은 생활비와 다른 까닭. out: 화면에 적힌 금액(만원)
   function livWhy(from, to, out) {
     const l = rowsIn(from, to), put = Math.round(picked.answers.living / 1e4); if (!l.length || put === out) return '';
-    const liv = Math.round(l.reduce((t, r) => t + nowP(r, r.living), 0) / l.length), rest = out - liv, [f1, f2] = less(), m = (v) => v.toLocaleString('ko-KR') + '만원', cut = put - liv >= 1 && (f1 || f2);
-    if (Math.abs(put - liv) < 1 && rest < 1) return '';
-    const pc = f1 && f2 !== f1 && to >= 75 ? `${from >= 75 ? f2 : `${f1}~${f2}`}%` : `${f1}%`;
-    return `쓰는 돈 ${m(out)}은 ${ownB && isOwn && ownB.est.some(e => e.k === 'living') ? '어림한' : '넣은'} 생활비 ${m(put)}${cut ? `에서 ${pc}를 뺀 ${m(liv)}` : ''}${rest >= 1 ? `에, 세금과 건강보험료 같은 ${m(rest)}을 더한 돈` : ''}이에요.${cut ? ` ${quitNow() ? '나이가 들수록' : '일을 그만두면'} 덜 쓴다고 쳤어요. 월세처럼 안 줄 돈이 많으면 ${isOwn && !quitNow() && !('spend' in picks) ? '「숫자 고치기」의 「그만둔 뒤 생활비」를' : '맨 위의 「가정」 줄을 눌러'} 바꿔요.` : ''}`;
+    const av = (g) => Math.round(l.reduce((t, r) => t + nowP(r, g(r) || 0), 0) / l.length), debt = av(r => r.debtPay), end = av(r => r.endPay), rent = av(r => r.rentPaid), mon = av(r => r.moreMon), liv = av(r => r.living - (r.debtPay || 0) - (r.endPay || 0) - (r.rentPaid || 0)), rest = out - liv - debt - end - rent - mon, [f1, f2] = less(), m = (v) => v.toLocaleString('ko-KR') + '만원', cut = put - liv >= 1 && (f1 || f2), Y0 = profile.livingBaseYear || Number(String(profile.asOf || localDay()).slice(0, 4)), up = !cut && liv - put >= 1 && Y0 < nowYear();
+    if (Math.abs(put - liv) < 1 && out - liv < 1) return '';
+    const pc = f1 && f2 !== f1 && to >= 75 ? `${from >= 75 ? f2 : `${f1}~${f2}`}%` : `${f1}%`, add = [[debt, '대출로 내는 돈'], [end, '몇 해만 더 내는 돈'], [rent, '월세'], [mon, '따로 넣은 돈'], [rest, '세금과 건강보험료 같은 돈']].filter(x => x[0] >= 1).map(([v, n]) => `${n} ${m(v)}`);
+    // 대출·월세·따로 넣은 돈까지 무엇을 더했는지 다 적음(27.01.02). 해가 바뀐 뒤에는 넣은 생활비가 물가만큼 오른 것도 적음
+    return `쓰는 돈 ${m(out)}은 ${ownB && isOwn && ownB.est.some(e => e.k === 'living') ? '어림한' : '넣은'} 생활비 ${m(put)}${cut ? `에서 ${pc}를 뺀 ${m(liv)}` : up ? `(${String(Y0).slice(2)}년)이 물가만큼 오른 ${m(liv)}` : ''}${add.length ? `에 ${add.join(', ')}을 더한 돈` : ''}이에요.${cut ? ` ${quitNow() ? '나이가 들수록' : '일을 그만두면'} 덜 쓴다고 쳤어요. 월세처럼 안 줄 돈이 많으면 ${isOwn && !quitNow() && !('spend' in picks) ? '「내 숫자」의 「그만둔 뒤 생활비」를' : '맨 위의 「가정」 줄을 눌러'} 바꿔요.` : ''}`;
   }
+  // 월급을 받는 동안 돈이 떨어질 때: 집값이나 결혼처럼 한 번에 나가는 돈 하나 때문인지(그것을 빼면 더 오래 가는지) 다시 셈해 봄(27.01.02)
+  let bigMemo = { key: null };
+  function bigCause() {
+    const s = res.summary; if (!F.sum.tight) return null; if (bigMemo.key === res) return bigMemo.v; bigMemo = { key: res, v: null };
+    const r = res.rows.find(x => x.year === s.depletionYear), once = [...(profile.big || []).map(b => ({ b, y: b.year, amt: b.amount, house: !!b.house, name: b.name })), ...(profile.flows || []).filter(f => !f.in && !f.mon && f.from <= s.depletionYear).map(f => ({ f, y: f.from, amt: f.amount, name: f.name }))].filter(x => x.y >= nowYear() && x.y <= s.depletionYear).sort((a, b) => b.amt - a.amt)[0]; if (!r || !once) return null;
+    let d; try { if (once.house && isOwn && once.b) d = P.run(E, withTries(TaxPensionScenario.apply(AllUI.fromOwn({ ...own.a, big: (own.a.big || []).filter(b => b.k !== 'buy') }), picks, E, nowYear()).profile).profile, { quiet: true }).summary.depletionAge; else { const p = JSON.parse(JSON.stringify(profile)); if (once.b) { p.big = p.big.filter(x => !(x.year === once.y && x.amount === once.amt)); if (once.house) p.house = null; } else p.flows = p.flows.filter(x => !(x.from === once.y && x.amount === once.amt)); d = P.run(E, p, { quiet: true }).summary.depletionAge; } } catch (e) { return null; }
+    if (d !== null && d <= s.depletionAge) return null; const gapW = Math.max(0, -r.end), R0 = res.rows.find(x => x.year === once.y) || r;
+    return bigMemo.v = { ...once, age: once.y - F.by, year: once.y, dry: s.depletionYear, dryAge: s.depletionAge, short: gapW, had: Math.max(0, R0.end + once.amt), without: d, same: once.y === s.depletionYear, id: once.house ? 'big.buy' : null };
+  }
+  const bigName = (c) => c.house ? '집을 사는 데' : `「${String(c.name || '큰돈').replace(/\(.*$/, '')}」에`;
   // 돈이 떨어진 뒤: 다달이 얼마가 나오고 얼마가 모자라는지
   function afterDry() {
     const d = res.summary.depletionAge, z = HZ(); if (d === null || d >= z - 1) return ''; const l = res.rows.filter(r => !r.part && r.age > d && r.age <= Math.min(90, z)); if (!l.length) return '';
@@ -173,5 +185,5 @@ const HelpUI = (() => {
 .hu-to{display:flex;flex-direction:column;gap:8px}.hu-to a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--blBg);color:var(--blueInk);font-size:15px;font-weight:700;text-decoration:none}
 p.hu-w{font-size:13px!important;line-height:1.5!important;color:var(--mute)!important;margin:0;border-top:1px solid var(--track);padding-top:8px}`;
   document.head.appendChild(css);
-  return { quitSheet, less, kin, setKin, isKin, diff, say, hush, saved, mark, words, screen, steps, livWhy, afterDry, npWhy, num, WORDS, TO };
+  return { quitSheet, less, kin, setKin, isKin, diff, say, hush, saved, mark, words, screen, steps, livWhy, bigCause, bigName, afterDry, npWhy, num, WORDS, TO };
 })();

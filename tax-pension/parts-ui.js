@@ -77,7 +77,10 @@ function piled() {
 }
 // 한 달에 들어오는 돈과 쓰는 돈
 function whyMoney() {
-  const w = PV.why; if (!w) return ''; const m = Math.max(w.in, w.out, 1), mm = (v) => v.toLocaleString('ko-KR') + '만원', p = (v) => (v / m * 100).toFixed(1);
+  const w = PV.why; if (!w) return ''; const m = Math.max(w.in, w.out, 1), mm = (v) => v.toLocaleString('ko-KR') + '만원', p = (v) => (v / m * 100).toFixed(1), bc = HelpUI.bigCause();
+  // 월급을 받는 동안 집값 같은 큰돈 때문에 모자라는 사람: 그해의 돈만 견줘 보임(27.01.02, 전에는 「연금 같은 돈 월 …만 나와서」라고 나옴)
+  if (bc && bc.same && bc.short >= 1e4) { const mx = Math.max(bc.had, bc.amt), b2 = (n, v, c) => `<div class="pt-bar w2"><span>${n}</span><div><i style="width:${(v / mx * 100).toFixed(1)}%;background:${c}"></i></div><b class="num">${eokMan(Math.round(v / 1e5) * 1e5)}</b></div>`;
+    return `<div class="card pt-tight"><h3>${bc.year}년에 ${HelpUI.bigName(bc)} <em>${chunk(bc.short)}</em>이 모자라요</h3><p class="pt-dry">월급보다 많이 써서가 아니에요. ${bc.age}세에 ${bc.house ? '집값으로' : '한 번에'} 나가는 돈이 그때까지 모은 돈보다 커요. 이 돈을 안 쓰면 ${bc.without === null ? `${PV.hz}세까지 남아요` : `${bc.without}세까지 써요`}.</p>${b2('쓸 수 있는 돈', bc.had, '#0E8A6B')}${b2('한 번에 나갈 돈', bc.amt, '#C2410C')}<p class="small"><em class="ez-k">가정</em> ${bc.year}년의 돈이에요.${bc.house ? ' 나갈 돈은 집값과 살 때 드는 비용에서 대출을 뺀 것이에요.' : ''} 대출을 늘리거나, 더 싼 집을 보거나, 몇 해 늦추면 달라져요.</p></div>`.replace(bc.house ? /$^/ : '대출을 늘리거나, 더 싼 집을 보거나, 몇 해 늦추면', '금액을 줄이거나 몇 해 늦추면'); }
   const t = PV.none ? w.gap > 0 ? `모은 돈에서 한 달에 <em>${mm(w.gap)}</em>씩 꺼내 써요` : '들어오는 돈이 쓰는 돈보다 많아요' : w.gap > 0 ? `모은 돈이 있는 동안 한 달에 <em>${mm(w.gap)}</em>씩 꺼내 써요` : w.big ? '한 번에 크게 나가는 돈이 있어서예요' : '모아 둔 돈이 쓰는 돈보다 먼저 떨어져요';
   const D = PV.none ? piled() : HelpUI.afterDry(), dry = D ? `<p class="pt-dry">${D}</p>` : '';
   if (w.two) {   // 연금이 나오기 전의 빈 해가 더 힘든 사람: 두 때를 나눠 보임
@@ -107,22 +110,23 @@ function renderSummary() {
   const et = s.tight ? null : estTop(), shaky = isOwn && ownB.est.length > 0, C = PV.first;
   const mark = { good: ['좋음', 'ok'], mid: ['보통', 'mid'], warn: ['주의', 'no'] }[PV.mark];
   const goLast = () => s.age === null ? openPart('gift', '#todoBtn') : openPick('hub');
-  const M = s.tight ? [mainCard({ id: 'todoBtn', e: '✏️', lab: '이것부터 봐요', t: '버는 돈과 쓰는 돈 다시 보기', s: '쓰는 돈이 버는 돈보다 많아요. 맞게 넣었는지 봐요.' }), () => isOwn ? openMine() : openPick('hub')]
+  const bc = HelpUI.bigCause(), M = bc ? [mainCard({ id: 'todoBtn', e: bc.house ? '🏠' : '💸', lab: '이것부터 봐요', t: bc.house ? '집 살 돈 다시 보기' : '크게 나갈 돈 다시 보기', s: `${bc.year}년에 ${HelpUI.bigName(bc)}${bc.same && bc.short >= 1e4 ? ` ${chunk(bc.short)}이 모자라요` : ' 쓰고 나면 돈이 모자라요'}. ${bc.house ? '대출, 집값, 사는 해를' : '금액이나 해를'} 바꿔 봐요.` }), () => { if (isSample) return openPick('hub'); AllUI.open({ groups: ['big', 'more'] }); if (bc.house && isOwn) AllUI.edit(bc.id); }]
+    : s.tight ? [mainCard({ id: 'todoBtn', e: '✏️', lab: '이것부터 봐요', t: '버는 돈과 쓰는 돈 다시 보기', s: '쓰는 돈이 버는 돈보다 많아요. 맞게 넣었는지 봐요.' }), () => isSample ? openPick('hub') : AllUI.open({ groups: ['living', 'more', 'work'] })]
     : C ? [firstCard(C), () => openPart(C.k, '#todoBtn')]
     : et ? [mainCard({ id: 'todoBtn', e: et.icon, lab: '답이 가장 많이 바뀌어요', t: et.k === 'pay' && own.a.job === 'self' ? '버는 돈부터 고르기' : ESTDO[et.k][0], s: ESTDO[et.k][1] }), () => fixNum(et.k)]
     : s.todo === 'irp60' ? [mainCard({ id: 'todoBtn', e: '💼', lab: `받고 ${NUM.T.irpDays}일 안에`, t: '퇴직금을 연금통장으로 옮기기', s: '세금을 미루고, 이미 뗀 세금도 돌려받아요.' }), () => openPart('sev', '#todoBtn')]
     : [mainCard({ id: 'todoBtn', e: s.age === null ? '🎁' : '✏️', lab: '지금 계획도 좋아요', t: s.age === null ? '집과 돈을 물려줄 때 보기' : '내 상황 다시 보기', s: s.age === null ? '남는 돈이 있어서 물려줄 때 세금이 궁금해져요.' : '바꿀 수 있는 것을 하나씩 눌러 봐요.' }), goLast];
-  const K = PV.combo, same = PV.list.filter(c => c.st === 'keep' && !toGet(c)), rest = [...PV.list.filter(c => c.st !== 'keep'), ...PV.list.filter(toGet)], cnt = Object.keys(PT_LG).map(k => [k, rest.filter(c => (toGet(c) ? 'get' : c.st) === k).length]).filter(x => x[1]);
+  const K = PV.combo, same = PV.list.filter(c => c.st === 'keep' && !toGet(c) && !(bc && bc.house && c.k === 'home')), rest = [...PV.list.filter(c => c.st !== 'keep'), ...PV.list.filter(toGet)], cnt = Object.keys(PT_LG).map(k => [k, rest.filter(c => (toGet(c) ? 'get' : c.st) === k).length]).filter(x => x[1]);
   box.innerHTML = `<div class="ez-col pt-col">
     ${FileUI.note()}${FutureUI.note()}${isSample && !hasSrc ? `<div class="card pt-tight pt-smp" data-noasm="1"><h3>지어낸 ${age0}세 사람의 답이에요. 내 답은 아직이에요</h3>${loadDraft() ? '<p class="small">넣던 숫자가 이 폰에 남아 있어요.</p>' : ''}<button class="primary" id="smpGo">${loadDraft() ? '넣던 데부터 이어서 넣기' : '내 숫자 넣기'}</button></div>` : ''}${askB(`${isSample && !hasSrc ? '이 사람 돈' : `${whoPre('내 ')}돈`}, 괜찮을까요?`)}
-    <div class="card pt-tight" data-noasm="1"><div class="pt-res"><em class="pt-mk ${mark[1]}">${mark[0]}</em><span>${s.age === null ? '모아 둔 돈이 안 떨어져요' : s.age + 1 >= hz ? `${hz}세에 쓸 돈이 모자라요` : `${s.age + 1}세부터 ${hz}세까지 쓸 돈이 모자라요`}</span></div>
+    <div class="card pt-tight" data-noasm="1"><div class="pt-res"><em class="pt-mk ${mark[1]}">${mark[0]}</em><span>${s.age === null ? '모아 둔 돈이 안 떨어져요' : bc && bc.same && bc.short >= 1e4 ? `${bc.year}년에 ${HelpUI.bigName(bc)} 돈이 모자라요` : s.age + 1 >= hz ? `${hz}세에 쓸 돈이 모자라요` : `${s.age + 1}세부터 ${hz}세까지 쓸 돈이 모자라요`}</span></div>
       <h2 class="pt-h h-${mark[1]}">${s.age === null ? `<em>${hz}세</em>까지 ${et ? '남을 것 같아요' : '남아요'}` : `모은 돈을 <em>${shaky ? '약 ' : ''}${s.age}세</em>까지 써요`}</h2>
       ${triedNow() ? `<p class="note warn" style="margin:0"><b>바꿔 본 답이에요.</b> ${origRes([]).summary.depletionAge === s.age ? '돈이 가는 나이는 바꾸기 전과 같아요' : esc(origLine())}.</p>` : ''}
       <div class="ez-life" role="img" aria-label="${age0}세부터 ${hz}세 가운데 ${a}세까지"><i style="width:${pc(a)}%"></i></div>
       <div class="ez-ax"><span>지금 ${age0}세</span>${s.age !== null && pc(a) > 30 && pc(a) < 82 ? `<b style="left:${pc(a)}%">${a}세</b>` : ''}<span>${hz}세</span></div>
       ${FutureUI.line(s.age === null ? '' : `${shaky ? '약 ' : ''}${s.age}세`)}${basicLine()}${NextUI.line()}${EstateUI.line()}${HowUI.line()}${NextUI.actRow()}</div>
     ${askB('그럼 뭘 하면 좋아요?')}${M[0]}${et && !s.tight && C ? `<button class="pt-est" id="estOne"><span><b>${et.name}</b>${tail(et.name) ? '은' : '는'} 어림한 값이에요. 진짜 값을 넣으면 답이 가장 많이 맞아져요</span><i aria-hidden="true"></i></button>` : ''}${NextUI.todoLine()}
-    ${PV.why ? askB(PV.none ? '왜 괜찮아요?' : `${s.age}세 뒤에는 왜 모자라요?`) + whyMoney() : ''}
+    ${PV.why ? askB(PV.none ? '왜 괜찮아요?' : bc ? `${s.age}세에는 왜 모자라요?` : `${s.age}세 뒤에는 왜 모자라요?`) + whyMoney() : ''}
     ${MoneyUI.row()}
     <h3 class="ez-h">${whoPre('내 ')}돈, 아홉 가지로 살펴봐요</h3><div class="pt-lg">${cnt.map(([k, n]) => `<span class="${k}"><i aria-hidden="true"></i>${PT_LG[k]} <b>${n}개</b></span>`).join('')}</div>
     <div class="pt-grid">${rest.map(c => ptTile(c, !s.tight && C === c)).join('')}</div>
@@ -135,7 +139,7 @@ function renderSummary() {
     ${foot('눌러도 진짜 돈은 안 움직여요. 큰돈을 옮기기 전에 세무사에게 확인해요.')}</div>`;
   NextUI.bind(); HowUI.bind(); on('smpGo', () => loadDraft() ? openQ() : openNotice()); on('ptBasic', () => openPart('basic', '#ptBasic')); on('ptAlone', () => openPick('one', 'alone')); on('todoBtn', M[1]); on('estOne', () => fixNum(et.k));
   box.querySelectorAll('[data-part]').forEach(b => b.onclick = () => openPart(b.dataset.part, `[data-part="${b.dataset.part}"]`));
-  box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', openMine); on('estAsk', () => askSheet());
+  box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => fixNum(b.dataset.est)); on('estAll', () => AllUI.open()); on('estAsk', () => askSheet());
   FileUI.bind(); FutureUI.bind(); EstateUI.bindLine(); MoneyUI.bindRow(); on('moneySee', () => sheet('지금 모아 둔 돈', moneyCard())); on('ptAll', comboSheet); bindTryCard();
 }
 const triedNow = () => picked.changed.length > 0 || tryItems.some(i => i.ok) || AllUI.names().length > 0;
