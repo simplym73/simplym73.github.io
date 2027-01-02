@@ -32,10 +32,10 @@
     const jt = (y) => ({ two: bands('JT_RATE2', y), many: bands('JT_RATE3', y), fmv: n('JT_FMV', null, y), one: all('JT_DED_ONE', y), lineOne: n('JT_LINE_ONE', null, y), ded: all('JT_DED_MANY', y), hold: list('JT_HOLD', y).map(r => [r.lo, r.rate]) });
     const pair = (code, y) => list(code, y).map(r => ({ y: r.rate, max: r.hi, b: r.base || 0 })), wonCap = (y) => has('CG_LTR_CAP', y) ? n('CG_LTR_CAP', null, y) : BIG, years = [2026, 2027, 2028, 2029];
     const each = (f) => Object.fromEntries(years.map(y => [y, f(y)])), r = (c, s) => row(c, s);
-    const lowTo = Math.max(...by.get('PT_RATE_LOW').map(x => x.to ? +x.to.slice(0, 4) : 9999));   // 1주택 낮은 재산세가 정해진 마지막 해
+    const last = (c) => Math.max(...by.get(c).map(x => x.to ? +x.to.slice(0, 4) : 9999)), lowTo = last('PT_RATE_LOW'), oneTo = last('PT_FMV_ONE');   // 1주택 낮은 세율, 공시가격에 곱하는 낮은 비율이 정해진 마지막 해. 그 뒤 해의 비율은 마지막 비율과 같다고 봄(앱의 가정)
     return {
       INC: minus('INC_TAX_RATE'), GIFT: minus('GF_RATE'), local: n('LOCAL_TAX'),
-      pt: { rate: bands('PT_RATE'), low: bands('PT_RATE_LOW', lowTo), lowLine: n('PT_LOW_LINE', null, lowTo), lowTo, fmv: n('PT_FMV'), one: bands('PT_FMV_ONE', lowTo), city: n('PT_CITY'), edu: n('PT_EDU') },
+      pt: { rate: bands('PT_RATE'), low: bands('PT_RATE_LOW', lowTo), lowLine: n('PT_LOW_LINE', null, lowTo), lowTo, oneTo, cap: n('PT_CAP'), fmv: n('PT_FMV'), one: bands('PT_FMV_ONE', oneTo), city: n('PT_CITY'), edu: n('PT_EDU') },
       jt: { ...each(y => y < 2027 ? { ...jt(y), dupOne: n('JT_DUP_ONE', null, y) } : { ...jt(y), lineMany: n('JT_LINE_MANY', null, y), live: list('JT_LIVE', y).map(x => [x.lo, x.rate]), cut: n('JT_CUT_WON', null, y) }), age: list('JT_AGE').map(x => [x.lo, x.rate]), max: n('JT_CUT_MAX'), farm: n('JT_FARM') },
       cg: { free: n('CG_FREE_LINE'), hold: n('CG_FREE_HOLD'), live: n('CG_FREE_LIVE'), ltrMin: n('CG_LTR_MIN'), short: all('CG_SHORT'), basic: n('CG_BASIC'), big: { won: n('CG_BASIC_LONG'), y: n('CG_BASIC_LONG_Y'), price: n('CG_BASIC_LONG_P') },
         one: each(y => pair('CG_LTR_ONE', y)), etc: each(y => pair('CG_LTR_ETC', y)), cap: each(wonCap), heavy: each(y => all('CG_HEAVY', y)), heavyNew: all('CG_HEAVY_NEW'), temp: all('CG_TEMP') },
@@ -62,8 +62,8 @@
       propDed: eok(n('HI_PROP_DED')), rent: p(n('HI_RENT_EVAL')), isaRate: p(isa.rate), isaMax: man(isa.hi), isaDays: w('ISA_TRANSFER_DAYS'), hardLeave: man(w('PEN_HARD_LEAVE')), hardBase: man(w('PEN_HARD_BASE')), hardDoc: w('PEN_HARD_DOC'), npCut: man(w('NP_WORK_CUT')),
       age, open: n('PEN_OPEN_YEARS'), irpDays: n('RT_IRP_DAYS'), wht: all('PEN_WHT_AGE').map(p).join('·'), defCut: def.map(x => p(1 - x)).join('·'), defLeft: def.map(p).join('·'), defFar: Math.max(...list('PEN_DEFER_RT').map(r => r.hi || 0)), other: p(n('PEN_OTHER15')), otherAll: p(n('PEN_OTHER15') * (1 + loc)), loc: p(loc), limit: p(n('PEN_LIMIT')), limitN: n('PEN_LIMIT_LAST'), fin: p(n('FIN_WH_RATE')), finHi: w('HI_FIN_LINE') / 1e7 + '천만', defTier: def.map(x => p(1 - x) + '%'), intFree: man(n('BP_INT_FREE')),
       npEarly: p(n('NP_EARLY_MONTH') * 12), npDefer: p(n('NP_DEFER') * 12), npEnd: w('NP_JOIN_END'), npMin: n('NP_MIN_YEARS'), quit: n('RG_QUIT'), late: row('AS_LESS', 2).lo, peak: peak.map(x => x + '%').join(', '), peakN: peak.length,
-      fmv: p(n('PT_FMV')), oneFmv: `${p(one[0].rate)}~${p(one[one.length - 1].rate)}`, oneTo: +one[0].to.slice(0, 4), free: eok(n('CG_FREE_LINE')), marry: eok(n('GF_MARRY')), sell: p(n('AS_SELL_COST')), bpBoth: p(n('BP_BOTH')), bpAsset: p(n('BP_ASSET_RATE')), bpAge: n('BP_AGE'), bpYear: +row('BP_FULL').from.slice(0, 4), aYear: +row('NP_A_VALUE').from.slice(0, 4),
-      cpi: Object.fromEntries(['TARGET', 'AVG10', 'MIN', 'MAX', 'LOW5', 'HIGH5', 'AVG25'].map(k => [k, p(n('CPI_' + k))])), cpiAt: row('CPI_AVG10').checked.slice(2).replace(/-/g, '.') };
+      fmv: p(n('PT_FMV')), oneFmv: `${p(one[0].rate)}~${p(one[one.length - 1].rate)}`, oneTo: +one[0].to.slice(0, 4), lowTo: +row('PT_RATE_LOW', 1, 2026).to.slice(0, 4), free: eok(n('CG_FREE_LINE')), marry: eok(n('GF_MARRY')), sell: p(n('AS_SELL_COST')), bpBoth: p(n('BP_BOTH')), bpAsset: p(n('BP_ASSET_RATE')), bpAge: n('BP_AGE'), bpYear: +row('BP_FULL').from.slice(0, 4), aYear: +row('NP_A_VALUE').from.slice(0, 4),
+      cpi: Object.fromEntries(['TARGET', 'AVG10', 'MIN', 'MAX', 'LOW5', 'HIGH5', 'AVG25'].map(k => [k, p(n('CPI_' + k))])), cpiAt: row('CPI_AVG10').checked.slice(2).replace(/-/g, '.'), cpiY: Object.fromEntries(['AVG10', 'LOW5', 'HIGH5', 'AVG25'].map(k => [k, (row('CPI_' + k).name.match(/\((.+?)\)/) || [])[1]])) };
   })();
   // 계산 엔진에 넘길 꼴(축 사전 163줄)
   const basis = () => ({ ...D.head.axis, rows: D.rows.filter(r => r.id.startsWith('CV-')) });

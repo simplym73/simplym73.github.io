@@ -65,7 +65,7 @@
       spouseNp: p.spouseNp ? spouseNpSay(p) : '',
       extra: (p.extraIncome || []).some(x => x.calc) ? '실업급여는 정해진 날수를 모두 받고, 하루 금액의 상한과 하한은 물가만큼 올라요. 세금은 없어요' : '실업급여 같은 돈은 세금이 없어요',
       prop: `집에 매기는 세금의 기준값은 해마다 ${(p.propertyBaseByYear || []).some(x => x.growth > 0) ? '물가만큼 올라요' : '그대로예요'}`,
-      house: `집은 한 채이고 직접 살아요. ${houseLib().H.pt.lowTo + 1}년부터 1주택 낮은 재산세율이 이어지는지는 확인 전이라 보통 세율로 봤어요`,
+      house: `집은 한 채이고 직접 살아요. 집 한 채의 낮은 재산세율은 ${houseLib().H.pt.lowTo}년까지고, 그 뒤는 안 정해져서 보통 세율로 봤어요`,
       spouse: p.spouseInsuredUntil ? `배우자가 ${p.spouseInsuredUntil}년까지 직장 건강보험에 들어 있어요` : p.spouseInsured ? '배우자가 계속 직장 건강보험에 들어 있어요' : '배우자 직장 건강보험에 함께 못 올라요',
       work: '일하는 동안 건강보험료는 월급에서 이미 빠졌어요',
       spouseWage: p.spouseWage ? `배우자 월급은 ${p.spouseWage.until}년까지 받고 해마다 물가만큼 올라요${p.future && p.future.job === 'work' ? '(나이에 따라 달라지는 몫은 안 넣었어요)' : ''}. 세금과 보험료를 뗀 돈이에요${p.retire && p.retire.sp ? '' : '. 배우자의 퇴직금은 안 넣었어요'}` : '',
@@ -456,13 +456,13 @@
         const H = houseLib(), since = p.house ? p.house.year : p.homeNow ? p.homeNow.since : startYear;
         const h = H.yearTax({ base: propHome, year, age, hold: year - since, normal: p.baseRule === '60', startMonth: part ? part.month : 1 });
         row.taxHouse = h.sum; row.house = h;
-        why.taxHouse = quiet ? null : { title: '집 세금(재산세)', assume: asm('prop', 'infl', 'house', 'law'), rule: H.lawText('day', 'base', 'rate', 'city', 'jong') + (year > H.H.pt.lowTo ? `\n${H.H.pt.lowTo % 100 + 1}년부터 1주택 낮은 세율이 이어지는지는 아직 확인 전이라 보통 세율로 셈했어요.` : ''),
-          formula: `${OWN && p.baseRule !== '60' ? `공시가격 ${won(h.official)}(넣은 집값으로 어림, 물가만큼 올림) × ${pct(h.base / h.official)}${h.base / h.official < FMV - 0.001 ? '(집이 한 채일 때의 비율)' : ''} = ` : ''}재산세 과세표준 ${won(h.base)}${p.baseRule === '60' ? ` (공시가격의 ${pct(FMV)}로 다시 본 값)` : ''}\n재산세 ${won(h.tax)}${h.low ? ` (${H.H.pt.lowTo % 100}년분 1주택 낮은 세율)` : ''} + 지방교육세 ${pct(H.H.pt.edu)} ${won(h.edu)} + 도시지역분 ${pct(H.H.pt.city)} ${won(h.city)} = 한 해 ${won(h.year)}\n7월과 9월에 절반씩 내요` + (part ? `. 올해는 ${part.month}월부터 셈해서 ${won(h.july + h.sept)}만 넣었어요` : '') +
+        why.taxHouse = quiet ? null : { title: '집 세금(재산세)', assume: asm('prop', 'infl', 'house', 'law'), rule: H.lawText('day', 'base', 'rate', 'city', 'jong') + (year > H.H.pt.oneTo && p.baseRule !== '60' ? `\n${H.H.pt.oneTo % 100 + 1}년부터 공시가격에 몇 %를 곱할지는 아직 안 정해져서 ${H.H.pt.oneTo % 100}년과 같다고 봤어요.` : '') + (year > H.H.pt.lowTo ? `\n1주택 낮은 세율은 ${H.H.pt.lowTo % 100}년까지라서 그 뒤는 보통 세율로 셈했어요.` : ''),
+          formula: `${OWN && p.baseRule !== '60' ? `공시가격 ${won(h.official)}(넣은 집값으로 어림, 물가만큼 올림) × ${pct(h.base / h.official)}${h.base / h.official < FMV - 0.001 ? '(집이 한 채일 때의 비율)' : ''} = ` : ''}재산세 과세표준 ${won(h.base)}${p.baseRule === '60' ? ` (공시가격의 ${pct(FMV)}로 다시 본 값)` : ''}\n재산세 ${won(h.tax)}${h.low ? ` (1주택 낮은 세율)` : ''} + 지방교육세 ${pct(H.H.pt.edu)} ${won(h.edu)} + 도시지역분 ${pct(H.H.pt.city)} ${won(h.city)} = 한 해 ${won(h.year)}\n7월과 9월에 절반씩 내요` + (part ? `. 올해는 ${part.month}월부터 셈해서 ${won(h.july + h.sept)}만 넣었어요` : '') +
             `\n종부세 ${won(h.jong)}` + (h.jong ? ' (농어촌특별세 포함)' : ` (공시가격이 ${won(h.jongLine)} 이하면 안 내요. 과세표준으로 거꾸로 셈한 공시가격은 약 ${won(h.official)}${year === 2026 ? '. 26년 것은 이 앱이 셈하지 않았어요' : ''})`) + (shareOf < 1 ? '\n공동명의여도 집 전체 재산세는 같아서 부부 몫을 합쳐 넣었어요.' : ''),
           source: SHEET + ' 재산 과세표준 줄(해마다 물가만큼 올림) · 세율은 앱 안 「집 세금」 표' };
       }
       if (A.houseTax && otBase > 0) {
-        const H = houseLib(), h = H.yearTax({ base: otBase, year, age, hold: 0, normal: true, startMonth: part ? part.month : 1 }), w0 = why.taxHouse, t = h.july + h.sept;
+        const H = houseLib(), h = H.yearTax({ base: otBase, year, age, hold: 0, normal: true, many: true, startMonth: part ? part.month : 1 }), w0 = why.taxHouse, t = h.july + h.sept;
         row.taxHouse += t;
         why.taxHouse = quiet ? null : { title: '집 세금(재산세)', assume: [...new Set([...(w0 ? w0.assume : []), ...asm('other', 'infl', 'law')])], rule: w0 ? w0.rule : H.lawText('day', 'base', 'rate', 'city'),
           formula: (w0 ? w0.formula + '\n\n' : '') + `살지 않는 집·땅·상가: 공시가격 약 ${won(otOff)}의 ${pct(FMV)}에 집 재산세율을 매겨 ${won(t)}\n종부세와 땅·상가의 다른 세율은 안 넣었어요`, source: '내가 넣은 숫자 · 세율은 앱 안 「집 세금」 표' };

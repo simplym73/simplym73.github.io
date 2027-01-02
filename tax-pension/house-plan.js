@@ -28,7 +28,7 @@
     { k: 'rate', name: '주택 재산세 세율', law: '지방세법 제111조①3호나목', vr: 'VR-0222', from: '2011-01-01', status: '확인됨', checked: '2026-12-24' },
     { k: 'city', name: '도시지역분 ' + pct(H.pt.city), law: '지방세법 제112조①2호', vr: 'VR-0223', from: '2011-01-01', status: '확인됨', checked: '2026-12-24' },
     { k: 'day', name: '6월 1일에 가진 사람이 냄', law: '지방세법 제107조 · 제114조', vr: '', status: '확인됨', checked: '2026-12-24' },
-    { k: 'low', name: '1주택 낮은 세율·비율(' + Math.round(H.pt.one[0][1] * 100) + '~' + pct(H.pt.one[2][1]) + ')', law: '지방세법 제111조의2 · 시행령 제109조①2호 단서', vr: 'VR-0498', status: '26년분까지만 확인됨 · 27년분은 확인 전', checked: '2026-12-24' },
+    { k: 'low', name: '1주택 낮은 세율·비율(' + Math.round(H.pt.one[0][1] * 100) + '~' + pct(H.pt.one[2][1]) + ')', law: '지방세법 제111조의2 · 시행령 제109조①2호 단서', vr: 'VR-0498', status: `낮은 세율은 ${H.pt.lowTo % 100}년까지 확인됨 · 비율은 ${H.pt.oneTo % 100}년분까지만 확인됨`, checked: '2027-01-02' },
     { k: 'jong', name: '종부세 1세대 1주택 공제 ' + won억(H.jt[2027].one[0]), law: '종합부동산세법 제7조 · 제8조① · 제9조', vr: '', from: '2027-01-01', status: '공정시장가액비율(' + pct(H.jt[2027].fmv) + ')은 확인 전', checked: '2026-12-24' },
     { k: 'share', name: '지역 건강보험료는 지역가입자 재산만', law: '국민건강보험법 제69조⑤ · 제72조①', vr: '', status: '확인됨', checked: '2026-12-24' },
     { k: 'sell', name: '1세대 1주택 양도세(' + won억(H.cg.free) + '까지 없음)', law: '소득세법 제89조①3호 · 제95조 · 제103조', vr: 'VR-0033', status: '확인됨', checked: '2026-12-24' },
@@ -45,7 +45,7 @@
   // 과세표준이 1주택 낮은 비율로 만든 값일 때의 공시가격
   function officialFrom(base) { for (const [u, r] of ONE) if (base / r <= u) return base / r; }
 
-  // 한 해 재산세(한 채). low = 1주택 낮은 세율(26년분까지)
+  // 한 해 재산세(한 채). low = 1주택 낮은 세율(29년분까지)
   function propertyTax(base, low) {
     const [, r, lo, b] = (low ? H.pt.low : H.pt.rate).find(([u]) => base <= u), tax = b + (base - lo) * r, edu = tax * H.pt.edu, city = base * H.pt.city;
     return { tax, edu, city, total: tax + edu + city };
@@ -60,10 +60,10 @@
     t -= Math.min(t * Math.min(H.jt.max, ag + hy), J.cut);
     return { total: t * (1 + H.jt.farm), line, over: true };
   }
-  // 그해 집 세금: base = 그해 과세표준(집 전체). months = 그해 셈을 시작하는 달(첫해만)
-  function yearTax({ base, year, age, hold, normal, startMonth = 1 }) {
+  // 그해 집 세금: base = 그해 과세표준(집 전체). months = 그해 셈을 시작하는 달(첫해만), normal = 과세표준이 보통 비율(60%)로 만든 값, many = 집이 더 있어 1주택 낮은 세율을 못 씀
+  function yearTax({ base, year, age, hold, normal, many, startMonth = 1 }) {
     if (!(base > 0)) return null;
-    const official = normal ? base / NORMAL : officialFrom(base), low = year <= H.pt.lowTo && !normal && official <= H.pt.lowLine;
+    const official = normal ? base / NORMAL : officialFrom(base), low = year <= H.pt.lowTo && !many && official <= H.pt.lowLine;
     const p = propertyTax(base, low), j = jongTax({ official, year, age, hold });
     const july = startMonth <= 7 ? p.total / 2 : 0, sept = startMonth <= 9 ? p.total / 2 : 0;
     return { base, official, low, ...p, jong: Math.round(j.total), jongLine: j.line, july: Math.round(july), sept: Math.round(sept), year: Math.round(p.total), sum: Math.round(july) + Math.round(sept) + Math.round(j.total) };

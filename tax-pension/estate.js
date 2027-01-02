@@ -33,7 +33,7 @@
     farm: `논밭은 낮은 재산세 요건을 갖춘 것으로 봐요. 직접 ${n('FARM_YEARS')}년 넘게 농사지었으면 파는 세금을 한 해 ${eok(n('FARM_FREE'))}까지 빼요`,
     stock: `주식은 중소기업 주식이라 세율을 ${pct(n('ST_TAX', 1))}로 봐요. 큰 회사면 ${pct(n('ST_TAX', 2))}예요. 빌려준 돈은 원금만 돌려받는 것으로 봐요`,
     dep: '세 준 집에 들어가 살면 그해에 세입자 보증금을 돌려주고, 내가 낸 보증금을 돌려받아요',
-    low: `${H.pt.lowTo + 1}년부터 집 한 채의 낮은 재산세율이 이어지는지는 확인 전이라 보통 세율로 봤어요`,
+    low: `${H.pt.lowTo + 1}년부터는 집 한 채의 낮은 재산세율이 이어지는지 안 정해져서 보통 세율로 봤어요. 공시가격에 곱하는 비율은 ${H.pt.oneTo % 100}년과 같다고 봤어요`,
   };
   const saysOf = (p) => { const e = p.estate, hs = e.houses.length > 0, k = (...l) => e.others.some(o => l.includes(o.kind)), sale = [...e.houses, ...e.others].some(x => x.sell);
     return [SAY.val, [...e.houses, ...e.others].some(x => x.loan) && SAY.loan, (hs || k('farm', 'land', 'shop')) && SAY.off, sale && SAY.cost, (e.houses.some(h => h.rent) || k('shop')) && SAY.rent, sale && SAY.sell, k('farm') && SAY.farm, k('stock', 'lend') && SAY.stock, e.houses.some(h => h.move) && SAY.dep, (hs || p.homeNow) && SAY.low].filter(Boolean); };

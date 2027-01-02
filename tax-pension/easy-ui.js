@@ -87,8 +87,8 @@ const ageInfl = (v, extra = {}) => P.run(E, withTries(TaxPensionScenario.apply(b
 const assumeSheet = () => HowUI.open();   // 26.12.30: 「이 앱이 이렇게 셈했어요」(how-ui.js)로 넓힘
 
 // ---------- 물가: 근거와 슬라이드. 한 번 움직이면 물가에 묶인 것이 모두 함께 움직임 ----------
-// 근거는 숫자 표의 CPI_ 줄(26.12.24에 원문을 열어 확인). 평균은 소비자물가지수(2025년=100)로 셈: 2015년 81.4, 2020년 85.8
-const CPI = { lo: 0, hi: 50, marks: [['LOW5', '덜 오른 5년', '16~20년'], ['TARGET', '한국은행 목표', '19년부터'], ['AVG25', '25년 평균', '01~25년'], ['HIGH5', '많이 오른 5년', '21~25년']].map(([k, ...r]) => [Math.round(NUM.n('CPI_' + k) * 1000), ...r]) };   // 0.1%가 1. 새해 통계가 나오면 숫자 표와 이 햇수 글을 함께 고침
+// 근거는 숫자 표의 CPI_ 줄. 햇수 글도 그 줄의 이름(괄호 안)에서 가져와서, 새해 통계가 나오면 표만 고치면 됨
+const CPI = { lo: 0, hi: 50, marks: [['LOW5', '덜 오른 5년', NUM.T.cpiY.LOW5], ['TARGET', '한국은행 목표', '19년부터'], ['AVG25', '25년 평균', NUM.T.cpiY.AVG25], ['HIGH5', '많이 오른 5년', NUM.T.cpiY.HIGH5]].map(([k, ...r]) => [Math.round(NUM.n('CPI_' + k) * 1000), ...r]) };   // 0.1%가 1
 function inflSheet() {
   const D = TaxPensionScenario.defaults(baseProfile, E, nowYear()), base = D.infl, sheetMode = !isSample && !isOwn, won = profile.np.monthlyAtStart > 0 && sheetMode;
   let v = picked.answers.infl, money = picked.answers.npMoney;
@@ -103,10 +103,10 @@ function inflSheet() {
     <h3>물가와 함께 움직여요</h3><p>${[`생활비${picked.answers.care ? ', 간병비' : ''}`, profile.np.monthlyAtStart ? `국민연금${profile.spouseNp ? '(나와 배우자)' : ''}` : '', profile.occ ? '공무원·군인연금' : '', res.summary.income.basic ? '기초연금' : '', profile.wageIndexed && res.rows.some(r => r.wage) ? '월급과 어림한 퇴직금' : '', (profile.propertyBaseByYear || []).some(x => x.growth) ? '집에 매기는 세금과 건강보험료의 기준값, 옮길 때 집값' : ''].filter(Boolean).join(' · ')}</p>
     <h3>물가가 올라도 같은 금액이에요</h3><p>${[profile.housing ? '주택연금(다달이 같은 금액을 받는 정액형)' : '', profile.legacy ? `${NAME.legacy}(계약한 금액)` : '', (profile.accounts || []).length ? '연금통장에서 꺼내는 돈(남은 돈을 나눠 꺼냄)' : '', !profile.wageIndexed && res.rows.some(r => r.wage) ? '월급(적어 둔 금액)' : '', (profile.big || []).length ? '큰돈(적어 둔 금액)' : '', '세율과 기준 금액'].filter(Boolean).join(' · ')}</p>
     ${won ? `<h3>국민연금 월 ${man(baseProfile.np.monthlyAtStart)}은 어느 때 돈인가요?</h3>${modeSeg('ifm', money, [['start', '처음 받는 해 금액'], ['now', '지금 돈']], '국민연금 금액의 기준')}<p class="small">공단 앱에서 그 금액 옆에 「현재가치」라고 적혀 있으면 지금 돈이에요. 지금 돈이면 받기 시작할 때까지도 물가만큼 올라요. 어느 쪽인지는 아직 확인 전이라, 적게 받는 쪽인 「처음 받는 해 금액」으로 봤어요.</p>` : ''}
-    <h3>왜 ${base / 10}%인가요</h3><p>${sheetMode ? `시트 생활비 줄에 ${base / 10}%로 적혀 있어요. 왜 그 값인지는 시트에 안 적혀 있어요.` : `한국은행의 물가 목표와 같은 값으로 앱이 정했어요.`}${base === NUM.T.cpi.TARGET * 10 ? ' 한국은행 목표와 같고, 최근 10년 평균과도 거의 같아요.' : ''}</p>
+    <h3>왜 ${base / 10}%인가요</h3><p>${sheetMode ? `시트 생활비 줄에 ${base / 10}%로 적혀 있어요. 왜 그 값인지는 시트에 안 적혀 있어요.` : `한국은행의 물가 목표와 같은 값으로 앱이 정했어요.`}${base === NUM.T.cpi.TARGET * 10 ? ` 최근 10년 평균은 ${NUM.T.cpi.AVG10}%였어요. 더 오를 것 같으면 위에서 바꿔 봐요.` : ''}</p>
     ${lawBox(`한국은행 물가안정목표 ${NUM.T.cpi.TARGET}%`, `한국은행 누리집 「물가안정목표제」. 2019년부터 소비자물가 상승률 ${NUM.T.cpi.TARGET}%`, [['시작', '19년'], ['확인한 날', '26.12.24']])}
-    ${lawBox('실제로 오른 물가', `국가데이터처 「소비자물가조사」(지표누리). 2016~2025년 10년 평균 ${NUM.T.cpi.AVG10}%, 가장 덜 오른 해 ${NUM.T.cpi.MIN}%(2019년), 가장 많이 오른 해 ${NUM.T.cpi.MAX}%(2022년)`, [['확인한 날', '26.12.24']])}
-    ${lawBox(`25년 평균 ${NUM.T.cpi.AVG25}%`, '세계은행 자료(미국 세인트루이스 연방준비은행 누리집). 2001~2025년', [['확인한 날', '26.12.24']])}
+    ${lawBox('실제로 오른 물가', `국가데이터처 「소비자물가조사」. ${NUM.T.cpiY.AVG10} 10년 평균 ${NUM.T.cpi.AVG10}%, 가장 덜 오른 해 ${NUM.T.cpi.MIN}%(2019년), 가장 많이 오른 해 ${NUM.T.cpi.MAX}%(2022년)`, [['확인한 날', NUM.T.cpiAt]])}
+    ${lawBox(`25년 평균 ${NUM.T.cpi.AVG25}%`, `국가데이터처 「소비자물가조사」. ${NUM.T.cpiY.AVG25}에 해마다 오른 비율의 평균`, [['확인한 날', NUM.T.cpiAt]])}
     ${lawBox('국민연금은 물가만큼 올라요', '국민연금법 제51조②③. 전년도 물가가 오른 만큼 다음 해 1월부터 올려요. 앱은 해마다 같은 비율로 봐서 셈이 같아요', [['공포일', '19.01.15'], ['시행일', '19.01.15'], ['확인한 날', '26.12.24']])}
     <p class="small">슬라이드를 0~5%로 둔 까닭은 2000년부터 한 해 물가가 ${NUM.T.cpi.MIN}~${NUM.T.cpi.MAX}% 사이에서 올랐기 때문이에요. 통계가 0.1% 단위라 눈금도 0.1%예요.${sheetMode ? ' 여기서 바꿔도 시트는 그대로예요.' : ''}</p>`, (d) => {
     const s = document.getElementById('ifS'), set = (n) => { v = Math.max(CPI.lo, Math.min(CPI.hi, n)); keep(); redraw(); };
@@ -335,7 +335,7 @@ function renderTax() {
         ${tr.part && !hs.sum ? '<p class="small">올해 남은 기간에는 낼 재산세가 없어요. 7월·9월 몫은 이미 지났어요.</p>' : ''}<button class="chip" id="taxHouseWhy">어떻게 셈했나요 ⓘ</button>` : `<span class="small">${hy ? `이 해에는 집이 없어서 안 내요. ${hy.year > taxY ? `${hy.age}세(${hy.year}년)부터 내요.` : ''}` : '지금 계획에는 집이 없어서 안 내요.'}</span>`}</div>
       <button class="ez-link" id="toHouse">집을 팔거나 물려주면 어떻게 되나요 <i class="go" aria-hidden="true"></i></button></div>
     ${fy.length ? `<button class="card ez-why" id="taxFile"><span><b>5월에 세금을 직접 신고하는 해가 있어요</b>${spans(fy)}에 받은 돈이에요. 다음 해 5월에 신고해요.</span><span aria-hidden="true">ⓘ</span></button>` : ''}
-    ${foot(res.rows.some(r => r.taxHouse > 0) ? '2027년부터 집 세율은 아직 확인 못 해 높게 봤어요.' : '신고하기 전에 세무사에게 확인해요.')}</div>`;
+    ${foot(res.rows.some(r => r.taxHouse > 0) ? `집 한 채의 낮은 재산세율은 ${NUM.T.lowTo}년까지예요. 그 뒤는 안 정해져서 높게 봤어요.` : '신고하기 전에 세무사에게 확인해요.')}</div>`;
   document.querySelectorAll('[data-taxy]').forEach(b => b.onclick = () => { taxY = Number(b.dataset.taxy); taxPicked = true; stay(renderTax); seeIt('taxYs'); });
   document.querySelectorAll('[data-txw]').forEach(b => b.onclick = () => showWhy(tr.why[b.dataset.txw], `${taxY}년 · ${tr.age}세`));
   on('taxKind', EstateUI.kindSheet); on('taxFile', fileSheet); on('taxWhy', healthSheet); on('taxUnit', () => { unit = mo ? 'mix' : 'm'; ls.set('tp_unit', unit); stay(() => { renderTax(); renderYearly(); }); });
